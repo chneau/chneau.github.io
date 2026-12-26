@@ -45,6 +45,7 @@ export const SongPicker = ({
 				}))}
 				value={piece.id}
 				onChange={onPieceChange}
+				maxDropdownHeight={460}
 				renderOption={({ option }) => {
 					const entry = pieces.find((item) => item.id === option.value);
 					if (!entry) return option.label;
