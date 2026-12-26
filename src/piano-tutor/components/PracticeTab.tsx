@@ -541,6 +541,7 @@ export const PracticeTab = ({
 				)}
 			</div>
 			<PracticeSidebar
+				piece={piece}
 				ranges={ranges}
 				range={range}
 				progress={progress}

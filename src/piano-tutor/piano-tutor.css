@@ -1138,3 +1138,17 @@
 .pt-log__run-score--good {
 	color: #1f9d6b;
 }
+
+.pt-tricky__jump {
+	display: inline-flex;
+	border-radius: 999px;
+}
+
+.pt-tricky__jump:hover .mantine-Badge-root {
+	filter: brightness(0.96);
+}
+
+.pt-tricky__jump:focus-visible {
+	outline: 2px solid var(--mantine-primary-color-filled);
+	outline-offset: 2px;
+}

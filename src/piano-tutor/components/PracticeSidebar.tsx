@@ -9,6 +9,7 @@ import {
 	Stack,
 	Switch,
 	Text,
+	UnstyledButton,
 } from "@mantine/core";
 import { ArrowRight, Check, Mic, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -407,14 +408,34 @@ const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 	);
 };
 
+const sectionForMidi = (
+	piece: Piece,
+	ranges: readonly PhraseRange[],
+	midi: number,
+): PhraseRange | undefined =>
+	ranges.find((entry) =>
+		piece.notes.some(
+			(note) =>
+				note.midi === midi &&
+				note.start >= entry.startBeat - 0.001 &&
+				note.start < entry.endBeat - 0.001,
+		),
+	);
+
 const TrickyNotesCard = ({
 	counts,
+	piece,
+	ranges,
 	onClear,
 	onOpenEar,
+	onRangeChange,
 }: {
 	readonly counts: TrickyCounts;
+	readonly piece: Piece;
+	readonly ranges: readonly PhraseRange[];
 	readonly onClear: () => void;
 	readonly onOpenEar: () => void;
+	readonly onRangeChange: (key: string) => void;
 }) => {
 	const entries = topTricky(counts, 5);
 	return (
@@ -435,16 +456,32 @@ const TrickyNotesCard = ({
 			) : (
 				<>
 					<Group gap={6} mt="xs">
-						{entries.map(({ midi, count }) => (
-							<Badge
-								key={midi}
-								variant="light"
-								color={count >= 3 ? "red" : count >= 2 ? "yellow" : "gray"}
-							>
-								{noteName(midi)} ×{count}
-							</Badge>
-						))}
+						{entries.map(({ midi, count }) => {
+							const badge = (
+								<Badge
+									variant="light"
+									color={count >= 3 ? "red" : count >= 2 ? "yellow" : "gray"}
+								>
+									{noteName(midi)} ×{count}
+								</Badge>
+							);
+							const target = sectionForMidi(piece, ranges, midi);
+							if (!target) return <span key={midi}>{badge}</span>;
+							return (
+								<UnstyledButton
+									key={midi}
+									className="pt-tricky__jump"
+									title={`Practise ${target.label}`}
+									onClick={() => onRangeChange(target.key)}
+								>
+									{badge}
+								</UnstyledButton>
+							);
+						})}
 					</Group>
+					<Text size="xs" c="dimmed" mt={6}>
+						Tap a note to jump to its section.
+					</Text>
 					<Button
 						size="xs"
 						variant="light"
@@ -465,6 +502,7 @@ const TrickyNotesCard = ({
 };
 
 type PracticeSidebarProps = {
+	readonly piece: Piece;
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly progress: PieceProgress;
@@ -483,6 +521,7 @@ type PracticeSidebarProps = {
 };
 
 export const PracticeSidebar = ({
+	piece,
 	ranges,
 	range,
 	progress,
@@ -514,8 +553,11 @@ export const PracticeSidebar = ({
 			<PracticeLogCard log={log} pieces={pieces} />
 			<TrickyNotesCard
 				counts={tricky}
+				piece={piece}
+				ranges={ranges}
 				onClear={onClearTricky}
 				onOpenEar={onOpenEar}
+				onRangeChange={onRangeChange}
 			/>
 			<SectionList
 				ranges={ranges}

@@ -1,4 +1,5 @@
 import { Badge, Button, Group, Select, Stack, Text } from "@mantine/core";
+import { useViewportSize } from "@mantine/hooks";
 import { Music, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { CustomSong } from "../custom-song";
@@ -39,6 +40,7 @@ export const SongPicker = ({
 }: SongPickerProps) => {
 	const [customOpen, setCustomOpen] = useState(false);
 	const [search, setSearch] = useState<string | undefined>(undefined);
+	const { height: viewportHeight } = useViewportSize();
 	return (
 		<div className="pt-hero__pick">
 			<Select
@@ -72,7 +74,11 @@ export const SongPicker = ({
 				}))}
 				value={piece.id}
 				onChange={onPieceChange}
-				maxDropdownHeight={460}
+				maxDropdownHeight={
+					viewportHeight > 0
+						? Math.min(460, Math.max(180, viewportHeight - 150))
+						: 460
+				}
 				renderOption={({ option }) => {
 					const entry = pieces.find((item) => item.id === option.value);
 					if (!entry) return option.label;
