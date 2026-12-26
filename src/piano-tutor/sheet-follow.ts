@@ -13,7 +13,7 @@ export type SheetFollowOutcome = {
 	readonly verdict: SheetFollowVerdict;
 };
 
-export const INITIAL_SHEET_FOLLOW: SheetFollowState = {
+const INITIAL_SHEET_FOLLOW: SheetFollowState = {
 	cursor: 0,
 	partial: [],
 	wrong: null,

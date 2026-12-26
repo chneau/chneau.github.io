@@ -17,7 +17,6 @@ import {
 } from "../pieces";
 import {
 	followPress,
-	INITIAL_SHEET_FOLLOW,
 	initialSheetFollow,
 	noteFollowFlags,
 	type SheetFollowState,
@@ -28,6 +27,12 @@ import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
 
 const FLASH_MS = 260;
+
+type StoredFollowProgress = {
+	readonly pieceId: string;
+	readonly cursor: number;
+	readonly partial: readonly number[];
+};
 
 type SheetTabProps = {
 	readonly piece: Piece;
@@ -78,8 +83,18 @@ export const SheetTab = ({
 		"piano-tutor:sheet-follow",
 		false,
 	);
-	const [followState, setFollowState] =
-		useState<SheetFollowState>(initialSheetFollow);
+	const [progress, setProgress] = usePersistentState<StoredFollowProgress>(
+		"piano-tutor:sheet-follow-progress",
+		{ pieceId: "", cursor: 0, partial: [] },
+	);
+	const [followState, setFollowState] = useState<SheetFollowState>(() => {
+		if (progress.pieceId !== piece.id) return initialSheetFollow();
+		return {
+			cursor: Math.min(progress.cursor, steps.length),
+			partial: progress.partial,
+			wrong: null,
+		};
+	});
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const nonceRef = useRef(0);
 	const flashTimerRef = useRef(0);
@@ -101,20 +116,26 @@ export const SheetTab = ({
 
 	useEffect(() => () => window.clearTimeout(flashTimerRef.current), []);
 
-	const followStateRef = useRef<SheetFollowState>(INITIAL_SHEET_FOLLOW);
+	const followStateRef = useRef<SheetFollowState>(followState);
 	const resetFollow = () => {
 		const fresh = initialSheetFollow();
 		followStateRef.current = fresh;
 		setFollowState(fresh);
+		setProgress({ pieceId: piece.id, cursor: 0, partial: [] });
 	};
 	const applyFollowNote = useCallback(
 		(midi: number) => {
 			const outcome = followPress(followStateRef.current, midi, steps);
 			followStateRef.current = outcome.state;
 			setFollowState(outcome.state);
+			setProgress({
+				pieceId: piece.id,
+				cursor: outcome.state.cursor,
+				partial: outcome.state.partial,
+			});
 			triggerFlash(midi, outcome.verdict === "wrong" ? "wrong" : "hit");
 		},
-		[steps, triggerFlash],
+		[steps, triggerFlash, piece.id, setProgress],
 	);
 
 	useEffect(() => {
@@ -137,7 +158,6 @@ export const SheetTab = ({
 
 	const handleFollowChange = (on: boolean) => {
 		setFollow(on);
-		resetFollow();
 	};
 
 	return (
