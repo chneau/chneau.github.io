@@ -73,7 +73,12 @@ export const SongPicker = ({
 					label: `${entry.title} — ${entry.composer}`,
 				}))}
 				value={piece.id}
-				onChange={onPieceChange}
+				onChange={(value) => {
+					onPieceChange(value);
+					if (document.activeElement instanceof HTMLElement) {
+						document.activeElement.blur();
+					}
+				}}
 				maxDropdownHeight={
 					viewportHeight > 0
 						? Math.min(460, Math.max(180, viewportHeight - 150))
