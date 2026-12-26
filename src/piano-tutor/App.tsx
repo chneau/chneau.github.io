@@ -19,11 +19,7 @@ import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
 import type { HandMode, Piece } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
-import {
-	EMPTY_PROGRESS,
-	LEARNED_THRESHOLD,
-	type ProgressMap,
-} from "./progress";
+import { EMPTY_PROGRESS, type ProgressMap, sectionMastered } from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -188,8 +184,8 @@ const PianoTutorPage = () => {
 	);
 	const recording = usePracticeRecording(sliceMidis);
 	const pieceProgress = recording.progress[piece.id] ?? EMPTY_PROGRESS;
-	const learnedSections = phrases.filter(
-		(entry) => (pieceProgress.sections[entry.key] ?? 0) >= LEARNED_THRESHOLD,
+	const learnedSections = phrases.filter((entry) =>
+		sectionMastered(pieceProgress, entry.key),
 	).length;
 
 	useEffect(() => {
@@ -383,7 +379,7 @@ const PianoTutorPage = () => {
 									onResetProgress={() => recording.resetPiece(piece.id)}
 									onOpenEar={() => setTab("ear")}
 									onFinish={(result) => {
-										recording.recordFinish(piece.id, range.key, result);
+										recording.recordFinish(piece.id, range.key, result, hand);
 										loopDrill.handlePass(result);
 									}}
 									microphone={microphone}

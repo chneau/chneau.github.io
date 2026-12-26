@@ -53,7 +53,12 @@ import {
 } from "../practice-engine";
 import type { PracticeLog } from "../practice-log";
 import { hintFor } from "../practice-view";
-import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
+import {
+	LEARNED_THRESHOLD,
+	type PieceProgress,
+	sectionBestFor,
+	sectionMastered,
+} from "../progress";
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
@@ -230,11 +235,13 @@ const MobileSectionPicker = ({
 	ranges,
 	range,
 	progress,
+	hand,
 	onRangeChange,
 }: {
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly progress: PieceProgress;
+	readonly hand: HandMode;
 	readonly onRangeChange: (key: string) => void;
 }) => (
 	<Select
@@ -247,13 +254,26 @@ const MobileSectionPicker = ({
 			if (value) onRangeChange(value);
 		}}
 		data={ranges.map((entry) => {
-			const best = progress.sections[entry.key] ?? 0;
-			if (best >= LEARNED_THRESHOLD) {
-				return { value: entry.key, label: `${entry.label} · ${best}% ✓` };
+			const best = sectionBestFor(progress, entry.key, hand);
+			const learned =
+				hand === "both"
+					? sectionMastered(progress, entry.key)
+					: best >= LEARNED_THRESHOLD;
+			if (learned) {
+				return {
+					value: entry.key,
+					label: best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`,
+				};
 			}
+			if (best > 0) {
+				return { value: entry.key, label: `${entry.label} · ${best}%` };
+			}
+			const bothBest =
+				hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
 			return {
 				value: entry.key,
-				label: best > 0 ? `${entry.label} · ${best}%` : entry.label,
+				label:
+					bothBest > 0 ? `${entry.label} · Both ${bothBest}%` : entry.label,
 			};
 		})}
 	/>
@@ -715,6 +735,7 @@ export const PracticeTab = ({
 					ranges={ranges}
 					range={range}
 					progress={progress}
+					hand={hand}
 					onRangeChange={onRangeChange}
 				/>
 				<PracticeControls
@@ -781,6 +802,7 @@ export const PracticeTab = ({
 				piece={piece}
 				ranges={ranges}
 				range={range}
+				hand={hand}
 				progress={progress}
 				log={log}
 				pieces={pieces}

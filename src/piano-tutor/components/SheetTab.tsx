@@ -16,7 +16,11 @@ import {
 	usedKeyLetters,
 	usesHands,
 } from "../pieces";
-import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
+import {
+	type PieceProgress,
+	sectionMastered,
+	sectionOverallBest,
+} from "../progress";
 import {
 	noteFollowFlags,
 	type SheetFollowState,
@@ -232,8 +236,8 @@ const SheetJumpCard = ({
 		</Text>
 		<Group gap="xs">
 			{ranges.map((entry) => {
-				const best = sectionProgress.sections[entry.key];
-				const learned = (best ?? 0) >= LEARNED_THRESHOLD;
+				const best = sectionOverallBest(sectionProgress, entry.key);
+				const learned = sectionMastered(sectionProgress, entry.key);
 				return (
 					<Button
 						key={entry.key}
@@ -243,7 +247,7 @@ const SheetJumpCard = ({
 					>
 						{learned ? "✓ " : ""}
 						{entry.label}
-						{best !== undefined && !learned ? ` · ${best}%` : ""}
+						{best > 0 && !learned ? ` · ${best}%` : ""}
 					</Button>
 				);
 			})}

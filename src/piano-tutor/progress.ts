@@ -1,4 +1,4 @@
-import type { PhraseRange } from "./pieces";
+import type { HandMode, PhraseRange } from "./pieces";
 import type { PracticeResult } from "./practice-engine";
 
 export type PieceProgress = {
@@ -19,21 +19,54 @@ export const EMPTY_PROGRESS: PieceProgress = {
 
 export const LEARNED_THRESHOLD = 70;
 
+export const sectionKeyFor = (rangeKey: string, hand: HandMode): string =>
+	hand === "both" ? rangeKey : `${rangeKey}:${hand}`;
+
+export const sectionBestFor = (
+	progress: PieceProgress,
+	rangeKey: string,
+	hand: HandMode = "both",
+): number => progress.sections[sectionKeyFor(rangeKey, hand)] ?? 0;
+
+export const sectionMastered = (
+	progress: PieceProgress,
+	rangeKey: string,
+): boolean =>
+	sectionBestFor(progress, rangeKey, "both") >= LEARNED_THRESHOLD ||
+	(sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
+		sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD);
+
+export const sectionOverallBest = (
+	progress: PieceProgress,
+	rangeKey: string,
+): number =>
+	Math.max(
+		sectionBestFor(progress, rangeKey, "both"),
+		sectionBestFor(progress, rangeKey, "right"),
+		sectionBestFor(progress, rangeKey, "left"),
+	);
+
 export const suggestNextRange = (
 	ranges: readonly PhraseRange[],
 	progress: PieceProgress,
+	hand: HandMode = "both",
 ): PhraseRange | undefined =>
-	ranges.find(
-		(range) => (progress.sections[range.key] ?? 0) < LEARNED_THRESHOLD,
+	ranges.find((range) =>
+		hand === "both"
+			? !sectionMastered(progress, range.key)
+			: sectionBestFor(progress, range.key, hand) < LEARNED_THRESHOLD,
 	);
 
 export const allRangesLearned = (
 	ranges: readonly PhraseRange[],
 	progress: PieceProgress,
+	hand: HandMode = "both",
 ): boolean =>
 	ranges.length > 0 &&
-	ranges.every(
-		(range) => (progress.sections[range.key] ?? 0) >= LEARNED_THRESHOLD,
+	ranges.every((range) =>
+		hand === "both"
+			? sectionMastered(progress, range.key)
+			: sectionBestFor(progress, range.key, hand) >= LEARNED_THRESHOLD,
 	);
 
 export const recordPractice = (
@@ -41,20 +74,19 @@ export const recordPractice = (
 	pieceId: string,
 	rangeKey: string,
 	result: PracticeResult,
+	hand: HandMode = "both",
 ): ProgressMap => {
 	if (result.runKind !== "practice") return map;
 	const current = map[pieceId] ?? EMPTY_PROGRESS;
-	const sectionBest = Math.max(
-		current.sections[rangeKey] ?? 0,
-		result.accuracy,
-	);
+	const key = sectionKeyFor(rangeKey, hand);
+	const sectionBest = Math.max(current.sections[key] ?? 0, result.accuracy);
 	return {
 		...map,
 		[pieceId]: {
 			bestAccuracy: Math.max(current.bestAccuracy, result.accuracy),
 			plays: current.plays + 1,
 			bestStreak: Math.max(current.bestStreak, result.bestStreak),
-			sections: { ...current.sections, [rangeKey]: sectionBest },
+			sections: { ...current.sections, [key]: sectionBest },
 		},
 	};
 };

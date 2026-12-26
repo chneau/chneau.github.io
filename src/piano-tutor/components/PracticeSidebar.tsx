@@ -14,7 +14,13 @@ import {
 import { ArrowRight, Check, Mic, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
-import { noteName, type PhraseRange, type Piece, rangesOf } from "../pieces";
+import {
+	type HandMode,
+	noteName,
+	type PhraseRange,
+	type Piece,
+	rangesOf,
+} from "../pieces";
 import {
 	dayStreak,
 	type PracticeLog,
@@ -27,6 +33,8 @@ import {
 	allRangesLearned,
 	LEARNED_THRESHOLD,
 	type PieceProgress,
+	sectionBestFor,
+	sectionMastered,
 	suggestNextRange,
 } from "../progress";
 import { type TrickyCounts, topTricky } from "../tricky";
@@ -139,6 +147,7 @@ type ProgressCardProps = {
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
 	readonly progress: PieceProgress;
+	readonly hand: HandMode;
 	readonly progressValue: number;
 	readonly accuracy: number | null;
 	readonly streak: number;
@@ -177,10 +186,46 @@ const ResetProgressButton = ({ onReset }: { readonly onReset: () => void }) => {
 	);
 };
 
+const sectionLearnedFor = (
+	progress: PieceProgress,
+	rangeKey: string,
+	hand: HandMode,
+): boolean =>
+	hand === "both"
+		? sectionMastered(progress, rangeKey)
+		: sectionBestFor(progress, rangeKey, hand) >= LEARNED_THRESHOLD;
+
+const progressSummary = (
+	progress: PieceProgress,
+	rangeKey: string,
+	hand: HandMode,
+	best: number,
+	learned: boolean,
+): string => {
+	if (hand === "both" && best === 0) {
+		const singles =
+			sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
+			sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD;
+		return singles
+			? "Both hands learned separately — play them together for a both-hands best."
+			: "Finish this section to set a best score.";
+	}
+	if (best === 0) {
+		const bothBest = sectionBestFor(progress, rangeKey, "both");
+		if (hand !== "both" && bothBest > 0) {
+			return `Best with both hands: ${bothBest}% — finish this section to set a ${hand}-hand best.`;
+		}
+		return "Finish this section to set a best score.";
+	}
+	const scope = hand === "both" ? "" : ` (${hand} hand)`;
+	return `Best for this section${scope}: ${best}%${learned ? " — learned" : ""}`;
+};
+
 const ProgressCard = ({
 	range,
 	ranges,
 	progress,
+	hand,
 	progressValue,
 	accuracy,
 	streak,
@@ -188,10 +233,10 @@ const ProgressCard = ({
 	onRangeChange,
 	onReset,
 }: ProgressCardProps) => {
-	const sectionBest = progress.sections[range.key];
-	const learned = (sectionBest ?? 0) >= LEARNED_THRESHOLD;
-	const nextUp = learned ? suggestNextRange(ranges, progress) : undefined;
-	const everythingLearned = learned && allRangesLearned(ranges, progress);
+	const sectionBest = sectionBestFor(progress, range.key, hand);
+	const learned = sectionLearnedFor(progress, range.key, hand);
+	const nextUp = learned ? suggestNextRange(ranges, progress, hand) : undefined;
+	const everythingLearned = learned && allRangesLearned(ranges, progress, hand);
 	const hasHistory =
 		progress.plays > 0 || Object.keys(progress.sections).length > 0;
 	return (
@@ -222,11 +267,7 @@ const ProgressCard = ({
 				</div>
 			</div>
 			<Text size="xs" c="dimmed" mt="xs">
-				{sectionBest === undefined
-					? "Finish this section to set a best score."
-					: `Best for this section: ${sectionBest}%${
-							learned ? " — learned" : ""
-						}`}
+				{progressSummary(progress, range.key, hand, sectionBest, learned)}
 			</Text>
 			{nextUp ? (
 				<Button
@@ -254,6 +295,7 @@ type SectionListProps = {
 	readonly ranges: readonly PhraseRange[];
 	readonly activeKey: string;
 	readonly progress: PieceProgress;
+	readonly hand: HandMode;
 	readonly onRangeChange: (key: string) => void;
 };
 
@@ -261,6 +303,7 @@ const SectionList = ({
 	ranges,
 	activeKey,
 	progress,
+	hand,
 	onRangeChange,
 }: SectionListProps) => (
 	<Card withBorder padding="md">
@@ -269,9 +312,13 @@ const SectionList = ({
 		</Text>
 		<div className="pt-sections">
 			{ranges.map((entry) => {
-				const best = progress.sections[entry.key];
+				const best = sectionBestFor(progress, entry.key, hand);
 				const active = entry.key === activeKey;
-				const learned = (best ?? 0) >= LEARNED_THRESHOLD;
+				const learned = sectionLearnedFor(progress, entry.key, hand);
+				const bothBest =
+					best === 0 && hand !== "both"
+						? sectionBestFor(progress, entry.key, "both")
+						: 0;
 				return (
 					<button
 						key={entry.key}
@@ -283,7 +330,13 @@ const SectionList = ({
 						<span>{entry.label}</span>
 						<span className="pt-section__meta">
 							{learned ? <Check size={14} aria-hidden="true" /> : null}
-							{best === undefined ? (active ? "Now" : "") : `${best}%`}
+							{best > 0
+								? `${best}%`
+								: bothBest > 0
+									? `Both ${bothBest}%`
+									: active && !learned
+										? "Now"
+										: ""}
 						</span>
 					</button>
 				);
@@ -410,14 +463,21 @@ const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 						const rangeEntry = piece
 							? rangesOf(piece).find((entry) => entry.key === run.rangeKey)
 							: undefined;
+						const handLabel =
+							run.hand === "right"
+								? "right hand"
+								: run.hand === "left"
+									? "left hand"
+									: "";
 						return (
 							<li
-								key={`${run.at}-${run.pieceId}-${run.rangeKey}`}
+								key={`${run.at}-${run.pieceId}-${run.rangeKey}-${run.hand ?? "both"}`}
 								className="pt-log__run"
 							>
 								<span className="pt-log__run-label">
 									{piece?.title ?? run.pieceId} ·{" "}
 									{rangeEntry?.label ?? run.rangeKey}
+									{handLabel ? ` · ${handLabel}` : ""}
 									<span className="pt-log__run-when">
 										{whenLabel(run.at, now)}
 									</span>
@@ -540,6 +600,7 @@ type PracticeSidebarProps = {
 	readonly piece: Piece;
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
+	readonly hand: HandMode;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
@@ -560,6 +621,7 @@ export const PracticeSidebar = ({
 	piece,
 	ranges,
 	range,
+	hand,
 	progress,
 	log,
 	pieces,
@@ -581,6 +643,7 @@ export const PracticeSidebar = ({
 				range={range}
 				ranges={ranges}
 				progress={progress}
+				hand={hand}
 				progressValue={progressValue}
 				accuracy={accuracy}
 				streak={streak}
@@ -592,6 +655,7 @@ export const PracticeSidebar = ({
 				ranges={ranges}
 				activeKey={range.key}
 				progress={progress}
+				hand={hand}
 				onRangeChange={onRangeChange}
 			/>
 			<TrickyNotesCard

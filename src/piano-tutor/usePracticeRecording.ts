@@ -2,6 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { useCallback, useEffect, useRef } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { playChime } from "./audio";
+import type { HandMode } from "./pieces";
 import type { PracticeResult } from "./practice-engine";
 import { appendRun, EMPTY_LOG, type PracticeLog } from "./practice-log";
 import { type ProgressMap, recordPractice } from "./progress";
@@ -22,6 +23,7 @@ type PracticeRecording = {
 		pieceId: string,
 		rangeKey: string,
 		result: PracticeResult,
+		hand: HandMode,
 	) => void;
 	readonly clearTricky: (pieceId: string) => void;
 	readonly resetPiece: (pieceId: string) => void;
@@ -57,10 +59,15 @@ export const usePracticeRecording = (
 	);
 
 	const recordFinish = useCallback(
-		(pieceId: string, rangeKey: string, result: PracticeResult) => {
+		(
+			pieceId: string,
+			rangeKey: string,
+			result: PracticeResult,
+			hand: HandMode,
+		) => {
 			if (result.runKind !== "practice") return;
 			setProgress((previous) =>
-				recordPractice(previous, pieceId, rangeKey, result),
+				recordPractice(previous, pieceId, rangeKey, result, hand),
 			);
 			setLog((previous) =>
 				appendRun(previous, {
@@ -68,6 +75,7 @@ export const usePracticeRecording = (
 					pieceId,
 					rangeKey,
 					accuracy: result.accuracy,
+					hand,
 				}),
 			);
 			const before = trickyRef.current;

@@ -1,8 +1,11 @@
+import type { HandMode } from "./pieces";
+
 export type PracticeRun = {
 	readonly at: number;
 	readonly pieceId: string;
 	readonly rangeKey: string;
 	readonly accuracy: number;
+	readonly hand?: HandMode;
 };
 
 export type PracticeLog = readonly PracticeRun[];
