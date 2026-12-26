@@ -37,6 +37,7 @@ export const HeroHeader = ({
 		</Text>
 		<Group gap="xs" mt="xs" className="pt-hero__badges">
 			<Badge variant="default">{piece.bpm} BPM</Badge>
+			<Badge variant="default">{piece.beatsPerBar}/4</Badge>
 			<Badge variant="default">{piece.bars} bars</Badge>
 			<Badge variant="default">{piece.notes.length} notes</Badge>
 			<Badge variant="default">{phrasesCount} sections</Badge>
