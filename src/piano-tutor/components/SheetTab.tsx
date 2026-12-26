@@ -85,6 +85,10 @@ export const SheetTab = ({
 		"piano-tutor:sheet-follow",
 		false,
 	);
+	const [showLetters, setShowLetters] = usePersistentState<boolean>(
+		"piano-tutor:sheet-letters",
+		true,
+	);
 	const [progress, setProgress] = usePersistentState<StoredFollowProgress>(
 		"piano-tutor:sheet-follow-progress",
 		{ pieceId: "", cursor: 0, partial: [] },
@@ -255,6 +259,8 @@ export const SheetTab = ({
 				doneCount={follow ? followState.cursor : 0}
 				tricky={trickySet}
 				onPickStep={handlePickBar}
+				showLetters={showLetters}
+				onToggleLetters={() => setShowLetters(!showLetters)}
 			/>
 
 			<div className="pt-sheet__legend">

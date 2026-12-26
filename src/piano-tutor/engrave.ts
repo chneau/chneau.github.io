@@ -275,6 +275,7 @@ export const renderEngravedSheet = (
 	section?: EngraveSection,
 	tricky?: ReadonlySet<number>,
 	onPickStep?: (stepBeat: number, bar: number) => void,
+	showLetters = true,
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 2;
@@ -310,7 +311,7 @@ export const renderEngravedSheet = (
 	const events = buildBarEvents(piece);
 	const steps = groupSteps(piece.notes);
 	const spotMap = new Map<string, EngraveSpot>();
-	const labelMap = new Map<string, Element>();
+	const labelMap = new Map<string, Element | null>();
 	const chains = new Map<number, { note: StaveNote; system: number }>();
 
 	if (svg) appendHeader(svg, piece);
@@ -427,31 +428,35 @@ export const renderEngravedSheet = (
 			if (centerY === undefined) continue;
 			const key = event.stepBeat.toFixed(3);
 			if (spotMap.has(key)) continue;
-			const label = appendLabel(
-				svgElement,
-				pitchLetter(event.midi),
-				centerX,
-				labelRow,
-				tricky?.has(event.midi) ?? false,
-			);
-			if (onPickStep) {
-				const bar = Math.floor(event.stepBeat / bpb) + 1;
-				const group = label.parentElement;
-				if (group) {
-					group.setAttribute("data-pick", "1");
-					const tip = document.createElementNS(SVG_NS, "title");
-					tip.textContent = `Bar ${bar} — tap to practise`;
-					group.insertBefore(tip, label);
-					group.addEventListener("click", () =>
-						onPickStep(event.stepBeat, bar),
-					);
+			let label: Element | null = null;
+			if (showLetters) {
+				const pill = appendLabel(
+					svgElement,
+					pitchLetter(event.midi),
+					centerX,
+					labelRow,
+					tricky?.has(event.midi) ?? false,
+				);
+				label = pill;
+				if (onPickStep) {
+					const bar = Math.floor(event.stepBeat / bpb) + 1;
+					const group = pill.parentElement;
+					if (group) {
+						group.setAttribute("data-pick", "1");
+						const tip = document.createElementNS(SVG_NS, "title");
+						tip.textContent = `Bar ${bar} — tap to practise`;
+						group.insertBefore(tip, pill);
+						group.addEventListener("click", () =>
+							onPickStep(event.stepBeat, bar),
+						);
+					}
 				}
 			}
 			spotMap.set(key, {
 				x: centerX,
 				y: centerY,
 				top: y + 4 * LINE_DISTANCE - 16,
-				bottom: labelRow + 22,
+				bottom: showLetters ? labelRow + 22 : y + 9 * LINE_DISTANCE,
 			});
 			labelMap.set(key, label);
 		}

@@ -1,4 +1,4 @@
-import { Card, Text } from "@mantine/core";
+import { Card, Group, Switch, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import {
 	type EngraveResult,
@@ -15,6 +15,7 @@ type SheetCanvasProps = {
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
+	readonly showLetters?: boolean;
 	readonly scrollBlock: "center" | "nearest";
 };
 
@@ -34,6 +35,7 @@ const SheetCanvas = ({
 	wrong = false,
 	tricky,
 	onPickStep,
+	showLetters = true,
 	scrollBlock,
 }: SheetCanvasProps) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
@@ -71,11 +73,12 @@ const SheetCanvas = ({
 			range,
 			tricky,
 			onPickStep,
+			showLetters,
 		);
 		applyDoneColors(result, doneRef.current);
 		sheetRef.current = result;
 		setSheet(result);
-	}, [piece, width, firstBar, lastBar, tricky, onPickStep]);
+	}, [piece, width, firstBar, lastBar, tricky, onPickStep, showLetters]);
 
 	useEffect(() => {
 		doneRef.current = doneCount;
@@ -125,6 +128,8 @@ type EngravedSheetProps = {
 	readonly doneCount: number;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
+	readonly showLetters?: boolean;
+	readonly onToggleLetters?: () => void;
 };
 
 export const EngravedSheet = ({
@@ -133,15 +138,31 @@ export const EngravedSheet = ({
 	doneCount,
 	tricky,
 	onPickStep,
+	showLetters = true,
+	onToggleLetters,
 }: EngravedSheetProps) => (
 	<Card withBorder padding="md">
-		<Text fw={600} className="pt-no-print">
-			Engraved sheet (drawn live)
-		</Text>
+		<Group
+			justify="space-between"
+			align="center"
+			gap="xs"
+			className="pt-no-print"
+		>
+			<Text fw={600}>Engraved sheet (drawn live)</Text>
+			{onToggleLetters ? (
+				<Switch
+					size="xs"
+					label="Show letter names"
+					checked={showLetters}
+					onChange={onToggleLetters}
+				/>
+			) : null}
+		</Group>
 		<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
 			Generated in your browser from the song’s notes. Tap any note to practise
-			its section. Turn on “Follow my playing” above: the highlight follows the
-			note your microphone hears and played notes turn green.
+			its section. Turn letter names off to read the plain notes. Turn on
+			“Follow my playing” above: the highlight follows the note your microphone
+			hears and played notes turn green.
 		</Text>
 		<div className="pt-engrave">
 			<SheetCanvas
@@ -150,6 +171,7 @@ export const EngravedSheet = ({
 				doneCount={doneCount}
 				tricky={tricky}
 				onPickStep={onPickStep}
+				showLetters={showLetters}
 				scrollBlock="center"
 			/>
 		</div>
