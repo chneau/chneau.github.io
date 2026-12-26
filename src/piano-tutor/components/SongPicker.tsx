@@ -1,22 +1,31 @@
-import { Button, Select } from "@mantine/core";
+import { Badge, Button, Group, Select, Stack, Text } from "@mantine/core";
 import { Music, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { CustomSong } from "../custom-song";
 import type { Piece } from "../pieces";
+import type { ProgressMap } from "../progress";
 import { CustomSongModal } from "./CustomSongModal";
 
 type SongPickerProps = {
 	readonly pieces: readonly Piece[];
 	readonly piece: Piece;
+	readonly progress: ProgressMap;
 	readonly customSong: CustomSong | null;
 	readonly onPieceChange: (value: string | null) => void;
 	readonly onCustomSave: (song: CustomSong) => void;
 	readonly onCustomRemove: () => void;
 };
 
+const DIFFICULTY_COLOR: Readonly<Record<string, string>> = {
+	"First notes": "teal",
+	Easy: "blue",
+	"Getting there": "violet",
+};
+
 export const SongPicker = ({
 	pieces,
 	piece,
+	progress,
 	customSong,
 	onPieceChange,
 	onCustomSave,
@@ -36,6 +45,42 @@ export const SongPicker = ({
 				}))}
 				value={piece.id}
 				onChange={onPieceChange}
+				renderOption={({ option }) => {
+					const entry = pieces.find((item) => item.id === option.value);
+					if (!entry) return option.label;
+					const best = progress[entry.id]?.bestAccuracy ?? 0;
+					return (
+						<Group
+							justify="space-between"
+							gap="xs"
+							wrap="nowrap"
+							className="pt-songopt"
+						>
+							<Stack gap={0} className="pt-songopt__text">
+								<Text size="sm" fw={600} truncate>
+									{entry.title}
+								</Text>
+								<Text size="xs" c="dimmed" truncate>
+									{entry.composer} · {entry.bpm} BPM
+								</Text>
+							</Stack>
+							<Group gap={4} wrap="nowrap">
+								{best > 0 ? (
+									<Text size="xs" fw={600} c="green">
+										Best {best}%
+									</Text>
+								) : null}
+								<Badge
+									size="xs"
+									variant="light"
+									color={DIFFICULTY_COLOR[entry.difficulty] ?? "gray"}
+								>
+									{entry.difficulty}
+								</Badge>
+							</Group>
+						</Group>
+					);
+				}}
 			/>
 			<Button
 				variant="subtle"

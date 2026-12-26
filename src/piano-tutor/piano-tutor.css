@@ -42,6 +42,14 @@
 	margin-top: 2px;
 }
 
+.pt-songopt {
+	width: 100%;
+}
+
+.pt-songopt__text {
+	min-width: 0;
+}
+
 .pt-hero__pick {
 	flex: 1 1 240px;
 	max-width: 340px;

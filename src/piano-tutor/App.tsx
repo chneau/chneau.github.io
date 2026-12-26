@@ -241,6 +241,7 @@ const PianoTutorPage = () => {
 							<SongPicker
 								pieces={pieces}
 								piece={piece}
+								progress={recording.progress}
 								customSong={customSong}
 								onPieceChange={handlePieceChange}
 								onCustomSave={handleCustomSave}
