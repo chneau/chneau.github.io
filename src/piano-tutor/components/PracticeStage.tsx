@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Text } from "@mantine/core";
 import { Play } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
 	beatCountLabel,
 	noteName,
@@ -13,6 +13,7 @@ import {
 } from "../pieces";
 import {
 	accuracyOf,
+	type PracticeEngine,
 	type PracticeSnapshot,
 	type TimingCounts,
 } from "../practice-engine";
@@ -183,12 +184,51 @@ const PracticeFinishedOverlay = ({
 	</OverlayDialog>
 );
 
+const BeatDots = ({
+	engine,
+	beatsPerBar,
+	active,
+}: {
+	readonly engine: PracticeEngine;
+	readonly beatsPerBar: number;
+	readonly active: boolean;
+}) => {
+	const [beat, setBeat] = useState(-1);
+	useEffect(() => {
+		if (!active) return;
+		let raf = 0;
+		const loop = () => {
+			const playing = engine.getStatus() === "playing";
+			const beats = engine.getTimeBeats();
+			const next = playing
+				? ((Math.floor(beats) % beatsPerBar) + beatsPerBar) % beatsPerBar
+				: -1;
+			setBeat((previous) => (previous === next ? previous : next));
+			raf = requestAnimationFrame(loop);
+		};
+		raf = requestAnimationFrame(loop);
+		return () => cancelAnimationFrame(raf);
+	}, [active, engine, beatsPerBar]);
+	if (!active) return null;
+	return (
+		<span className="pt-beats" aria-hidden="true">
+			{Array.from({ length: beatsPerBar }, (_, index) => (
+				<span
+					key={index}
+					className={`pt-beats__dot${index === beat ? " pt-beats__dot--on" : ""}${index === 0 ? " pt-beats__dot--first" : ""}`}
+				/>
+			))}
+		</span>
+	);
+};
+
 type NowStripProps = {
 	readonly piece: Piece;
 	readonly slice: PieceSlice;
 	readonly snapshot: PracticeSnapshot;
 	readonly activeStep: PracticeStep | undefined;
 	readonly tricky: TrickyCounts;
+	readonly engine: PracticeEngine;
 	readonly total: number;
 };
 
@@ -198,6 +238,7 @@ const NowStrip = ({
 	snapshot,
 	activeStep,
 	tricky,
+	engine,
 	total,
 }: NowStripProps) => {
 	const leadMidi = activeStep?.midis[0];
@@ -232,6 +273,11 @@ const NowStrip = ({
 				) : null}
 			</div>
 			<div className="pt-now__side">
+				<BeatDots
+					engine={engine}
+					beatsPerBar={piece.beatsPerBar}
+					active={snapshot.runKind === "demo" || snapshot.mode === "tempo"}
+				/>
 				{activeBar !== null ? (
 					<span>
 						Bar {activeBar} of {piece.bars}
@@ -282,6 +328,7 @@ export const PracticeStage = ({
 				snapshot={snapshot}
 				activeStep={activeStep}
 				tricky={tricky}
+				engine={engine}
 				total={total}
 			/>
 			<StageCanvas

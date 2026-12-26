@@ -155,12 +155,37 @@
 .pt-now__side {
 	display: flex;
 	flex: none;
+	align-items: center;
 	gap: 12px;
 	font-size: 11.5px;
 	font-weight: 600;
 	color: #9a9cb0;
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
+}
+
+.pt-beats {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.pt-beats__dot {
+	display: block;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.22);
+}
+
+.pt-beats__dot--first {
+	width: 9px;
+	height: 9px;
+}
+
+.pt-beats__dot--on {
+	background: #ffd166;
+	box-shadow: 0 0 8px rgba(255, 209, 102, 0.6);
 }
 
 .pt-canvas {
