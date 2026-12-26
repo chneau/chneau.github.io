@@ -797,3 +797,41 @@
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	letter-spacing: 0.01em;
 }
+
+.pt-echo__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+.pt-echo__box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 46px;
+	height: 34px;
+	padding: 0 8px;
+	border: 1px solid var(--app-border);
+	border-radius: var(--app-radius-sm);
+	background: var(--app-surface-2);
+	font-size: 13px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--app-text);
+}
+
+.pt-echo__box--done {
+	border-color: #2fae7a;
+	background: color-mix(in srgb, #46cf95 22%, transparent);
+}
+
+.pt-echo__box--now {
+	border-color: var(--mantine-color-violet-5);
+	box-shadow: 0 0 0 1px var(--mantine-color-violet-5);
+}
+
+.pt-echo__box--failed {
+	border-color: #e5484d;
+	box-shadow: 0 0 0 1px #e5484d;
+}
