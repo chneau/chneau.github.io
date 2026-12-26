@@ -323,6 +323,7 @@ const PianoTutorPage = () => {
 									onClearTricky={() =>
 										setTricky((previous) => clearTrickyFor(previous, piece.id))
 									}
+									onOpenEar={() => setTab("ear")}
 									onFinish={(result) =>
 										recordFinish(piece.id, range.key, result)
 									}

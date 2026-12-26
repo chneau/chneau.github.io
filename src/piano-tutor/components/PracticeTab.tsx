@@ -75,6 +75,7 @@ type PracticeTabProps = {
 	readonly onToggleMetronome: () => void;
 	readonly onToggleRepeat: () => void;
 	readonly onClearTricky: () => void;
+	readonly onOpenEar: () => void;
 	readonly onFinish: (result: PracticeResult) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -274,6 +275,7 @@ export const PracticeTab = ({
 	onToggleMetronome,
 	onToggleRepeat,
 	onClearTricky,
+	onOpenEar,
 	onFinish,
 	microphone,
 	midi,
@@ -405,6 +407,7 @@ export const PracticeTab = ({
 				pieces={pieces}
 				tricky={tricky}
 				onClearTricky={onClearTricky}
+				onOpenEar={onOpenEar}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}

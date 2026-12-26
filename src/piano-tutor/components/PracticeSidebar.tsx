@@ -409,9 +409,11 @@ const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 const TrickyNotesCard = ({
 	counts,
 	onClear,
+	onOpenEar,
 }: {
 	readonly counts: TrickyCounts;
 	readonly onClear: () => void;
+	readonly onOpenEar: () => void;
 }) => {
 	const entries = topTricky(counts, 5);
 	return (
@@ -429,17 +431,29 @@ const TrickyNotesCard = ({
 					Notes you miss or fumble in practice show up here.
 				</Text>
 			) : (
-				<Group gap={6} mt="xs">
-					{entries.map(({ midi, count }) => (
-						<Badge
-							key={midi}
-							variant="light"
-							color={count >= 3 ? "red" : count >= 2 ? "yellow" : "gray"}
-						>
-							{noteName(midi)} ×{count}
-						</Badge>
-					))}
-				</Group>
+				<>
+					<Group gap={6} mt="xs">
+						{entries.map(({ midi, count }) => (
+							<Badge
+								key={midi}
+								variant="light"
+								color={count >= 3 ? "red" : count >= 2 ? "yellow" : "gray"}
+							>
+								{noteName(midi)} ×{count}
+							</Badge>
+						))}
+					</Group>
+					<Button
+						size="xs"
+						variant="light"
+						fullWidth
+						mt="sm"
+						rightSection={<ArrowRight size={14} />}
+						onClick={onOpenEar}
+					>
+						Practise these by ear
+					</Button>
+				</>
 			)}
 		</Card>
 	);
@@ -453,6 +467,7 @@ type PracticeSidebarProps = {
 	readonly pieces: readonly Piece[];
 	readonly tricky: TrickyCounts;
 	readonly onClearTricky: () => void;
+	readonly onOpenEar: () => void;
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -470,6 +485,7 @@ export const PracticeSidebar = ({
 	pieces,
 	tricky,
 	onClearTricky,
+	onOpenEar,
 	onRangeChange,
 	microphone,
 	midi,
@@ -491,7 +507,11 @@ export const PracticeSidebar = ({
 				onRangeChange={onRangeChange}
 			/>
 			<PracticeLogCard log={log} pieces={pieces} />
-			<TrickyNotesCard counts={tricky} onClear={onClearTricky} />
+			<TrickyNotesCard
+				counts={tricky}
+				onClear={onClearTricky}
+				onOpenEar={onOpenEar}
+			/>
 			<SectionList
 				ranges={ranges}
 				activeKey={range.key}
