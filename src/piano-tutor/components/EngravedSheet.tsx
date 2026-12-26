@@ -24,7 +24,7 @@ type SheetCanvasProps = {
 };
 
 const SPOT_TOP_OFFSET = 40;
-const FIRST_SYSTEM_TOP = 12;
+const FIRST_SYSTEM_TOP = 24;
 
 const applyDoneColors = (
 	result: EngraveResult,

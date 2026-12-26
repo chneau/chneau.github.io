@@ -359,6 +359,27 @@ const SHEET_SCALE = 1.45;
 const PRINT_WIDTH = 814;
 const PRINT_MAX_HEIGHT = 1040;
 
+const hasLeftAndRight = (piece: Piece): boolean =>
+	piece.notes.some((note) => note.hand === "left") &&
+	piece.notes.some((note) => note.hand !== "left");
+
+const singleClefOf = (piece: Piece): Clef =>
+	piece.notes.some((note) => note.hand === "left") &&
+	!piece.notes.some((note) => note.hand !== "left")
+		? "bass"
+		: "treble";
+
+const lowestBassSteps = (piece: Piece): number => {
+	const diatonicOf = (midi: number): number =>
+		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
+	const lowestBass = piece.notes
+		.filter((note) => note.hand === "left")
+		.reduce((low, note) => Math.min(low, note.midi), Number.POSITIVE_INFINITY);
+	return Number.isFinite(lowestBass)
+		? Math.max(0, diatonicOf(43) - diatonicOf(lowestBass))
+		: 0;
+};
+
 const geometryOf = (
 	piece: Piece,
 ): {
@@ -366,28 +387,27 @@ const geometryOf = (
 	readonly systemPitch: number;
 	readonly bottomExtent: number;
 } => {
-	const grand = piece.notes.some((note) => note.hand !== undefined);
+	const grand = hasLeftAndRight(piece);
 	if (!grand) {
+		if (singleClefOf(piece) !== "bass") {
+			return {
+				grand,
+				systemPitch: LINE_DISTANCE * 8,
+				bottomExtent: 154,
+			};
+		}
+		const lowestRel =
+			8 * LINE_DISTANCE + lowestBassSteps(piece) * (LINE_DISTANCE / 2);
 		return {
 			grand,
-			systemPitch: LINE_DISTANCE * 8,
-			bottomExtent: 154,
+			systemPitch: lowestRel + 4,
+			bottomExtent: lowestRel + 56,
 		};
 	}
-	const bassNotes = piece.notes.filter((note) => note.hand === "left");
-	const diatonicOf = (midi: number): number =>
-		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
-	const lowestBass = bassNotes.reduce(
-		(low, note) => Math.min(low, note.midi),
-		Number.POSITIVE_INFINITY,
-	);
-	const belowBassSteps = Number.isFinite(lowestBass)
-		? Math.max(0, diatonicOf(43) - diatonicOf(lowestBass))
-		: 0;
 	const grandLowestRel =
 		GRAND_STAVE_OFFSET +
 		8 * LINE_DISTANCE +
-		belowBassSteps * (LINE_DISTANCE / 2);
+		lowestBassSteps(piece) * (LINE_DISTANCE / 2);
 	return {
 		grand,
 		systemPitch: grandLowestRel + 4,
@@ -445,9 +465,10 @@ export const renderEngravedSheet = (
 	);
 	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
-	const topPad = 12;
 	const bassNotes = piece.notes.filter((note) => note.hand === "left");
 	const { grand, systemPitch, bottomExtent } = geometryOf(piece);
+	const primaryClef: Clef = grand ? "treble" : singleClefOf(piece);
+	const topPad = primaryClef === "bass" && !grand ? 28 : 12;
 	const height = topPad + (systemCount - 1) * systemPitch + bottomExtent;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
 	renderer.resize(logicalWidth, height);
@@ -467,7 +488,7 @@ export const renderEngravedSheet = (
 	const trebleNotes = grand
 		? piece.notes.filter((note) => note.hand !== "left")
 		: piece.notes;
-	const treblePlan = planStaff(trebleNotes, "treble", allBars, bpb);
+	const treblePlan = planStaff(trebleNotes, primaryClef, allBars, bpb);
 	const bassPlan = grand ? planStaff(bassNotes, "bass", allBars, bpb) : null;
 	const steps = groupSteps(piece.notes);
 	const stepByBeat = new Map(steps.map((step) => [step.beat.toFixed(3), step]));
@@ -515,7 +536,7 @@ export const renderEngravedSheet = (
 				stave.setContext(ctx).draw();
 				return stave;
 			};
-			const trebleStave = makeStave("treble", y);
+			const trebleStave = makeStave(primaryClef, y);
 			trebleStaves.push(trebleStave);
 			const bassStave = bassPlan ? makeStave("bass", bassY) : null;
 			if (bassStave) bassStaves.push(bassStave);
@@ -610,7 +631,7 @@ export const renderEngravedSheet = (
 					staffSpecs.push({ clef, voice, beams, entries });
 				});
 			};
-			buildStaff(treblePlan, "treble", 0);
+			buildStaff(treblePlan, primaryClef, 0);
 			if (bassPlan && bassStave) buildStaff(bassPlan, "bass", 100000);
 			let noteStartX = trebleStave.getNoteStartX();
 			if (bassStave) {
@@ -619,8 +640,8 @@ export const renderEngravedSheet = (
 				bassStave.setNoteStartX(noteStartX);
 			}
 			for (const spec of staffSpecs) {
-				const stave = spec.clef === "bass" ? bassStave : trebleStave;
-				if (!stave) continue;
+				const stave =
+					spec.clef === "bass" ? (bassStave ?? trebleStave) : trebleStave;
 				for (const entry of spec.entries) entry.note.setStave(stave);
 			}
 			const formatWidth = Math.max(30, staveWidth - (noteStartX - x) - 14);
@@ -631,8 +652,8 @@ export const renderEngravedSheet = (
 				formatWidth,
 			);
 			for (const spec of staffSpecs) {
-				const stave = spec.clef === "bass" ? bassStave : trebleStave;
-				if (!stave) continue;
+				const stave =
+					spec.clef === "bass" ? (bassStave ?? trebleStave) : trebleStave;
 				spec.voice.draw(ctx, stave);
 				for (const beam of spec.beams) beam.setContext(ctx).draw();
 				drawn.push(...spec.entries);
