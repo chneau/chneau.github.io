@@ -4,6 +4,7 @@ export type CustomSong = {
 	readonly title: string;
 	readonly bpm: number;
 	readonly beatsPerBar: number;
+	readonly meter?: string;
 	readonly notes: readonly PieceNote[];
 };
 
@@ -185,22 +186,31 @@ export const notesToText = (notes: readonly PieceNote[]): string => {
 };
 
 export const buildCustomPiece = (song: CustomSong): Piece => {
-	const last = song.notes[song.notes.length - 1];
-	const totalBeats = last ? Math.ceil(last.start + last.duration) : 4;
-	const midis = song.notes.map((note) => note.midi);
+	const sorted = [...song.notes].sort(
+		(left, right) => left.start - right.start || left.midi - right.midi,
+	);
+	const totalBeats = sorted.reduce(
+		(most, note) => Math.max(most, note.start + note.duration),
+		0,
+	);
+	const midis = sorted.map((note) => note.midi);
+	const twoHands = sorted.some((note) => note.hand !== undefined);
 	return {
 		id: CUSTOM_PIECE_ID,
 		title: song.title,
 		composer: "Your song",
-		origin: "Custom melody",
+		origin: twoHands ? "Imported · both hands" : "Custom melody",
 		bpm: song.bpm,
 		beatsPerBar: song.beatsPerBar,
+		...(song.meter ? { meter: song.meter } : {}),
 		bars: Math.max(1, Math.ceil(totalBeats / song.beatsPerBar)),
 		range: [Math.min(...midis), Math.max(...midis)],
 		difficulty: "Easy",
-		blurb: "Your own melody — edit it any time.",
+		blurb: twoHands
+			? "Your imported song with both hands — edit or replace it any time."
+			: "Your own melody — edit it any time.",
 		tip: "Press Listen to hear it, then play it in Follow me mode.",
-		notes: song.notes,
+		notes: sorted,
 	};
 };
 
@@ -208,13 +218,34 @@ type StoredSong = {
 	title?: unknown;
 	bpm?: unknown;
 	beatsPerBar?: unknown;
+	meter?: unknown;
 	notes?: unknown;
 };
 
-const isStoredNote = (value: unknown): value is [number, number, number] =>
-	Array.isArray(value) &&
-	value.length === 3 &&
-	value.every((entry) => typeof entry === "number" && Number.isFinite(entry));
+type StoredNote = readonly [number, number, number, "left" | "right" | null];
+
+const toStoredNote = (value: unknown): StoredNote | null => {
+	if (!Array.isArray(value)) return null;
+	if (value.length !== 3 && value.length !== 4) return null;
+	const [midi, start, duration, hand] = value;
+	if (
+		typeof midi !== "number" ||
+		!Number.isFinite(midi) ||
+		typeof start !== "number" ||
+		!Number.isFinite(start) ||
+		typeof duration !== "number" ||
+		!Number.isFinite(duration)
+	) {
+		return null;
+	}
+	if (value.length === 4 && hand !== "left" && hand !== "right") return null;
+	return [
+		midi,
+		start,
+		duration,
+		(hand as "left" | "right" | undefined) ?? null,
+	];
+};
 
 export const loadCustomSong = (): CustomSong | null => {
 	if (typeof localStorage === "undefined") return null;
@@ -226,21 +257,27 @@ export const loadCustomSong = (): CustomSong | null => {
 			typeof parsed.title !== "string" ||
 			typeof parsed.bpm !== "number" ||
 			typeof parsed.beatsPerBar !== "number" ||
+			(parsed.meter !== undefined && typeof parsed.meter !== "string") ||
 			!Array.isArray(parsed.notes) ||
-			parsed.notes.length === 0 ||
-			!parsed.notes.every(isStoredNote)
+			parsed.notes.length === 0
 		) {
 			return null;
+		}
+		const notes: PieceNote[] = [];
+		for (const raw of parsed.notes) {
+			const note = toStoredNote(raw);
+			if (!note) return null;
+			const [midi, start, duration, hand] = note;
+			notes.push(
+				hand ? { midi, start, duration, hand } : { midi, start, duration },
+			);
 		}
 		return {
 			title: parsed.title,
 			bpm: parsed.bpm,
 			beatsPerBar: parsed.beatsPerBar,
-			notes: parsed.notes.map(([midi, start, duration]) => ({
-				midi,
-				start,
-				duration,
-			})),
+			...(typeof parsed.meter === "string" ? { meter: parsed.meter } : {}),
+			notes,
 		};
 	} catch {
 		return null;
@@ -255,7 +292,12 @@ export const saveCustomSong = (song: CustomSong): void => {
 				title: song.title,
 				bpm: song.bpm,
 				beatsPerBar: song.beatsPerBar,
-				notes: song.notes.map((note) => [note.midi, note.start, note.duration]),
+				...(song.meter ? { meter: song.meter } : {}),
+				notes: song.notes.map((note) =>
+					note.hand
+						? [note.midi, note.start, note.duration, note.hand]
+						: [note.midi, note.start, note.duration],
+				),
 			}),
 		);
 	} catch {

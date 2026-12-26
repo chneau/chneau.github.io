@@ -12,15 +12,15 @@ import {
 	TextInput,
 } from "@mantine/core";
 import { Music, Trash2, Upload } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
 	type CustomSong,
 	MELODY_EXAMPLE,
 	notesToText,
 	parseMelody,
 } from "../custom-song";
-import { importSongFile } from "../file-import";
-import { noteName } from "../pieces";
+import { type FileImportResult, importSongFile } from "../file-import";
+import { noteName, type PieceNote } from "../pieces";
 
 type CustomSongModalProps = {
 	readonly initialSong: CustomSong | null;
@@ -29,10 +29,117 @@ type CustomSongModalProps = {
 	readonly onClose: () => void;
 };
 
-const BEAT_OPTIONS = [
-	{ label: "3 beats", value: "3" },
-	{ label: "4 beats", value: "4" },
+const TIME_OPTIONS = [
+	{ label: "3 beats (3/4)", value: "3" },
+	{ label: "4 beats (4/4)", value: "4" },
 ];
+
+const timeLabelOf = (value: string): string =>
+	value.includes("/") ? value : `${value}/4`;
+
+const timeSpecOf = (value: string): { beatsPerBar: number; meter?: string } => {
+	if (value.includes("/")) {
+		const [numerator = 4, denominator = 4] = value.split("/").map(Number);
+		const beatsPerBar =
+			numerator > 0 && denominator > 0 ? (numerator * 4) / denominator : 4;
+		return { beatsPerBar, meter: value };
+	}
+	const beatsPerBar = Number(value) === 3 ? 3 : 4;
+	return { beatsPerBar };
+};
+
+const timeValueOfSong = (song: CustomSong | null): string => {
+	if (!song) return "4";
+	if (song.meter) return song.meter;
+	return song.beatsPerBar === 3 ? "3" : "4";
+};
+
+const isRichNotes = (notes: readonly PieceNote[]): boolean => {
+	if (notes.some((note) => note.hand !== undefined)) return true;
+	const starts = new Set<number>();
+	for (const note of notes) {
+		const key = Math.round(note.start * 1000);
+		if (starts.has(key)) return true;
+		starts.add(key);
+	}
+	return false;
+};
+
+const EMPTY_NOTES: readonly PieceNote[] = [];
+
+const timeOptionsFor = (time: string) =>
+	TIME_OPTIONS.some((option) => option.value === time)
+		? TIME_OPTIONS
+		: [
+				{
+					label: time.includes("/") ? `${time} time` : `${time} beats`,
+					value: time,
+				},
+				...TIME_OPTIONS,
+			];
+
+const importStatusText = (
+	importedName: string | null,
+	keptFileNotes: boolean,
+): string => {
+	if (!importedName) {
+		return "Or pick a MIDI / MusicXML / .mxl file — chords and both hands are kept.";
+	}
+	return keptFileNotes
+		? `Loaded ${importedName} — kept every note and both hands.`
+		: `Loaded ${importedName} — melody line only.`;
+};
+
+const importedTimeOf = (result: {
+	readonly meter: string | null;
+	readonly beatsPerBar: number | null;
+}): string | null => {
+	if (result.meter) return result.meter;
+	if (result.beatsPerBar === 3) return "3";
+	if (result.beatsPerBar === 4) return "4";
+	return null;
+};
+
+const titleForImport = (
+	resultTitle: string | null,
+	fileName: string,
+	currentTitle: string,
+): string | null => {
+	if (resultTitle) return resultTitle.slice(0, 40);
+	if (currentTitle !== "My song") return null;
+	return (
+		fileName
+			.replace(/\.[^.]+$/, "")
+			.trim()
+			.slice(0, 40) || "My song"
+	);
+};
+
+const initialStateOf = (song: CustomSong | null) => {
+	const rich = song ? isRichNotes(song.notes) : false;
+	return {
+		title: song?.title ?? "My song",
+		bpm: song?.bpm ?? 80,
+		time: timeValueOfSong(song),
+		fileNotes: song && rich ? song.notes : null,
+		melody: !song ? MELODY_EXAMPLE : rich ? "" : notesToText(song.notes),
+	};
+};
+
+const summarize = (notes: readonly PieceNote[], beatsPerBar: number) => {
+	if (notes.length === 0) return null;
+	const end = notes.reduce(
+		(most, note) => Math.max(most, note.start + note.duration),
+		0,
+	);
+	const midis = notes.map((note) => note.midi);
+	return {
+		count: notes.length,
+		bothHands: notes.some((note) => note.hand !== undefined),
+		bars: Math.max(1, Math.ceil(end / beatsPerBar)),
+		range: `${noteName(Math.min(...midis))}–${noteName(Math.max(...midis))}`,
+	};
+};
 
 export const CustomSongModal = ({
 	initialSong,
@@ -40,39 +147,59 @@ export const CustomSongModal = ({
 	onRemove,
 	onClose,
 }: CustomSongModalProps) => {
-	const [title, setTitle] = useState(initialSong?.title ?? "My song");
-	const [melody, setMelody] = useState(() =>
-		initialSong ? notesToText(initialSong.notes) : MELODY_EXAMPLE,
+	const [initial] = useState(() => initialStateOf(initialSong));
+	const [title, setTitle] = useState(initial.title);
+	const [fileNotes, setFileNotes] = useState<readonly PieceNote[] | null>(
+		initial.fileNotes,
 	);
-	const [bpm, setBpm] = useState(initialSong?.bpm ?? 80);
-	const [beats, setBeats] = useState(
-		initialSong ? String(initialSong.beatsPerBar) : "4",
-	);
+	const [melody, setMelody] = useState(initial.melody);
+	const [bpm, setBpm] = useState(initial.bpm);
+	const [time, setTime] = useState(initial.time);
 	const [importError, setImportError] = useState<string | null>(null);
 	const [importedName, setImportedName] = useState<string | null>(null);
-	const parsed = useMemo(() => parseMelody(melody), [melody]);
-	const beatsPerBar = Number(beats) === 3 ? 3 : 4;
-	const summary = useMemo(() => {
-		if (!parsed.ok) return null;
-		const notes = parsed.notes;
-		const last = notes[notes.length - 1];
-		const totalBeats = last ? last.start + last.duration : 0;
-		const midis = notes.map((note) => note.midi);
-		return {
-			count: notes.length,
-			bars: Math.max(1, Math.ceil(totalBeats / beatsPerBar)),
-			range: `${noteName(Math.min(...midis))}–${noteName(Math.max(...midis))}`,
-		};
-	}, [parsed, beatsPerBar]);
+	const parsed = fileNotes ? null : parseMelody(melody);
+	const { beatsPerBar, meter } = timeSpecOf(time);
+	const timeOptions = timeOptionsFor(time);
+	const modeNotes: readonly PieceNote[] =
+		fileNotes ?? (parsed?.ok ? parsed.notes : EMPTY_NOTES);
+	const summary = summarize(modeNotes, beatsPerBar);
 
 	const handleSave = () => {
-		if (!parsed.ok) return;
+		if (modeNotes.length === 0) return;
 		onSave({
 			title: title.trim() || "My song",
 			bpm: Math.min(160, Math.max(40, Math.round(bpm || 80))),
 			beatsPerBar,
-			notes: parsed.notes,
+			...(meter ? { meter } : {}),
+			notes: modeNotes,
 		});
+	};
+
+	const handleTypeInstead = () => {
+		if (!fileNotes) return;
+		const text = notesToText(fileNotes);
+		setFileNotes(null);
+		setMelody(text.length > 0 ? text : MELODY_EXAMPLE);
+	};
+
+	const applyImport = (
+		result: FileImportResult & { ok: true },
+		fileName: string,
+	) => {
+		const rich = isRichNotes(result.notes);
+		if (rich) {
+			setFileNotes(result.notes);
+			setMelody("");
+		} else {
+			setFileNotes(null);
+			setMelody(notesToText(result.notes));
+		}
+		if (result.bpm !== null) setBpm(result.bpm);
+		const importedTime = importedTimeOf(result);
+		if (importedTime) setTime(importedTime);
+		const nextTitle = titleForImport(result.title, fileName, title);
+		if (nextTitle) setTitle(nextTitle);
+		setImportedName(fileName);
 	};
 
 	const handleFile = async (payload: File | File[] | null) => {
@@ -85,26 +212,13 @@ export const CustomSongModal = ({
 				setImportError(result.error);
 				return;
 			}
-			setMelody(notesToText(result.notes));
-			if (result.bpm !== null) setBpm(result.bpm);
-			if (result.beatsPerBar !== null) {
-				setBeats(result.beatsPerBar === 3 ? "3" : "4");
-			}
-			if (result.title) {
-				setTitle(result.title.slice(0, 40));
-			} else if (title === "My song") {
-				setTitle(
-					file.name
-						.replace(/\.[^.]+$/, "")
-						.trim()
-						.slice(0, 40) || "My song",
-				);
-			}
-			setImportedName(file.name);
+			applyImport(result, file.name);
 		} catch {
 			setImportError("Couldn't read that file.");
 		}
 	};
+
+	const importStatus = importStatusText(importedName, fileNotes !== null);
 
 	return (
 		<Modal
@@ -138,9 +252,7 @@ export const CustomSongModal = ({
 						)}
 					</FileButton>
 					<Text size="xs" c="dimmed">
-						{importedName
-							? `Loaded ${importedName} — melody line only.`
-							: "Or pick a MIDI / MusicXML / .mxl file — the highest note becomes the melody."}
+						{importStatus}
 					</Text>
 				</Group>
 				{importError ? (
@@ -166,39 +278,54 @@ export const CustomSongModal = ({
 				</Group>
 				<SegmentedControl
 					size="xs"
-					data={BEAT_OPTIONS}
-					value={beats}
-					onChange={setBeats}
-					aria-label="Beats per bar"
+					data={timeOptions}
+					value={time}
+					onChange={setTime}
+					aria-label="Time signature"
 				/>
-				<Textarea
-					label="Notes"
-					description="Letters A–G, optional # or b and octave (default octave 4)."
-					value={melody}
-					onChange={(event) => setMelody(event.currentTarget.value)}
-					minRows={3}
-					autosize
-					spellCheck={false}
-					className="pt-customsong__input"
-				/>
-				{parsed.ok && summary ? (
-					<Alert color="green" p="xs">
-						{summary.count} notes · {summary.bars}{" "}
-						{summary.bars === 1 ? "bar" : "bars"} · {beatsPerBar}/4 time · keys{" "}
-						{summary.range}
-					</Alert>
+				{fileNotes ? (
+					<Group justify="space-between" gap="xs" wrap="wrap">
+						<Text size="xs" c="dimmed">
+							Notes came from the imported file — re-import to change them.
+						</Text>
+						<Button variant="subtle" size="xs" onClick={handleTypeInstead}>
+							Type notes instead
+						</Button>
+					</Group>
 				) : (
-					<Alert color="red" p="xs">
-						{parsed.ok ? "" : parsed.error}
-					</Alert>
+					<Textarea
+						label="Notes"
+						description="Letters A–G, optional # or b and octave (default octave 4)."
+						value={melody}
+						onChange={(event) => setMelody(event.currentTarget.value)}
+						minRows={3}
+						autosize
+						spellCheck={false}
+						className="pt-customsong__input"
+					/>
 				)}
+				{summary ? (
+					<Alert color="green" p="xs">
+						{summary.count} notes
+						{summary.bothHands ? " · both hands" : ""} · {summary.bars}{" "}
+						{summary.bars === 1 ? "bar" : "bars"} · {timeLabelOf(time)} time ·
+						keys {summary.range}
+					</Alert>
+				) : parsed && !parsed.ok ? (
+					<Alert color="red" p="xs">
+						{parsed.error}
+					</Alert>
+				) : null}
 				<Group justify="space-between" gap="xs" wrap="wrap">
 					<Group gap="xs">
 						<Button
 							variant="subtle"
 							size="xs"
 							leftSection={<Music size={14} />}
-							onClick={() => setMelody(MELODY_EXAMPLE)}
+							onClick={() => {
+								setFileNotes(null);
+								setMelody(MELODY_EXAMPLE);
+							}}
 						>
 							Use example
 						</Button>
@@ -214,7 +341,11 @@ export const CustomSongModal = ({
 							</Button>
 						) : null}
 					</Group>
-					<Button size="sm" onClick={handleSave} disabled={!parsed.ok}>
+					<Button
+						size="sm"
+						onClick={handleSave}
+						disabled={modeNotes.length === 0}
+					>
 						Save &amp; practice
 					</Button>
 				</Group>

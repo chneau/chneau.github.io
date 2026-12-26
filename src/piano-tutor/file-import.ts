@@ -1,5 +1,5 @@
 import { parseMelody } from "./custom-song";
-import type { PieceNote } from "./pieces";
+import type { Hand, PieceNote } from "./pieces";
 
 export type FileImportResult =
 	| {
@@ -7,19 +7,22 @@ export type FileImportResult =
 			readonly notes: readonly PieceNote[];
 			readonly bpm: number | null;
 			readonly beatsPerBar: number | null;
+			readonly meter: string | null;
 			readonly title: string | null;
 	  }
 	| { readonly ok: false; readonly error: string };
 
 type RawNote = {
 	readonly midi: number;
-	readonly start: number;
+	start: number;
 	duration: number;
+	hand?: Hand;
 };
 
 type MidiInfo = {
 	tempoMicros: number | null;
-	beatsPerBar: number | null;
+	beats: number | null;
+	beatType: number | null;
 };
 
 type MidiNote = {
@@ -28,7 +31,7 @@ type MidiNote = {
 	readonly endTick: number;
 };
 
-const MAX_IMPORTED_NOTES = 600;
+const MAX_IMPORTED_NOTES = 1000;
 const MAX_BEATS = 2000;
 const STEP_SEMITONES: Record<string, number> = {
 	C: 0,
@@ -48,42 +51,82 @@ const clampBpm = (bpm: number | null): number | null =>
 const fileBaseName = (fileName: string): string =>
 	fileName.replace(/\.[^.]+$/, "").trim() || "My song";
 
-const melodyFromRaw = (raw: readonly RawNote[]): FileImportResult => {
-	if (raw.length === 0) {
-		return { ok: false, error: "No notes found in that file." };
-	}
-	const sorted = [...raw].sort(
-		(left, right) => left.start - right.start || right.midi - left.midi,
+const meterLabelOf = (beats: number, beatType: number): string | null => {
+	if (beatType === 4 && (beats === 3 || beats === 4)) return null;
+	return `${beats}/${beatType}`;
+};
+
+const notesFromRaw = (
+	raw: readonly RawNote[],
+	trimStart: boolean,
+): FileImportResult => {
+	const valid = raw.filter(
+		(note) =>
+			note.duration > 1e-4 &&
+			Number.isFinite(note.start) &&
+			note.midi >= 21 &&
+			note.midi <= 108,
 	);
-	const melody: RawNote[] = [];
-	for (const note of sorted) {
-		const last = melody[melody.length - 1];
-		if (last && Math.abs(last.start - note.start) < 1e-4) continue;
-		if (note.duration > 1e-4) melody.push(note);
-	}
-	if (melody.length === 0) {
+	if (valid.length === 0) {
 		return { ok: false, error: "No notes found in that file." };
 	}
-	if (melody.length > MAX_IMPORTED_NOTES) {
+	const deduped = new Map<string, RawNote>();
+	for (const note of valid) {
+		const key = `${note.midi}|${Math.round(note.start * 1000)}|${note.hand ?? ""}`;
+		const existing = deduped.get(key);
+		if (!existing || note.duration > existing.duration) {
+			deduped.set(key, { ...note });
+		}
+	}
+	let notes = [...deduped.values()].sort(
+		(left, right) =>
+			left.start - right.start ||
+			left.midi - right.midi ||
+			(left.hand ?? "").localeCompare(right.hand ?? ""),
+	);
+	if (trimStart) {
+		const firstStart = notes[0]?.start ?? 0;
+		if (firstStart > 0) {
+			notes = notes.map((note) => ({
+				...note,
+				start: Math.max(0, note.start - firstStart),
+			}));
+		}
+	}
+	if (notes.length > MAX_IMPORTED_NOTES) {
 		return {
 			ok: false,
 			error: `That file has over ${MAX_IMPORTED_NOTES} notes — try a shorter section or a simpler file.`,
 		};
 	}
-	const firstStart = melody[0]?.start ?? 0;
-	const notes = melody.map((note) => ({
-		midi: note.midi,
-		start: note.start - firstStart,
-		duration: note.duration,
-	}));
-	const lastNote = notes[notes.length - 1];
-	if (lastNote && lastNote.start + lastNote.duration > MAX_BEATS) {
+	const lastEnd = notes.reduce(
+		(most, note) => Math.max(most, note.start + note.duration),
+		0,
+	);
+	if (lastEnd > MAX_BEATS) {
 		return {
 			ok: false,
 			error: `That song is over ${MAX_BEATS} beats long — try a single section.`,
 		};
 	}
-	return { ok: true, notes, bpm: null, beatsPerBar: null, title: null };
+	const converted: PieceNote[] = notes.map((note) =>
+		note.hand
+			? {
+					midi: note.midi,
+					start: note.start,
+					duration: note.duration,
+					hand: note.hand,
+				}
+			: { midi: note.midi, start: note.start, duration: note.duration },
+	);
+	return {
+		ok: true,
+		notes: converted,
+		bpm: null,
+		beatsPerBar: null,
+		meter: null,
+		title: null,
+	};
 };
 
 const readVarLen = (bytes: Uint8Array, start: number): [number, number] => {
@@ -137,7 +180,8 @@ const parseMidiTrack = (
 					((bytes[pos + 1] ?? 0) << 8) |
 					(bytes[pos + 2] ?? 0);
 			} else if (type === 0x58 && length >= 2) {
-				info.beatsPerBar = bytes[pos] ?? null;
+				info.beats = bytes[pos] ?? null;
+				info.beatType = 2 ** (bytes[pos + 1] ?? 2);
 			}
 			pos += length;
 			running = 0;
@@ -193,8 +237,8 @@ const parseMidi = (buffer: ArrayBuffer): FileImportResult => {
 			error: "This MIDI file's timing format is not supported.",
 		};
 	}
-	const info: MidiInfo = { tempoMicros: null, beatsPerBar: null };
-	const midiNotes: MidiNote[] = [];
+	const info: MidiInfo = { tempoMicros: null, beats: null, beatType: null };
+	const tracks: MidiNote[][] = [];
 	let pos = 14;
 	while (pos + 8 <= bytes.length) {
 		const chunk = String.fromCharCode(
@@ -207,25 +251,62 @@ const parseMidi = (buffer: ArrayBuffer): FileImportResult => {
 		const dataStart = pos + 8;
 		const dataEnd = Math.min(bytes.length, dataStart + length);
 		if (chunk === "MTrk") {
-			midiNotes.push(...parseMidiTrack(bytes, dataStart, dataEnd, info));
+			const track = parseMidiTrack(bytes, dataStart, dataEnd, info);
+			if (track.length > 0) tracks.push(track);
 		}
 		pos = dataStart + length;
 	}
-	if (midiNotes.length === 0) {
+	if (tracks.length === 0) {
 		return { ok: false, error: "No notes found in that MIDI file." };
 	}
-	const raw: RawNote[] = midiNotes.map((note) => ({
-		midi: note.midi,
-		start: note.startTick / division,
-		duration: (note.endTick - note.startTick) / division,
-	}));
-	const base = melodyFromRaw(raw);
+	const rawOfTrack = (track: readonly MidiNote[], hand?: Hand): RawNote[] =>
+		track.map((note) => ({
+			midi: note.midi,
+			start: note.startTick / division,
+			duration: (note.endTick - note.startTick) / division,
+			...(hand ? { hand } : {}),
+		}));
+	let raw: RawNote[] = [];
+	if (tracks.length >= 2) {
+		const averages = tracks.map((track) => ({
+			index: tracks.indexOf(track),
+			average: track.reduce((sum, note) => sum + note.midi, 0) / track.length,
+		}));
+		const lowest = [...averages].sort(
+			(left, right) => left.average - right.average,
+		)[0];
+		const leftIndex = lowest?.index ?? -1;
+		tracks.forEach((track, index) => {
+			raw.push(...rawOfTrack(track, index === leftIndex ? "left" : "right"));
+		});
+	} else {
+		const only = tracks[0] ?? [];
+		const notes = rawOfTrack(only);
+		const midis = notes.map((note) => note.midi);
+		const low = Math.min(...midis);
+		const high = Math.max(...midis);
+		raw =
+			low < 55 && high > 67
+				? notes.map((note) => ({
+						...note,
+						hand: note.midi < 60 ? ("left" as const) : ("right" as const),
+					}))
+				: notes;
+	}
+	const base = notesFromRaw(raw, true);
 	if (!base.ok) return base;
+	const beatsPerBar =
+		info.beats !== null && info.beatType !== null && info.beatType > 0
+			? (info.beats * 4) / info.beatType
+			: null;
 	return {
 		...base,
 		bpm: clampBpm(info.tempoMicros ? 60000000 / info.tempoMicros : null),
-		beatsPerBar:
-			info.beatsPerBar && info.beatsPerBar > 0 ? info.beatsPerBar : null,
+		beatsPerBar,
+		meter:
+			info.beats !== null && info.beatType !== null
+				? meterLabelOf(info.beats, info.beatType)
+				: null,
 	};
 };
 
@@ -238,21 +319,40 @@ const xmlTempo = (doc: Document): number | null => {
 	return null;
 };
 
+type XmlPartState = {
+	divisions: number;
+	cursor: number;
+	groupStart: number;
+	staves: number;
+	maxCursor: number;
+	hand?: Hand;
+};
+
 const parseXmlNote = (
 	node: Element,
-	dividers: { divisions: number; cursor: number; groupStart: number },
+	state: XmlPartState,
 	raw: RawNote[],
-	tied: Map<number, RawNote>,
+	tied: Map<string, RawNote>,
 ) => {
 	const durationDiv = Number(
 		node.getElementsByTagName("duration")[0]?.textContent ?? "0",
 	);
-	const duration = durationDiv / dividers.divisions;
+	const duration = durationDiv / state.divisions;
 	const isChord = node.getElementsByTagName("chord").length > 0;
 	const isRest = node.getElementsByTagName("rest").length > 0;
+	const staffNumber = Number(
+		node.getElementsByTagName("staff")[0]?.textContent ?? "1",
+	);
+	const hand: Hand | undefined =
+		state.hand ??
+		(state.staves >= 2 ? (staffNumber >= 2 ? "left" : "right") : undefined);
 	const pitchNode = node.getElementsByTagName("pitch")[0];
 	if (isRest || !pitchNode) {
-		if (!isChord) dividers.cursor += duration;
+		if (!isChord) {
+			state.groupStart = state.cursor;
+			state.cursor += duration;
+			state.maxCursor = Math.max(state.maxCursor, state.cursor);
+		}
 		return;
 	}
 	const step = pitchNode.getElementsByTagName("step")[0]?.textContent ?? "C";
@@ -264,14 +364,18 @@ const parseXmlNote = (
 	);
 	const semitone = STEP_SEMITONES[step.toUpperCase()];
 	if (semitone === undefined) {
-		if (!isChord) dividers.cursor += duration;
+		if (!isChord) {
+			state.cursor += duration;
+			state.maxCursor = Math.max(state.maxCursor, state.cursor);
+		}
 		return;
 	}
 	const midi = (octave + 1) * 12 + semitone + alter;
-	const start = isChord ? dividers.groupStart : dividers.cursor;
+	const start = isChord ? state.groupStart : state.cursor;
 	if (!isChord) {
-		dividers.groupStart = dividers.cursor;
-		dividers.cursor += duration;
+		state.groupStart = state.cursor;
+		state.cursor += duration;
+		state.maxCursor = Math.max(state.maxCursor, state.cursor);
 	}
 	if (midi < 21 || midi > 108 || duration <= 0) return;
 	const ties = Array.from(node.getElementsByTagName("tie")).map(
@@ -279,15 +383,116 @@ const parseXmlNote = (
 	);
 	const tieStart = ties.includes("start");
 	const tieStop = ties.includes("stop");
-	const previous = tieStop ? tied.get(midi) : undefined;
+	const tieKey = `${midi}|${hand ?? ""}`;
+	const previous = tieStop ? tied.get(tieKey) : undefined;
 	if (previous) {
 		previous.duration += duration;
-		if (!tieStart) tied.delete(midi);
+		if (!tieStart) tied.delete(tieKey);
 		return;
 	}
-	const note: RawNote = { midi, start, duration };
+	const note: RawNote = hand
+		? { midi, start, duration, hand }
+		: { midi, start, duration };
 	raw.push(note);
-	if (tieStart) tied.set(midi, note);
+	if (tieStart) tied.set(tieKey, note);
+};
+
+type ParsedXmlPart = {
+	readonly notes: RawNote[];
+	readonly staves: number;
+	readonly averageMidi: number | null;
+	readonly beatsPerBar: number | null;
+	readonly meter: string | null;
+};
+
+const parseXmlPart = (part: Element): ParsedXmlPart => {
+	let divisions = 1;
+	let beats = 4;
+	let beatType = 4;
+	let staves = 1;
+	let measureStart = 0;
+	let firstMeasure = true;
+	let beatsPerBar: number | null = null;
+	let meter: string | null = null;
+	const raw: RawNote[] = [];
+	for (const measure of Array.from(part.getElementsByTagName("measure"))) {
+		const localNotes: RawNote[] = [];
+		const tied = new Map<string, RawNote>();
+		const state: XmlPartState = {
+			divisions,
+			cursor: 0,
+			groupStart: 0,
+			staves,
+			maxCursor: 0,
+		};
+		for (const node of Array.from(measure.children)) {
+			if (node.tagName === "attributes") {
+				const nextDiv = Number(
+					node.getElementsByTagName("divisions")[0]?.textContent ?? "",
+				);
+				if (Number.isFinite(nextDiv) && nextDiv > 0) {
+					state.divisions = nextDiv;
+				}
+				const nextBeats = Number(
+					node.getElementsByTagName("beats")[0]?.textContent ?? "",
+				);
+				const nextBeatType = Number(
+					node.getElementsByTagName("beat-type")[0]?.textContent ?? "",
+				);
+				if (Number.isFinite(nextBeats) && nextBeats > 0) beats = nextBeats;
+				if (Number.isFinite(nextBeatType) && nextBeatType > 0) {
+					beatType = nextBeatType;
+				}
+				const nextStaves = Number(
+					node.getElementsByTagName("staves")[0]?.textContent ?? "",
+				);
+				if (Number.isFinite(nextStaves) && nextStaves > 0) {
+					staves = nextStaves;
+					state.staves = nextStaves;
+				}
+			} else if (node.tagName === "note") {
+				parseXmlNote(node, state, localNotes, tied);
+			} else if (node.tagName === "backup" || node.tagName === "forward") {
+				const durationDiv = Number(
+					node.getElementsByTagName("duration")[0]?.textContent ?? "0",
+				);
+				const shift = durationDiv / state.divisions;
+				state.cursor += node.tagName === "backup" ? -shift : shift;
+				state.maxCursor = Math.max(state.maxCursor, state.cursor);
+			}
+		}
+		divisions = state.divisions;
+		const measureLength = (beats * 4) / beatType;
+		const localEnd = Math.max(
+			state.maxCursor,
+			...localNotes.map((note) => note.start + note.duration),
+		);
+		const pickup = firstMeasure && localEnd < measureLength - 0.01;
+		const base = pickup
+			? measureStart + measureLength - localEnd
+			: measureStart;
+		for (const note of localNotes) {
+			raw.push({ ...note, start: base + note.start });
+		}
+		measureStart =
+			base + (pickup ? localEnd : Math.max(localEnd, measureLength));
+		firstMeasure = false;
+		if (beatsPerBar === null) {
+			beatsPerBar = measureLength;
+			meter = meterLabelOf(beats, beatType);
+		}
+	}
+	const midis = raw.map((note) => note.midi);
+	return {
+		notes: raw,
+		staves,
+		averageMidi:
+			midis.length > 0
+				? midis.reduce((sum, midi) => sum + midi, 0) / midis.length
+				: null,
+		beatsPerBar,
+		meter,
+	};
 };
 
 const parseMusicXml = (text: string): FileImportResult => {
@@ -295,47 +500,36 @@ const parseMusicXml = (text: string): FileImportResult => {
 	if (doc.getElementsByTagName("parsererror").length > 0) {
 		return { ok: false, error: "That file isn't valid MusicXML." };
 	}
-	const part = doc.getElementsByTagName("part")[0];
-	if (!part) {
+	const parts = Array.from(doc.getElementsByTagName("part"));
+	if (parts.length === 0) {
 		return { ok: false, error: "No notes found in that MusicXML file." };
 	}
-	const dividers = { divisions: 1, cursor: 0, groupStart: 0 };
-	const raw: RawNote[] = [];
-	const tied = new Map<number, RawNote>();
-	let beatsPerBar: number | null = null;
-	for (const measure of Array.from(part.getElementsByTagName("measure"))) {
-		for (const node of Array.from(measure.children)) {
-			if (node.tagName === "attributes") {
-				const nextDiv = Number(
-					node.getElementsByTagName("divisions")[0]?.textContent ?? "",
-				);
-				if (Number.isFinite(nextDiv) && nextDiv > 0) {
-					dividers.divisions = nextDiv;
-				}
-				const beats = Number(
-					node.getElementsByTagName("beats")[0]?.textContent ?? "",
-				);
-				if (Number.isFinite(beats) && beats > 0) beatsPerBar = beats;
-			} else if (node.tagName === "note") {
-				parseXmlNote(node, dividers, raw, tied);
-			} else if (node.tagName === "backup" || node.tagName === "forward") {
-				const durationDiv = Number(
-					node.getElementsByTagName("duration")[0]?.textContent ?? "0",
-				);
-				const shift = durationDiv / dividers.divisions;
-				dividers.cursor += node.tagName === "backup" ? -shift : shift;
+	const parsed = parts.map(parseXmlPart);
+	if (parsed.length > 1) {
+		const singleStaff = parsed
+			.filter((part) => part.staves < 2 && part.notes.length > 0)
+			.sort(
+				(left, right) => (left.averageMidi ?? 0) - (right.averageMidi ?? 0),
+			);
+		singleStaff.forEach((part, index) => {
+			const hand: Hand = index === 0 ? "left" : "right";
+			for (const note of part.notes) {
+				if (!note.hand) note.hand = hand;
 			}
-		}
+		});
 	}
-	const base = melodyFromRaw(raw);
+	const raw = parsed.flatMap((part) => part.notes);
+	const base = notesFromRaw(raw, false);
 	if (!base.ok) return base;
+	const first = parsed[0];
 	const titleNode =
 		doc.getElementsByTagName("work-title")[0] ??
 		doc.getElementsByTagName("movement-title")[0];
 	return {
 		...base,
 		bpm: clampBpm(xmlTempo(doc)),
-		beatsPerBar,
+		beatsPerBar: first?.beatsPerBar ?? null,
+		meter: first?.meter ?? null,
 		title: titleNode?.textContent?.trim() || null,
 	};
 };
@@ -480,6 +674,7 @@ export const importSongFile = async (
 			notes: parsed.notes,
 			bpm: null,
 			beatsPerBar: null,
+			meter: null,
 			title: fileBaseName(fileName),
 		};
 	}

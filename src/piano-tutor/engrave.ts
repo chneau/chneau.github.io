@@ -42,9 +42,11 @@ export type EngraveResult = {
 
 type Clef = "treble" | "bass";
 
-const STANDARD_VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25] as const;
-const DOTTED_VALUES = new Set<number>([3, 1.5, 0.75]);
-const BEAMABLE = new Set<number>([0.75, 0.5, 0.25]);
+const STANDARD_VALUES = [
+	4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125,
+] as const;
+const DOTTED_VALUES = new Set<number>([3, 1.5, 0.75, 0.375]);
+const BEAMABLE = new Set<number>([0.75, 0.5, 0.375, 0.25, 0.125]);
 const SHARP_ORDER = [6, 1, 8, 3, 10, 5, 11] as const;
 const SHARP_CLASSES = new Set([1, 3, 6, 8, 10]);
 const KEY_SIGNATURES = ["C", "G", "D", "A", "E", "B", "F#", "C#"] as const;
@@ -77,7 +79,9 @@ const VALUE_CODES: Readonly<Record<string, string>> = {
 	"1": "q",
 	"0.75": "8d",
 	"0.5": "8",
+	"0.375": "16d",
 	"0.25": "16",
+	"0.125": "32",
 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LINE_DISTANCE = 14;
