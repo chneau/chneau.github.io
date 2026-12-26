@@ -169,7 +169,7 @@ export const EngravedSheet = ({
 	showLetters = true,
 	onToggleLetters,
 }: EngravedSheetProps) => (
-	<Card withBorder padding="md">
+	<Card withBorder padding="md" className="pt-sheet__engraved">
 		<Group
 			justify="space-between"
 			align="center"

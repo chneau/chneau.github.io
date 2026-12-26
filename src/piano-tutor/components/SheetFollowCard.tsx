@@ -32,7 +32,7 @@ export const SheetFollowCard = ({
 	const nextMidi = remainingMidis(state, steps)[0];
 	const done = steps.length > 0 && state.cursor >= steps.length;
 	return (
-		<Card withBorder padding="md" className="pt-no-print">
+		<Card withBorder padding="md" className="pt-no-print pt-sheet__follow">
 			<Text fw={600}>Play along on the sheet</Text>
 			<Switch
 				mt="xs"

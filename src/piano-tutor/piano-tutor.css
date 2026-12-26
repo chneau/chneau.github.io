@@ -948,6 +948,38 @@
 }
 
 @media (max-width: 640px) {
+	.pt-sheet__head {
+		order: 0;
+	}
+
+	.pt-sheet__follow {
+		order: 1;
+	}
+
+	.pt-sheet__engraved {
+		order: 2;
+	}
+
+	.pt-sheet__keys {
+		order: 3;
+	}
+
+	.pt-sheet__jump {
+		order: 4;
+	}
+
+	.pt-sheet__legend {
+		order: 5;
+	}
+
+	.pt-sheet__bars {
+		order: 6;
+	}
+
+	.pt-sheet__foot {
+		order: 7;
+	}
+
 	.pt-hero__blurb,
 	.pt-hero__tip,
 	.pt-hero__sub {

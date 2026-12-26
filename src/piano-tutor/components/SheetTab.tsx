@@ -195,7 +195,7 @@ export const SheetTab = ({
 				</Button>
 			</div>
 
-			<Card withBorder padding="md" className="pt-no-print">
+			<Card withBorder padding="md" className="pt-no-print pt-sheet__keys">
 				<Group justify="space-between" gap="xs" mb="xs">
 					<Text fw={600}>The keys this piece uses</Text>
 					<Group gap={6}>
@@ -226,7 +226,7 @@ export const SheetTab = ({
 				</Text>
 			</Card>
 
-			<Card withBorder padding="md" className="pt-no-print">
+			<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
 				<Text fw={600} mb="xs">
 					Jump to a section
 				</Text>
