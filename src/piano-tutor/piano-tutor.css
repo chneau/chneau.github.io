@@ -652,6 +652,30 @@
 	font-variant-numeric: tabular-nums;
 }
 
+.pt-sheet__note.is-done {
+	opacity: 0.42;
+}
+
+.pt-sheet__note.is-current {
+	background: color-mix(
+		in srgb,
+		var(--mantine-color-violet-5) 30%,
+		var(--app-surface-3)
+	);
+	box-shadow:
+		0 0 0 2px var(--mantine-color-violet-5),
+		0 0 14px rgba(124, 92, 255, 0.45);
+	opacity: 1;
+}
+
+.pt-follow__prompt {
+	font-size: 14.5px;
+}
+
+.pt-follow__prompt--done {
+	color: #1f9d6b;
+}
+
 .pt-sheet__rest {
 	font-size: 12px;
 	font-style: italic;

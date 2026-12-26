@@ -303,10 +303,12 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="sheet" pt="md">
 								<SheetTab
+									key={piece.id}
 									piece={piece}
 									range={range}
 									ranges={ranges}
 									tricky={recording.trickyFor(piece.id)}
+									microphone={microphone}
 									onPracticeRange={handlePracticeRange}
 									onStrike={handleStrike}
 								/>

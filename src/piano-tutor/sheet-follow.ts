@@ -1,0 +1,89 @@
+import { noteName, type PracticeStep } from "./pieces";
+
+export type SheetFollowState = {
+	readonly cursor: number;
+	readonly partial: readonly number[];
+	readonly wrong: number | null;
+};
+
+export type SheetFollowVerdict = "hit" | "wrong" | "done";
+
+export type SheetFollowOutcome = {
+	readonly state: SheetFollowState;
+	readonly verdict: SheetFollowVerdict;
+};
+
+export const initialSheetFollow = (): SheetFollowState => ({
+	cursor: 0,
+	partial: [],
+	wrong: null,
+});
+
+export const remainingMidis = (
+	state: SheetFollowState,
+	steps: readonly PracticeStep[],
+): readonly number[] => {
+	const step = steps[state.cursor];
+	if (!step) return [];
+	const partial = new Set(state.partial);
+	return step.midis.filter((midi) => !partial.has(midi));
+};
+
+export const followPress = (
+	state: SheetFollowState,
+	midi: number,
+	steps: readonly PracticeStep[],
+): SheetFollowOutcome => {
+	const step = steps[state.cursor];
+	if (!step) {
+		return { state, verdict: "done" };
+	}
+	if (!step.midis.includes(midi)) {
+		return { state: { ...state, wrong: midi }, verdict: "wrong" };
+	}
+	const partial = state.partial.includes(midi)
+		? state.partial
+		: [...state.partial, midi];
+	const played = new Set(partial);
+	const remaining = step.midis.filter((expected) => !played.has(expected));
+	if (remaining.length > 0) {
+		return { state: { ...state, partial, wrong: null }, verdict: "hit" };
+	}
+	const nextCursor = state.cursor + 1;
+	return {
+		state: { cursor: nextCursor, partial: [], wrong: null },
+		verdict: nextCursor >= steps.length ? "done" : "hit",
+	};
+};
+
+export const noteFollowFlags = (
+	note: { readonly midi: number; readonly start: number },
+	state: SheetFollowState,
+	steps: readonly PracticeStep[],
+): { readonly current: boolean; readonly done: boolean } => {
+	const step = steps[state.cursor];
+	if (!step) return { current: false, done: steps.length > 0 };
+	if (note.start < step.beat - 1e-3) return { current: false, done: true };
+	if (
+		Math.abs(note.start - step.beat) < 1e-3 &&
+		step.midis.includes(note.midi)
+	) {
+		const played = state.partial.includes(note.midi);
+		return { current: !played, done: played };
+	}
+	return { current: false, done: false };
+};
+
+export const followPrompt = (
+	state: SheetFollowState,
+	steps: readonly PracticeStep[],
+): string => {
+	const step = steps[state.cursor];
+	if (!step) return "Whole sheet done — you played every note!";
+	const remaining = remainingMidis(state, steps);
+	const names = remaining.map(noteName).join(" + ");
+	if (state.wrong !== null) {
+		return `You played ${noteName(state.wrong)} — the sheet is waiting for ${names}.`;
+	}
+	return `Play ${names} — note ${state.cursor + 1} of ${steps.length}.`;
+};

@@ -1,8 +1,10 @@
 import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { Printer } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNoteInput } from "../note-input";
 import {
 	beatCountLabel,
+	groupSteps,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -12,14 +14,23 @@ import {
 	uniqueMidis,
 	usedKeyLetters,
 } from "../pieces";
+import {
+	followPress,
+	initialSheetFollow,
+	noteFollowFlags,
+	type SheetFollowState,
+} from "../sheet-follow";
 import { type TrickyCounts, topTricky } from "../tricky";
+import type { MicrophoneController } from "../useMicrophone";
 import { Keyboard } from "./Keyboard";
+import { SheetFollowCard } from "./SheetFollowCard";
 
 type SheetTabProps = {
 	readonly piece: Piece;
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
 	readonly tricky: TrickyCounts;
+	readonly microphone: MicrophoneController;
 	readonly onPracticeRange: (key: string) => void;
 	readonly onStrike: (midi: number) => void;
 };
@@ -49,6 +60,7 @@ export const SheetTab = ({
 	range,
 	ranges,
 	tricky,
+	microphone,
 	onPracticeRange,
 	onStrike,
 }: SheetTabProps) => {
@@ -56,6 +68,41 @@ export const SheetTab = ({
 	const usedMidis = useMemo(() => uniqueMidis(piece.notes), [piece]);
 	const letters = useMemo(() => usedKeyLetters(piece.notes), [piece]);
 	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
+	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
+	const { subscribe } = useNoteInput();
+	const [follow, setFollow] = useState(false);
+	const [followState, setFollowState] =
+		useState<SheetFollowState>(initialSheetFollow);
+	const barRefs = useRef<(HTMLDivElement | null)[]>([]);
+	const activeStep = follow ? steps[followState.cursor] : undefined;
+
+	useEffect(() => {
+		if (!follow) return;
+		return subscribe((midi) => {
+			setFollowState((previous) => followPress(previous, midi, steps).state);
+		});
+	}, [follow, subscribe, steps]);
+
+	useEffect(() => {
+		if (!activeStep) return;
+		const activeBar = Math.floor(activeStep.beat / piece.beatsPerBar) + 1;
+		barRefs.current[activeBar - 1]?.scrollIntoView({
+			block: "nearest",
+			behavior: "smooth",
+		});
+	}, [activeStep, piece.beatsPerBar]);
+
+	const handleKeyStrike = (midi: number) => {
+		onStrike(midi);
+		if (follow) {
+			setFollowState((previous) => followPress(previous, midi, steps).state);
+		}
+	};
+
+	const handleFollowChange = (on: boolean) => {
+		setFollow(on);
+		setFollowState(initialSheetFollow());
+	};
 
 	return (
 		<Stack gap="md" className="pt-sheet">
@@ -102,7 +149,7 @@ export const SheetTab = ({
 					high={piece.range[1]}
 					label={`Keys used in ${piece.title} — tap to hear them`}
 					used={usedMidis}
-					onStrike={onStrike}
+					onStrike={handleKeyStrike}
 				/>
 				<Text size="xs" c="dimmed" mt="xs">
 					Tap any key to hear it — the keys this piece uses are tinted.
@@ -130,6 +177,16 @@ export const SheetTab = ({
 				</Text>
 			</Card>
 
+			<SheetFollowCard
+				follow={follow}
+				onFollowChange={handleFollowChange}
+				state={followState}
+				steps={steps}
+				microphone={microphone}
+				onRestart={() => setFollowState(initialSheetFollow())}
+				onPlayNote={onStrike}
+			/>
+
 			<div className="pt-sheet__legend">
 				<span>
 					<strong>How to read it:</strong> play the bars left to right, top to
@@ -147,6 +204,9 @@ export const SheetTab = ({
 					return (
 						<div
 							key={bar}
+							ref={(element) => {
+								barRefs.current[bar - 1] = element;
+							}}
 							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}`}
 						>
 							<span className="pt-sheet__barnum">Bar {bar}</span>
@@ -156,10 +216,13 @@ export const SheetTab = ({
 								) : (
 									notes.map((note) => {
 										const fumbles = tricky[String(note.midi)] ?? 0;
+										const flags = follow
+											? noteFollowFlags(note, followState, steps)
+											: { current: false, done: false };
 										return (
 											<span
 												key={`${note.start}-${note.midi}`}
-												className={`pt-sheet__note${fumbles > 0 ? " is-tricky" : ""}`}
+												className={`pt-sheet__note${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
 												title={
 													fumbles > 0
 														? `Tricky note — fumbled ${fumbles}× in practice`
