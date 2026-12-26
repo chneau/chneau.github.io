@@ -107,9 +107,11 @@ export const EngravedSheet = ({
 	highlightIndex,
 	doneCount,
 }: EngravedSheetProps) => (
-	<Card withBorder padding="md" className="pt-no-print">
-		<Text fw={600}>Engraved sheet (drawn live)</Text>
-		<Text size="sm" c="dimmed" mt={4} mb="sm">
+	<Card withBorder padding="md">
+		<Text fw={600} className="pt-no-print">
+			Engraved sheet (drawn live)
+		</Text>
+		<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
 			Generated in your browser from the song’s notes. Turn on “Follow my
 			playing” above: the highlight follows the note your microphone hears and
 			played notes turn green.
