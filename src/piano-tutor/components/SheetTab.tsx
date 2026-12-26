@@ -10,12 +10,18 @@ import {
 	type PhraseRange,
 	type Piece,
 	type PieceNote,
+	type PracticeStep,
 	pitchLetter,
 	uniqueMidis,
 	usedKeyLetters,
+	usesHands,
 } from "../pieces";
 import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
-import { noteFollowFlags } from "../sheet-follow";
+import {
+	noteFollowFlags,
+	type SheetFollowState,
+	stepIndexForBar,
+} from "../sheet-follow";
 import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import { isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
@@ -56,6 +62,234 @@ const barsOf = (piece: Piece): readonly BarNotes[] => {
 	}
 	return bars;
 };
+
+type SheetBarsProps = {
+	readonly bars: readonly BarNotes[];
+	readonly range: PhraseRange;
+	readonly ranges: readonly PhraseRange[];
+	readonly activeBarIndex: number | null;
+	readonly follow: boolean;
+	readonly followState: SheetFollowState;
+	readonly steps: readonly PracticeStep[];
+	readonly tricky: TrickyCounts;
+	readonly onPickBar: (stepBeat: number, bar: number) => void;
+};
+
+const SheetBars = ({
+	bars,
+	range,
+	ranges,
+	activeBarIndex,
+	follow,
+	followState,
+	steps,
+	tricky,
+	onPickBar,
+}: SheetBarsProps) => (
+	<div className="pt-sheet__bars">
+		{bars.map(({ bar, notes }) => {
+			const inRange = bar >= range.startBar && bar <= range.endBar;
+			const following = activeBarIndex === bar;
+			return (
+				<div
+					key={bar}
+					className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
+				>
+					<button
+						type="button"
+						className="pt-sheet__barnum"
+						title={`Practise ${
+							ranges.find(
+								(entry) => bar >= entry.startBar && bar <= entry.endBar,
+							)?.label ?? `Bar ${bar}`
+						}`}
+						onClick={() => onPickBar(0, bar)}
+					>
+						Bar {bar}
+					</button>
+					<span className="pt-sheet__notes">
+						{notes.length === 0 ? (
+							<span className="pt-sheet__rest">hold</span>
+						) : (
+							notes.map((note, noteIndex) => {
+								const fumbles = tricky[String(note.midi)] ?? 0;
+								const flags = follow
+									? noteFollowFlags(note, followState, steps)
+									: { current: false, done: false };
+								return (
+									<span
+										key={`${note.start}-${note.midi}-${note.hand ?? ""}-${noteIndex}`}
+										className={`pt-sheet__note${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
+										title={
+											fumbles > 0
+												? `Tricky note — fumbled ${fumbles}× in practice`
+												: undefined
+										}
+									>
+										<strong>{pitchLetter(note.midi)}</strong>
+										<small>{octaveOf(note.midi)}</small>
+										<em>{beatCountLabel(note.duration)}</em>
+										{fumbles > 0 ? (
+											<span className="pt-sheet__fumble" aria-hidden="true">
+												×{fumbles}
+											</span>
+										) : null}
+									</span>
+								);
+							})
+						)}
+					</span>
+				</div>
+			);
+		})}
+	</div>
+);
+
+const useFollowRestartShortcut = (
+	enabled: boolean,
+	onRestart: () => void,
+): void => {
+	useEffect(() => {
+		if (!enabled) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
+				return;
+			if (event.key.toLowerCase() !== "r") return;
+			if (isTypingTarget(event.target)) return;
+			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			event.preventDefault();
+			onRestart();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [enabled, onRestart]);
+};
+
+const SheetKeysCard = ({
+	piece,
+	letters,
+	usedMidis,
+	trickyNotes,
+	flash,
+	onStrike,
+}: {
+	readonly piece: Piece;
+	readonly letters: readonly string[];
+	readonly usedMidis: readonly number[];
+	readonly trickyNotes: readonly {
+		readonly midi: number;
+		readonly count: number;
+	}[];
+	readonly flash: KeyFlash | null;
+	readonly onStrike: (midi: number) => void;
+}) => (
+	<Card withBorder padding="md" className="pt-no-print pt-sheet__keys">
+		<Group justify="space-between" gap="xs" mb="xs">
+			<Text fw={600}>The keys this piece uses</Text>
+			<Group gap={6}>
+				{trickyNotes.length > 0 ? (
+					<Badge variant="light" color="red">
+						Tricky{" "}
+						{trickyNotes
+							.slice(0, 3)
+							.map((entry) => `${noteName(entry.midi)} ×${entry.count}`)
+							.join(" · ")}
+					</Badge>
+				) : null}
+				<Badge variant="light" color="violet">
+					{letters.join(" · ")}
+				</Badge>
+			</Group>
+		</Group>
+		<Keyboard
+			low={piece.range[0]}
+			high={piece.range[1]}
+			label={`Keys used in ${piece.title} — tap to hear them`}
+			used={usedMidis}
+			flash={flash}
+			onStrike={onStrike}
+		/>
+		<Text size="xs" c="dimmed" mt="xs">
+			Tap any key to hear it — the keys this piece uses are tinted.
+		</Text>
+	</Card>
+);
+
+const SheetJumpCard = ({
+	ranges,
+	range,
+	sectionProgress,
+	onPracticeRange,
+}: {
+	readonly ranges: readonly PhraseRange[];
+	readonly range: PhraseRange;
+	readonly sectionProgress: PieceProgress;
+	readonly onPracticeRange: (key: string) => void;
+}) => (
+	<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
+		<Text fw={600} mb="xs">
+			Jump to a section
+		</Text>
+		<Group gap="xs">
+			{ranges.map((entry) => {
+				const best = sectionProgress.sections[entry.key];
+				const learned = (best ?? 0) >= LEARNED_THRESHOLD;
+				return (
+					<Button
+						key={entry.key}
+						size="xs"
+						variant={entry.key === range.key ? "filled" : "light"}
+						onClick={() => onPracticeRange(entry.key)}
+					>
+						{learned ? "✓ " : ""}
+						{entry.label}
+						{best !== undefined && !learned ? ` · ${best}%` : ""}
+					</Button>
+				);
+			})}
+		</Group>
+		<Text size="xs" c="dimmed" mt="xs">
+			Pressing a section opens it in the practice view.
+		</Text>
+	</Card>
+);
+
+const SheetLegend = ({
+	twoHands,
+	hasTricky,
+}: {
+	readonly twoHands: boolean;
+	readonly hasTricky: boolean;
+}) => (
+	<div className="pt-sheet__legend">
+		<span>
+			<strong>How to read it:</strong> play the bars left to right, top to
+			bottom. <strong>G♯</strong> is the black key between G and A. The small
+			number beside a letter is how many beats to hold it.
+			{twoHands
+				? " The top staff is the right hand and the bottom staff is the left hand."
+				: ""}
+			{hasTricky
+				? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
+				: ""}{" "}
+			Tap a bar name to practise that section.
+		</span>
+	</div>
+);
+
+const SheetFooter = ({
+	usedMidis,
+	piece,
+}: {
+	readonly usedMidis: readonly number[];
+	readonly piece: Piece;
+}) => (
+	<Text size="xs" c="dimmed" className="pt-sheet__foot">
+		{noteName(usedMidis[0] ?? 60)} to{" "}
+		{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
+		notes · {usesHands(piece) ? "both hands" : "right hand only"}
+	</Text>
+);
 
 export const SheetTab = ({
 	piece,
@@ -116,20 +350,7 @@ export const SheetTab = ({
 		follow && followState.cursor < steps.length ? followState.cursor : null;
 	const followDone = steps.length > 0 && followState.cursor >= steps.length;
 
-	useEffect(() => {
-		if (!follow) return;
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
-				return;
-			if (event.key.toLowerCase() !== "r") return;
-			if (isTypingTarget(event.target)) return;
-			if (document.querySelector("dialog[open], [role='dialog']")) return;
-			event.preventDefault();
-			resetFollow();
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [follow, resetFollow]);
+	useFollowRestartShortcut(follow, resetFollow);
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);
@@ -139,9 +360,7 @@ export const SheetTab = ({
 	const handlePickBar = useCallback(
 		(stepBeat: number, bar: number) => {
 			if (follow) {
-				const index = steps.findIndex(
-					(step) => Math.abs(step.beat - stepBeat) < 0.01,
-				);
+				const index = stepIndexForBar(steps, bar, piece.beatsPerBar, stepBeat);
 				if (index >= 0) startFollowFrom(index);
 				return;
 			}
@@ -150,7 +369,14 @@ export const SheetTab = ({
 			);
 			if (target) onPracticeRange(target.key);
 		},
-		[follow, steps, startFollowFrom, ranges, onPracticeRange],
+		[
+			follow,
+			steps,
+			piece.beatsPerBar,
+			startFollowFrom,
+			ranges,
+			onPracticeRange,
+		],
 	);
 
 	const handleFollowChange = (on: boolean) => {
@@ -179,63 +405,21 @@ export const SheetTab = ({
 				</Button>
 			</div>
 
-			<Card withBorder padding="md" className="pt-no-print pt-sheet__keys">
-				<Group justify="space-between" gap="xs" mb="xs">
-					<Text fw={600}>The keys this piece uses</Text>
-					<Group gap={6}>
-						{trickyNotes.length > 0 ? (
-							<Badge variant="light" color="red">
-								Tricky{" "}
-								{trickyNotes
-									.slice(0, 3)
-									.map((entry) => `${noteName(entry.midi)} ×${entry.count}`)
-									.join(" · ")}
-							</Badge>
-						) : null}
-						<Badge variant="light" color="violet">
-							{letters.join(" · ")}
-						</Badge>
-					</Group>
-				</Group>
-				<Keyboard
-					low={piece.range[0]}
-					high={piece.range[1]}
-					label={`Keys used in ${piece.title} — tap to hear them`}
-					used={usedMidis}
-					flash={flash}
-					onStrike={handleKeyStrike}
-				/>
-				<Text size="xs" c="dimmed" mt="xs">
-					Tap any key to hear it — the keys this piece uses are tinted.
-				</Text>
-			</Card>
+			<SheetKeysCard
+				piece={piece}
+				letters={letters}
+				usedMidis={usedMidis}
+				trickyNotes={trickyNotes}
+				flash={flash}
+				onStrike={handleKeyStrike}
+			/>
 
-			<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
-				<Text fw={600} mb="xs">
-					Jump to a section
-				</Text>
-				<Group gap="xs">
-					{ranges.map((entry) => {
-						const best = sectionProgress.sections[entry.key];
-						const learned = (best ?? 0) >= LEARNED_THRESHOLD;
-						return (
-							<Button
-								key={entry.key}
-								size="xs"
-								variant={entry.key === range.key ? "filled" : "light"}
-								onClick={() => onPracticeRange(entry.key)}
-							>
-								{learned ? "✓ " : ""}
-								{entry.label}
-								{best !== undefined && !learned ? ` · ${best}%` : ""}
-							</Button>
-						);
-					})}
-				</Group>
-				<Text size="xs" c="dimmed" mt="xs">
-					Pressing a section opens it in the practice view.
-				</Text>
-			</Card>
+			<SheetJumpCard
+				ranges={ranges}
+				range={range}
+				sectionProgress={sectionProgress}
+				onPracticeRange={onPracticeRange}
+			/>
 
 			<SheetFollowCard
 				follow={follow}
@@ -265,81 +449,24 @@ export const SheetTab = ({
 				}
 			/>
 
-			<div className="pt-sheet__legend">
-				<span>
-					<strong>How to read it:</strong> play the bars left to right, top to
-					bottom. <strong>G♯</strong> is the black key between G and A. The
-					small number beside a letter is how many beats to hold it.
-					{trickyNotes.length > 0
-						? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
-						: ""}{" "}
-					Tap a bar name to practise that section.
-				</span>
-			</div>
+			<SheetLegend
+				twoHands={usesHands(piece)}
+				hasTricky={trickyNotes.length > 0}
+			/>
 
-			<div className="pt-sheet__bars">
-				{bars.map(({ bar, notes }) => {
-					const inRange = bar >= range.startBar && bar <= range.endBar;
-					const following = activeBarIndex === bar;
-					return (
-						<div
-							key={bar}
-							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
-						>
-							<button
-								type="button"
-								className="pt-sheet__barnum"
-								title={`Practise ${
-									ranges.find(
-										(entry) => bar >= entry.startBar && bar <= entry.endBar,
-									)?.label ?? `Bar ${bar}`
-								}`}
-								onClick={() => handlePickBar(0, bar)}
-							>
-								Bar {bar}
-							</button>
-							<span className="pt-sheet__notes">
-								{notes.length === 0 ? (
-									<span className="pt-sheet__rest">hold</span>
-								) : (
-									notes.map((note) => {
-										const fumbles = tricky[String(note.midi)] ?? 0;
-										const flags = follow
-											? noteFollowFlags(note, followState, steps)
-											: { current: false, done: false };
-										return (
-											<span
-												key={`${note.start}-${note.midi}`}
-												className={`pt-sheet__note${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
-												title={
-													fumbles > 0
-														? `Tricky note — fumbled ${fumbles}× in practice`
-														: undefined
-												}
-											>
-												<strong>{pitchLetter(note.midi)}</strong>
-												<small>{octaveOf(note.midi)}</small>
-												<em>{beatCountLabel(note.duration)}</em>
-												{fumbles > 0 ? (
-													<span className="pt-sheet__fumble" aria-hidden="true">
-														×{fumbles}
-													</span>
-												) : null}
-											</span>
-										);
-									})
-								)}
-							</span>
-						</div>
-					);
-				})}
-			</div>
+			<SheetBars
+				bars={bars}
+				range={range}
+				ranges={ranges}
+				activeBarIndex={activeBarIndex}
+				follow={follow}
+				followState={followState}
+				steps={steps}
+				tricky={tricky}
+				onPickBar={handlePickBar}
+			/>
 
-			<Text size="xs" c="dimmed" className="pt-sheet__foot">
-				{noteName(usedMidis[0] ?? 60)} to{" "}
-				{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
-				notes · right hand only
-			</Text>
+			<SheetFooter usedMidis={usedMidis} piece={piece} />
 		</Stack>
 	);
 };

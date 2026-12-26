@@ -7,6 +7,7 @@ import {
 	Formatter,
 	Renderer,
 	Stave,
+	StaveConnector,
 	StaveNote,
 	StaveTie,
 	Voice,
@@ -15,6 +16,7 @@ import {
 	groupSteps,
 	octaveOf,
 	type Piece,
+	type PieceNote,
 	pitchClass,
 	pitchLetter,
 } from "./pieces";
@@ -38,7 +40,11 @@ export type EngraveResult = {
 	readonly labels: readonly (Element | null)[];
 };
 
-const STANDARD_VALUES = [4, 3, 2, 1.5, 1, 0.5, 0.25] as const;
+type Clef = "treble" | "bass";
+
+const STANDARD_VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25] as const;
+const DOTTED_VALUES = new Set<number>([3, 1.5, 0.75]);
+const BEAMABLE = new Set<number>([0.75, 0.5, 0.25]);
 const SHARP_ORDER = [6, 1, 8, 3, 10, 5, 11] as const;
 const SHARP_CLASSES = new Set([1, 3, 6, 8, 10]);
 const KEY_SIGNATURES = ["C", "G", "D", "A", "E", "B", "F#", "C#"] as const;
@@ -69,13 +75,16 @@ const VALUE_CODES: Readonly<Record<string, string>> = {
 	"2": "h",
 	"1.5": "qd",
 	"1": "q",
+	"0.75": "8d",
 	"0.5": "8",
 	"0.25": "16",
 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LINE_DISTANCE = 14;
-const NOTE_SCALE = Flow.NOTATION_FONT_SCALE * (LINE_DISTANCE / 10);
+const NOTE_SCALE = Flow.NOTATION_FONT_SCALE * (LINE_DISTANCE / 12);
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const GRAND_STAVE_OFFSET = 110;
+const DIATONIC_STEP: readonly number[] = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 
 Flow.STAVE_LINE_DISTANCE = LINE_DISTANCE;
 
@@ -84,7 +93,7 @@ type EngraveEvent =
 			readonly kind: "note";
 			readonly pos: number;
 			readonly value: number;
-			readonly midi: number;
+			readonly midis: readonly number[];
 			readonly stepBeat: number;
 			readonly continuation: boolean;
 			readonly chain: number;
@@ -94,6 +103,18 @@ type EngraveEvent =
 			readonly pos: number;
 			readonly value: number;
 	  };
+
+type VoiceChord = {
+	readonly start: number;
+	readonly duration: number;
+	readonly midis: number[];
+};
+
+type StaffPlan = {
+	readonly clef: Clef;
+	readonly voices: readonly VoiceChord[][];
+	readonly events: readonly EngraveEvent[][][];
+};
 
 const decompose = (value: number): number[] => {
 	const parts: number[] = [];
@@ -107,25 +128,74 @@ const decompose = (value: number): number[] => {
 	return parts;
 };
 
-const buildBarEvents = (piece: Piece): EngraveEvent[][] => {
-	const bpb = piece.beatsPerBar;
-	const bars: EngraveEvent[][] = Array.from(
-		{ length: Math.max(1, piece.bars) },
-		() => [],
+const chordsOf = (notes: readonly PieceNote[]): VoiceChord[] => {
+	const sorted = [...notes].sort(
+		(left, right) =>
+			left.start - right.start ||
+			left.duration - right.duration ||
+			left.midi - right.midi,
 	);
+	const chords: VoiceChord[] = [];
+	for (const note of sorted) {
+		const last = chords[chords.length - 1];
+		if (
+			last &&
+			Math.abs(last.start - note.start) < 1e-3 &&
+			Math.abs(last.duration - note.duration) < 1e-3
+		) {
+			if (!last.midis.includes(note.midi)) {
+				last.midis.push(note.midi);
+			}
+			continue;
+		}
+		chords.push({
+			start: note.start,
+			duration: note.duration,
+			midis: [note.midi],
+		});
+	}
+	chords.sort(
+		(left, right) =>
+			left.start - right.start ||
+			left.duration - right.duration ||
+			(left.midis[0] ?? 0) - (right.midis[0] ?? 0),
+	);
+	for (const chord of chords) {
+		chord.midis.sort((left, right) => left - right);
+	}
+	return chords;
+};
+
+const splitVoices = (chords: readonly VoiceChord[]): VoiceChord[][] => {
+	const lanes: { end: number; chords: VoiceChord[] }[] = [];
+	for (const chord of chords) {
+		const lane = lanes.find((entry) => chord.start >= entry.end - 1e-3);
+		if (lane) {
+			lane.chords.push(chord);
+			lane.end = Math.max(lane.end, chord.start + chord.duration);
+		} else {
+			lanes.push({ end: chord.start + chord.duration, chords: [chord] });
+		}
+	}
+	return lanes.map((lane) => lane.chords);
+};
+
+const buildVoiceEvents = (
+	chords: readonly VoiceChord[],
+	barCount: number,
+	bpb: number,
+): EngraveEvent[][] => {
+	const bars: EngraveEvent[][] = Array.from({ length: barCount }, () => []);
 	const coverage: Array<Array<{ start: number; end: number }>> = Array.from(
-		{ length: Math.max(1, piece.bars) },
+		{ length: barCount },
 		() => [],
 	);
-	const sorted = [...piece.notes].sort(
-		(left, right) => left.start - right.start || left.midi - right.midi,
-	);
-	sorted.forEach((note, chain) => {
-		let t = note.start;
-		let remaining = note.duration;
+	chords.forEach((chord, chain) => {
+		let t = chord.start;
+		let remaining = chord.duration;
 		let first = true;
 		while (remaining > 1e-6) {
-			const barIndex = Math.min(piece.bars - 1, Math.floor(t / bpb + 1e-6));
+			const barIndex = Math.min(barCount - 1, Math.floor(t / bpb + 1e-6));
 			const barEnd = (barIndex + 1) * bpb;
 			const length = Math.min(remaining, barEnd - t);
 			const offset = t - barIndex * bpb;
@@ -136,8 +206,8 @@ const buildBarEvents = (piece: Piece): EngraveEvent[][] => {
 					kind: "note",
 					pos,
 					value,
-					midi: note.midi,
-					stepBeat: note.start,
+					midis: chord.midis,
+					stepBeat: chord.start,
 					continuation: !(first && pos === offset),
 					chain,
 				});
@@ -149,7 +219,7 @@ const buildBarEvents = (piece: Piece): EngraveEvent[][] => {
 			remaining -= length;
 		}
 	});
-	for (let bar = 0; bar < bars.length; bar++) {
+	for (let bar = 0; bar < barCount; bar++) {
 		const spans = (coverage[bar] ?? []).sort(
 			(left, right) => left.start - right.start,
 		);
@@ -169,6 +239,21 @@ const buildBarEvents = (piece: Piece): EngraveEvent[][] => {
 	return bars.map((events) =>
 		events.sort((left, right) => left.pos - right.pos),
 	);
+};
+
+const planStaff = (
+	notes: readonly PieceNote[],
+	clef: Clef,
+	barCount: number,
+	bpb: number,
+): StaffPlan => {
+	const voiceChords = splitVoices(chordsOf(notes));
+	if (voiceChords.length === 0) voiceChords.push([]);
+	return {
+		clef,
+		voices: voiceChords,
+		events: voiceChords.map((voice) => buildVoiceEvents(voice, barCount, bpb)),
+	};
 };
 
 const keySetFor = (piece: Piece): { name: string; classes: Set<number> } => {
@@ -296,8 +381,26 @@ export const renderEngravedSheet = (
 	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
 	const topPad = 12;
-	const systemPitch = LINE_DISTANCE * 8;
-	const height = topPad + (systemCount - 1) * systemPitch + 154;
+	const grand = piece.notes.some((note) => note.hand !== undefined);
+	const bassNotes = grand
+		? piece.notes.filter((note) => note.hand === "left")
+		: [];
+	const diatonicOf = (midi: number): number =>
+		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
+	const lowestBass = bassNotes.reduce(
+		(low, note) => Math.min(low, note.midi),
+		Number.POSITIVE_INFINITY,
+	);
+	const belowBassSteps = Number.isFinite(lowestBass)
+		? Math.max(0, diatonicOf(43) - diatonicOf(lowestBass))
+		: 0;
+	const grandLowestRel =
+		GRAND_STAVE_OFFSET +
+		8 * LINE_DISTANCE +
+		belowBassSteps * (LINE_DISTANCE / 2);
+	const systemPitch = grand ? grandLowestRel + 4 : LINE_DISTANCE * 8;
+	const bottomExtent = grand ? grandLowestRel + 56 : 154;
+	const height = topPad + (systemCount - 1) * systemPitch + bottomExtent;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
 	renderer.resize(logicalWidth, height);
 	const ctx = renderer.getContext();
@@ -312,11 +415,18 @@ export const renderEngravedSheet = (
 	}
 	const keySignature = keySetFor(piece);
 	const bpb = piece.beatsPerBar;
-	const events = buildBarEvents(piece);
+	const allBars = Math.max(1, piece.bars);
+	const trebleNotes = grand
+		? piece.notes.filter((note) => note.hand !== "left")
+		: piece.notes;
+	const treblePlan = planStaff(trebleNotes, "treble", allBars, bpb);
+	const bassPlan = grand ? planStaff(bassNotes, "bass", allBars, bpb) : null;
 	const steps = groupSteps(piece.notes);
+	const stepByBeat = new Map(steps.map((step) => [step.beat.toFixed(3), step]));
 	const spotMap = new Map<string, EngraveSpot>();
 	const labelMap = new Map<string, Element | null>();
 	const chains = new Map<number, { note: StaveNote; system: number }>();
+	const meterLabel = piece.meter ?? `${bpb}/4`;
 
 	if (svg) appendHeader(svg, piece);
 
@@ -331,115 +441,215 @@ export const renderEngravedSheet = (
 		const usableTotal = logicalWidth - marginX * 2;
 		const barWidth = Math.max(120, (usableTotal - extra) / barsInSystem);
 		const y = topPad + systemIndex * systemPitch;
+		const bassY = y + GRAND_STAVE_OFFSET;
 		const ties: StaveTie[] = [];
 		const drawn: Array<{
 			readonly note: StaveNote;
 			readonly event: EngraveEvent;
 		}> = [];
+		const trebleStaves: Stave[] = [];
+		const bassStaves: Stave[] = [];
 		for (let index = 0; index < barsInSystem; index++) {
 			const bar = firstBar + index;
 			const staveWidth = index === 0 ? barWidth + extra : barWidth;
 			const x = index === 0 ? marginX : marginX + extra + index * barWidth;
-			const stave = new Stave(x, y, staveWidth);
-			stave.setStyle({ fillStyle: "#f2f3f5", strokeStyle: "#f2f3f5" });
-			if (index === 0) {
-				stave.addClef("treble");
-				if (keySignature.classes.size > 0) {
-					stave.addKeySignature(keySignature.name);
+			const makeStave = (clef: Clef, staveY: number): Stave => {
+				const stave = new Stave(x, staveY, staveWidth);
+				stave.setStyle({ fillStyle: "#f2f3f5", strokeStyle: "#f2f3f5" });
+				if (index === 0) {
+					stave.addClef(clef);
+					if (keySignature.classes.size > 0) {
+						stave.addKeySignature(keySignature.name);
+					}
+					if (showTime) stave.addTimeSignature(meterLabel);
 				}
-				if (showTime) stave.addTimeSignature(`${bpb}/4`);
-			}
-			if (bar === lastBarIndex) stave.setEndBarType(BarlineType.END);
-			stave.setContext(ctx).draw();
-			const barEvents = events[bar - 1] ?? [];
-			const notesInBar: Array<{ note: StaveNote; event: EngraveEvent }> = [];
-			for (const event of barEvents) {
-				if (event.kind === "rest") {
-					const rest = new StaveNote({
-						keys: ["b/4"],
-						duration: `${VALUE_CODES[String(event.value)] ?? "q"}r`,
-						clef: "treble",
-						glyph_font_scale: NOTE_SCALE,
-					});
-					notesInBar.push({ note: rest, event });
-					continue;
-				}
-				const note = new StaveNote({
-					keys: [vexKeyOf(event.midi)],
-					duration: VALUE_CODES[String(event.value)] ?? "q",
-					clef: "treble",
-					auto_stem: true,
-					glyph_font_scale: NOTE_SCALE,
+				if (bar === lastBarIndex) stave.setEndBarType(BarlineType.END);
+				stave.setContext(ctx).draw();
+				return stave;
+			};
+			const trebleStave = makeStave("treble", y);
+			trebleStaves.push(trebleStave);
+			const bassStave = bassPlan ? makeStave("bass", bassY) : null;
+			if (bassStave) bassStaves.push(bassStave);
+			const staffSpecs: Array<{
+				readonly clef: Clef;
+				readonly voice: Voice;
+				readonly beams: Beam[];
+				readonly entries: Array<{
+					readonly note: StaveNote;
+					readonly event: EngraveEvent;
+				}>;
+			}> = [];
+			const buildStaff = (plan: StaffPlan, clef: Clef, chainOffset: number) => {
+				plan.events.forEach((voiceBars) => {
+					const barEvents = voiceBars[bar - 1] ?? [];
+					const entries: Array<{
+						readonly note: StaveNote;
+						readonly event: EngraveEvent;
+					}> = [];
+					for (const event of barEvents) {
+						const code = VALUE_CODES[String(event.value)] ?? "q";
+						if (event.kind === "rest") {
+							const rest = new StaveNote({
+								keys: [clef === "bass" ? "d/3" : "b/4"],
+								duration: `${code}r`,
+								clef,
+								glyph_font_scale: NOTE_SCALE,
+							});
+							if (DOTTED_VALUES.has(event.value)) {
+								Dot.buildAndAttach([rest], { all: true });
+							}
+							entries.push({ note: rest, event });
+							continue;
+						}
+						const note = new StaveNote({
+							keys: event.midis.map(vexKeyOf),
+							duration: code,
+							clef,
+							auto_stem: true,
+							glyph_font_scale: NOTE_SCALE,
+						});
+						if (!event.continuation) {
+							event.midis.forEach((midi, noteIndex) => {
+								const accidental = accidentalOf(midi, keySignature.classes);
+								if (accidental) {
+									note.addModifier(new Accidental(accidental), noteIndex);
+								}
+							});
+						}
+						if (DOTTED_VALUES.has(event.value)) {
+							Dot.buildAndAttach([note], { all: true });
+						}
+						const chainKey = chainOffset + event.chain;
+						const previous = chains.get(chainKey);
+						if (
+							event.continuation &&
+							previous &&
+							previous.system === systemIndex
+						) {
+							ties.push(
+								new StaveTie({
+									first_note: previous.note,
+									last_note: note,
+									first_indices: event.midis.map((_, noteIndex) => noteIndex),
+									last_indices: event.midis.map((_, noteIndex) => noteIndex),
+								}),
+							);
+						}
+						chains.set(chainKey, { note, system: systemIndex });
+						entries.push({ note, event });
+					}
+					const voice = new Voice({
+						num_beats: bpb,
+						beat_value: 4,
+					}).setMode(Voice.Mode.SOFT);
+					voice.addTickables(entries.map((entry) => entry.note));
+					const beamRuns: StaveNote[][] = [];
+					let beamRun: StaveNote[] = [];
+					for (const entry of entries) {
+						if (
+							entry.event.kind === "note" &&
+							BEAMABLE.has(entry.event.value)
+						) {
+							beamRun.push(entry.note);
+						} else {
+							if (beamRun.length > 1) beamRuns.push(beamRun);
+							beamRun = [];
+						}
+					}
+					if (beamRun.length > 1) beamRuns.push(beamRun);
+					const beams = beamRuns.flatMap((run) => Beam.generateBeams(run));
+					staffSpecs.push({ clef, voice, beams, entries });
 				});
-				if (!event.continuation) {
-					const accidental = accidentalOf(event.midi, keySignature.classes);
-					if (accidental) note.addModifier(new Accidental(accidental), 0);
-				}
-				if (event.value === 1.5 || event.value === 3) {
-					Dot.buildAndAttach([note], { all: true });
-				}
-				const previous = chains.get(event.chain);
-				if (event.continuation && previous && previous.system === systemIndex) {
-					ties.push(
-						new StaveTie({
-							first_note: previous.note,
-							last_note: note,
-							first_indices: [0],
-							last_indices: [0],
-						}),
-					);
-				}
-				chains.set(event.chain, { note, system: systemIndex });
-				notesInBar.push({ note, event });
+			};
+			buildStaff(treblePlan, "treble", 0);
+			if (bassPlan && bassStave) buildStaff(bassPlan, "bass", 100000);
+			let noteStartX = trebleStave.getNoteStartX();
+			if (bassStave) {
+				noteStartX = Math.max(noteStartX, bassStave.getNoteStartX());
+				trebleStave.setNoteStartX(noteStartX);
+				bassStave.setNoteStartX(noteStartX);
 			}
-			const voice = new Voice({ num_beats: bpb, beat_value: 4 }).setMode(
-				Voice.Mode.SOFT,
+			for (const spec of staffSpecs) {
+				const stave = spec.clef === "bass" ? bassStave : trebleStave;
+				if (!stave) continue;
+				for (const entry of spec.entries) entry.note.setStave(stave);
+			}
+			const formatWidth = Math.max(30, staveWidth - (noteStartX - x) - 14);
+			const formatter = new Formatter();
+			formatter.joinVoices(staffSpecs.map((spec) => spec.voice));
+			formatter.format(
+				staffSpecs.map((spec) => spec.voice),
+				formatWidth,
 			);
-			voice.addTickables(notesInBar.map((entry) => entry.note));
-			const beamable = notesInBar
-				.filter(
-					(entry) =>
-						entry.event.kind === "note" &&
-						(entry.event.value === 0.5 || entry.event.value === 0.75),
-				)
-				.map((entry) => entry.note);
-			const beams = beamable.length > 1 ? Beam.generateBeams(beamable) : [];
-			const noteStart = stave.getNoteStartX();
-			const formatWidth = Math.max(30, staveWidth - (noteStart - x) - 14);
-			new Formatter().joinVoices([voice]).format([voice], formatWidth);
-			voice.draw(ctx, stave);
-			for (const beam of beams) beam.setContext(ctx).draw();
-			drawn.push(...notesInBar);
+			for (const spec of staffSpecs) {
+				const stave = spec.clef === "bass" ? bassStave : trebleStave;
+				if (!stave) continue;
+				spec.voice.draw(ctx, stave);
+				for (const beam of spec.beams) beam.setContext(ctx).draw();
+				drawn.push(...spec.entries);
+			}
+		}
+		if (grand && trebleStaves[0] && bassStaves[0]) {
+			const brace = new StaveConnector(trebleStaves[0], bassStaves[0]);
+			brace.setType("brace");
+			brace.setStyle({ fillStyle: "#f2f3f5", strokeStyle: "#f2f3f5" });
+			brace.setContext(ctx).draw();
+			trebleStaves.forEach((stave, index) => {
+				const bassStave = bassStaves[index];
+				if (!bassStave) return;
+				const connector = new StaveConnector(stave, bassStave);
+				connector.setType("singleLeft");
+				connector.setStyle({ fillStyle: "#f2f3f5", strokeStyle: "#f2f3f5" });
+				connector.setContext(ctx).draw();
+			});
+			const lastTreble = trebleStaves[trebleStaves.length - 1];
+			const lastBass = bassStaves[bassStaves.length - 1];
+			if (lastTreble && lastBass) {
+				const endConnector = new StaveConnector(lastTreble, lastBass);
+				endConnector.setType("singleRight");
+				endConnector.setStyle({
+					fillStyle: "#f2f3f5",
+					strokeStyle: "#f2f3f5",
+				});
+				endConnector.setContext(ctx).draw();
+			}
 		}
 		for (const tie of ties) tie.setContext(ctx).draw();
 		const svgElement = svg;
 		if (!svgElement) continue;
-		let lowestNoteY = y + 8 * LINE_DISTANCE;
+		let lowestNoteY = grand ? bassY + 8 * LINE_DISTANCE : y + 8 * LINE_DISTANCE;
 		for (const { note, event } of drawn) {
 			if (event.kind !== "note" || note.isRest()) continue;
-			const noteY = note.getYs()[0];
-			if (noteY !== undefined && noteY > lowestNoteY) lowestNoteY = noteY;
+			for (const noteY of note.getYs()) {
+				if (noteY > lowestNoteY) lowestNoteY = noteY;
+			}
 		}
 		const labelRow = lowestNoteY + 22;
 		for (const { note, event } of drawn) {
 			if (event.kind !== "note" || note.isRest() || event.continuation) {
 				continue;
 			}
+			const key = event.stepBeat.toFixed(3);
+			if (spotMap.has(key)) continue;
+			const step = stepByBeat.get(key);
+			if (!step) continue;
+			const leadMidi = step.midis.reduce((top, midi) => Math.max(top, midi), 0);
+			const noteIndex = event.midis.indexOf(leadMidi);
+			if (noteIndex < 0) continue;
 			const begin = note.getNoteHeadBeginX();
 			const end = note.getNoteHeadEndX();
 			const centerX = (begin + end) / 2;
-			const centerY = note.getYs()[0];
+			const centerY = note.getYs()[noteIndex];
 			if (centerY === undefined) continue;
-			const key = event.stepBeat.toFixed(3);
-			if (spotMap.has(key)) continue;
 			let label: Element | null = null;
 			if (showLetters) {
 				const pill = appendLabel(
 					svgElement,
-					pitchLetter(event.midi),
+					pitchLetter(leadMidi),
 					centerX,
 					labelRow,
-					tricky?.has(event.midi) ?? false,
+					step.midis.some((midi) => tricky?.has(midi) ?? false),
 				);
 				label = pill;
 				if (onPickStep) {
@@ -477,7 +687,11 @@ export const renderEngravedSheet = (
 				x: centerX,
 				y: centerY,
 				top: y + 4 * LINE_DISTANCE - 16,
-				bottom: showLetters ? labelRow + 22 : y + 9 * LINE_DISTANCE,
+				bottom: showLetters
+					? labelRow + 22
+					: grand
+						? bassY + 8 * LINE_DISTANCE + 14
+						: y + 9 * LINE_DISTANCE,
 			});
 			labelMap.set(key, label);
 		}

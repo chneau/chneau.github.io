@@ -154,7 +154,9 @@ const paintStage = (
 							(waiting || (approaching <= 0.9 && approaching >= -0.4))) ||
 						(mode === "tempo" && approaching <= 0.9 && approaching >= -0.4))) ||
 				(runKind === "demo" && approaching <= 0.9 && approaching >= -0.1));
-		for (const midi of step.midis) {
+		const noteBlockHeight = (duration: number) =>
+			Math.max(12, duration * pxPerBeat);
+		for (const [midiIndex, midi] of step.midis.entries()) {
 			const lane = layout.lanes.get(midi);
 			if (!lane) continue;
 			const x = lane.x * width + 1.5;
@@ -173,19 +175,39 @@ const paintStage = (
 				ctx.shadowColor = `rgba(255, 209, 102, ${0.35 + 0.35 * pulse})`;
 				ctx.shadowBlur = paint.glow;
 			}
+			const bodyTop =
+				yBottom - noteBlockHeight(step.durations[midiIndex] ?? step.duration);
 			ctx.beginPath();
-			ctx.roundRect(x, yTop, blockWidth, blockHeight, radius);
+			ctx.roundRect(
+				x,
+				bodyTop,
+				blockWidth,
+				noteBlockHeight(step.durations[midiIndex] ?? step.duration),
+				radius,
+			);
 			ctx.fill();
 			ctx.restore();
 
-			if (blockWidth >= 13 && blockHeight >= 12 && yBottom > 12) {
+			if (
+				blockWidth >= 13 &&
+				noteBlockHeight(step.durations[midiIndex] ?? step.duration) >= 12 &&
+				yBottom > 12
+			) {
 				const fontSize = Math.max(
 					9,
-					Math.min(15, blockWidth * 0.52, blockHeight * 0.6),
+					Math.min(
+						15,
+						blockWidth * 0.52,
+						noteBlockHeight(step.durations[midiIndex] ?? step.duration) * 0.6,
+					),
 				);
 				const labelY = Math.min(
 					height - 10,
-					Math.max(10, yTop + blockHeight / 2),
+					Math.max(
+						10,
+						bodyTop +
+							noteBlockHeight(step.durations[midiIndex] ?? step.duration) / 2,
+					),
 				);
 				ctx.fillStyle = paint.ink;
 				ctx.font = `700 ${fontSize}px ${FONT_STACK}`;

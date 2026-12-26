@@ -9,14 +9,19 @@ import {
 	saveCustomSong,
 } from "./custom-song";
 import {
+	type HandMode,
+	hasBothHands,
 	type PhraseRange,
 	PIECES,
 	type Piece,
 	phrasesOf,
+	pieceForHand,
 	rangesOf,
 	sliceOf,
 	wholeRange,
 } from "./pieces";
+
+const fallbackPiece = PIECES[0] as Piece;
 
 type PieceSelection = {
 	readonly pieces: readonly Piece[];
@@ -26,6 +31,9 @@ type PieceSelection = {
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly slice: ReturnType<typeof sliceOf>;
+	readonly practicePiece: Piece;
+	readonly twoHands: boolean;
+	readonly hand: HandMode;
 	readonly nextRangeKey: string | null;
 	readonly selectPiece: (value: string | null) => void;
 	readonly selectRange: (key: string) => void;
@@ -33,10 +41,10 @@ type PieceSelection = {
 	readonly removeCustom: () => void;
 };
 
-export const usePieceSelection = (): PieceSelection => {
+export const usePieceSelection = (hand: HandMode): PieceSelection => {
 	const [pieceId, setPieceId] = usePersistentState<string>(
 		"piano-tutor:piece",
-		PIECES[0].id,
+		fallbackPiece.id,
 	);
 	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
 		loadCustomSong(),
@@ -55,7 +63,7 @@ export const usePieceSelection = (): PieceSelection => {
 		[customSong],
 	);
 	const piece = useMemo(
-		() => pieces.find((entry) => entry.id === pieceId) ?? (PIECES[0] as Piece),
+		() => pieces.find((entry) => entry.id === pieceId) ?? fallbackPiece,
 		[pieces, pieceId],
 	);
 	const phrases = useMemo(() => phrasesOf(piece), [piece]);
@@ -67,7 +75,16 @@ export const usePieceSelection = (): PieceSelection => {
 			wholeRange(piece),
 		[ranges, rangeKey, piece],
 	);
-	const slice = useMemo(() => sliceOf(piece, range), [piece, range]);
+	const twoHands = useMemo(() => hasBothHands(piece), [piece]);
+	const activeHand: HandMode = twoHands ? hand : "both";
+	const practicePiece = useMemo(
+		() => (activeHand === "both" ? piece : pieceForHand(piece, activeHand)),
+		[piece, activeHand],
+	);
+	const slice = useMemo(
+		() => sliceOf(practicePiece, range),
+		[practicePiece, range],
+	);
 	const nextRangeKey = useMemo(() => {
 		const index = phrases.findIndex((entry) => entry.key === range.key);
 		const next = index >= 0 ? phrases[index + 1] : undefined;
@@ -116,8 +133,11 @@ export const usePieceSelection = (): PieceSelection => {
 		clearCustomSong();
 		setCustomSong(null);
 		if (pieceId === CUSTOM_PIECE_ID) {
-			setPieceId(PIECES[0].id);
-			rememberRange(PIECES[0].id, rangeByPiece[PIECES[0].id] ?? "phrase-0");
+			setPieceId(fallbackPiece.id);
+			rememberRange(
+				fallbackPiece.id,
+				rangeByPiece[fallbackPiece.id] ?? "phrase-0",
+			);
 		}
 	}, [pieceId, setPieceId, rememberRange, rangeByPiece]);
 
@@ -129,6 +149,9 @@ export const usePieceSelection = (): PieceSelection => {
 		ranges,
 		range,
 		slice,
+		practicePiece,
+		twoHands,
+		hand: activeHand,
 		nextRangeKey,
 		selectPiece,
 		selectRange,

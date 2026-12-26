@@ -17,6 +17,7 @@ import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
+import type { HandMode } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { EMPTY_PROGRESS, LEARNED_THRESHOLD } from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
@@ -81,6 +82,12 @@ const PianoTutorPage = () => {
 		"piano-tutor:metronome",
 		false,
 	);
+	const [storedHand, setStoredHand] = usePersistentState<string>(
+		"piano-tutor:hand",
+		"both",
+	);
+	const handMode: HandMode =
+		storedHand === "left" || storedHand === "right" ? storedHand : "both";
 
 	const [followRestart, setFollowRestart] = usePersistentState<boolean>(
 		"piano-tutor:follow-restart",
@@ -101,12 +108,15 @@ const PianoTutorPage = () => {
 		ranges,
 		range,
 		slice,
+		practicePiece,
+		twoHands,
+		hand,
 		nextRangeKey,
 		selectPiece,
 		selectRange,
 		saveCustom,
 		removeCustom,
-	} = usePieceSelection();
+	} = usePieceSelection(handMode);
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
 	const loopDrill = useLoopDrill(currentSpeed);
 	const practiceSpeed = loopDrill.speed;
@@ -253,8 +263,15 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="practice" pt="md">
 								<PracticeTab
-									key={`${piece.id}|${range.key}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
-									piece={piece}
+									key={`${piece.id}|${range.key}|${hand}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
+									piece={practicePiece}
+									hand={hand}
+									twoHands={twoHands}
+									onHandChange={(next) => {
+										loopDrill.reset();
+										setFocusPlayRequest((count) => count + 1);
+										setStoredHand(next);
+									}}
 									range={range}
 									ranges={ranges}
 									slice={slice}

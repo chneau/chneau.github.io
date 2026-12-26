@@ -34,7 +34,13 @@ import {
 } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { playTone, primeAudio } from "../audio";
-import type { PhraseRange, Piece, PieceSlice } from "../pieces";
+import {
+	type HandMode,
+	type PhraseRange,
+	type Piece,
+	type PieceSlice,
+	pulseBeatsOf,
+} from "../pieces";
 import {
 	accuracyOf,
 	type PracticeMode,
@@ -57,6 +63,12 @@ const MODE_OPTIONS = [
 	{ label: "Keep time", value: "tempo" },
 ];
 
+const HAND_OPTIONS = [
+	{ label: "Both hands", value: "both" },
+	{ label: "Right hand", value: "right" },
+	{ label: "Left hand", value: "left" },
+];
+
 const SPEED_OPTIONS = [
 	{ label: "½×", value: "0.5" },
 	{ label: "¾×", value: "0.75" },
@@ -77,6 +89,9 @@ type PracticeTabProps = {
 	readonly speed: number;
 	readonly baseSpeed: number;
 	readonly loopDrill: boolean;
+	readonly hand: HandMode;
+	readonly twoHands: boolean;
+	readonly onHandChange: (hand: HandMode) => void;
 	readonly autoRunToken: number;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
@@ -109,6 +124,9 @@ type ControlsProps = {
 	readonly speed: number;
 	readonly baseSpeed: number;
 	readonly loopDrill: boolean;
+	readonly hand: HandMode;
+	readonly twoHands: boolean;
+	readonly onHandChange: (hand: HandMode) => void;
 	readonly showSheet: boolean;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
@@ -171,6 +189,9 @@ const ControlGroup = ({
 	speed,
 	baseSpeed,
 	loopDrill,
+	hand,
+	twoHands,
+	onHandChange,
 	showSheet,
 	soundOn,
 	metronomeOn,
@@ -251,6 +272,19 @@ const ControlGroup = ({
 				)
 			}
 		/>
+		{twoHands ? (
+			<SegmentedControl
+				size="sm"
+				data={HAND_OPTIONS}
+				value={hand}
+				aria-label="Hands to play"
+				onChange={(value) =>
+					onHandChange(
+						value === "right" ? "right" : value === "left" ? "left" : "both",
+					)
+				}
+			/>
+		) : null}
 		<SegmentedControl
 			size="sm"
 			data={SPEED_OPTIONS}
@@ -299,6 +333,9 @@ const PracticeControls = ({
 	speed,
 	baseSpeed,
 	loopDrill,
+	hand,
+	twoHands,
+	onHandChange,
 	showSheet,
 	soundOn,
 	metronomeOn,
@@ -370,6 +407,9 @@ const PracticeControls = ({
 				speed={speed}
 				baseSpeed={baseSpeed}
 				loopDrill={loopDrill}
+				hand={hand}
+				twoHands={twoHands}
+				onHandChange={onHandChange}
 				showSheet={showSheet}
 				soundOn={soundOn}
 				metronomeOn={metronomeOn}
@@ -399,6 +439,9 @@ export const PracticeTab = ({
 	speed,
 	baseSpeed,
 	loopDrill,
+	hand,
+	twoHands,
+	onHandChange,
 	autoRunToken,
 	soundOn,
 	metronomeOn,
@@ -443,6 +486,7 @@ export const PracticeTab = ({
 		mode,
 		lengthBeats: slice.lengthBeats,
 		beatsPerBar: piece.beatsPerBar,
+		pulseBeats: pulseBeatsOf(piece.meter),
 		metronome: metronomeOn,
 		restartOnWrong,
 		onFinish,
@@ -490,10 +534,9 @@ export const PracticeTab = ({
 	}, [slice, snapshot.status, snapshot.stepIndex]);
 
 	const hearNote = () => {
-		const midi = expected[0];
-		if (midi === undefined) return;
+		if (expected.length === 0) return;
 		primeAudio();
-		playTone(midi, 1);
+		for (const midi of expected) playTone(midi, 1);
 	};
 
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
@@ -539,6 +582,9 @@ export const PracticeTab = ({
 					speed={speed}
 					baseSpeed={baseSpeed}
 					loopDrill={loopDrill}
+					hand={hand}
+					twoHands={twoHands}
+					onHandChange={onHandChange}
 					showSheet={sheetOn}
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}

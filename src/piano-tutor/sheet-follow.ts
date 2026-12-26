@@ -61,6 +61,22 @@ export const followPress = (
 	};
 };
 
+export const stepIndexForBar = (
+	steps: readonly PracticeStep[],
+	bar: number,
+	beatsPerBar: number,
+	stepBeat = -1,
+): number => {
+	const barStart = (bar - 1) * beatsPerBar;
+	const barEnd = barStart + beatsPerBar;
+	const inBar = (step: PracticeStep): boolean =>
+		step.beat >= barStart - 0.01 && step.beat < barEnd - 0.01;
+	const exact = steps.findIndex(
+		(step) => Math.abs(step.beat - stepBeat) < 0.01 && inBar(step),
+	);
+	return exact >= 0 ? exact : steps.findIndex(inBar);
+};
+
 export const noteFollowFlags = (
 	note: { readonly midi: number; readonly start: number },
 	state: SheetFollowState,

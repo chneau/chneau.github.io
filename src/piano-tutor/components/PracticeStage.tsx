@@ -11,6 +11,7 @@ import {
 	type PieceSlice,
 	type PracticeStep,
 	pitchLetter,
+	pulseBeatsOf,
 } from "../pieces";
 import {
 	accuracyOf,
@@ -18,7 +19,12 @@ import {
 	type PracticeSnapshot,
 	type TimingCounts,
 } from "../practice-engine";
-import { activeStepOf, captionFor, loopHint } from "../practice-view";
+import {
+	activeStepOf,
+	captionFor,
+	leadNoteOf,
+	loopHint,
+} from "../practice-view";
 import { type TrickyCounts, trickyMidis } from "../tricky";
 import { StageSheet } from "./EngravedSheet";
 import { Keyboard } from "./Keyboard";
@@ -189,12 +195,16 @@ const PracticeFinishedOverlay = ({
 const BeatDots = ({
 	engine,
 	beatsPerBar,
+	meter,
 	active,
 }: {
 	readonly engine: PracticeEngine;
 	readonly beatsPerBar: number;
+	readonly meter?: string;
 	readonly active: boolean;
 }) => {
+	const pulseBeats = pulseBeatsOf(meter);
+	const pulseCount = Math.max(1, Math.round(beatsPerBar / pulseBeats));
 	const [beat, setBeat] = useState(-1);
 	useEffect(() => {
 		if (!active) return;
@@ -203,18 +213,19 @@ const BeatDots = ({
 			const playing = engine.getStatus() === "playing";
 			const beats = engine.getTimeBeats();
 			const next = playing
-				? ((Math.floor(beats) % beatsPerBar) + beatsPerBar) % beatsPerBar
+				? ((Math.floor(beats / pulseBeats) % pulseCount) + pulseCount) %
+					pulseCount
 				: -1;
 			setBeat((previous) => (previous === next ? previous : next));
 			raf = requestAnimationFrame(loop);
 		};
 		raf = requestAnimationFrame(loop);
 		return () => cancelAnimationFrame(raf);
-	}, [active, engine, beatsPerBar]);
+	}, [active, engine, pulseBeats, pulseCount]);
 	if (!active) return null;
 	return (
 		<span className="pt-beats" aria-hidden="true">
-			{Array.from({ length: beatsPerBar }, (_, index) => (
+			{Array.from({ length: pulseCount }, (_, index) => (
 				<span
 					key={index}
 					className={`pt-beats__dot${index === beat ? " pt-beats__dot--on" : ""}${index === 0 ? " pt-beats__dot--first" : ""}`}
@@ -237,12 +248,13 @@ type NowStripProps = {
 
 const focusLabelFor = (
 	activeStep: PracticeStep | undefined,
+	leadDuration: number,
 	snapshot: PracticeSnapshot,
 	loopSpeed: number | null,
 ): string => {
 	if (activeStep) {
-		const unit = activeStep.duration === 1 ? "beat" : "beats";
-		return `hold ${beatCountLabel(activeStep.duration)} ${unit}`;
+		const unit = leadDuration === 1 ? "beat" : "beats";
+		return `hold ${beatCountLabel(leadDuration)} ${unit}`;
 	}
 	if (loopSpeed !== null && snapshot.status === "finished") {
 		return loopHint(snapshot, loopSpeed);
@@ -260,14 +272,21 @@ const NowStrip = ({
 	total,
 	loopSpeed,
 }: NowStripProps) => {
-	const leadMidi = activeStep?.midis[0];
-	const extraNotes = activeStep ? activeStep.midis.length - 1 : 0;
+	const lead = leadNoteOf(activeStep);
+	const leadMidi = lead?.midi;
+	const extraNotes = lead?.extra ?? 0;
+	const leadDuration = lead?.duration ?? 0;
 	const trickyCount =
 		leadMidi === undefined ? 0 : (tricky[String(leadMidi)] ?? 0);
 	const activeBar = activeStep
 		? Math.floor((slice.originBeat + activeStep.beat) / piece.beatsPerBar) + 1
 		: null;
-	const focusLabel = focusLabelFor(activeStep, snapshot, loopSpeed);
+	const focusLabel = focusLabelFor(
+		activeStep,
+		leadDuration,
+		snapshot,
+		loopSpeed,
+	);
 	return (
 		<div className="pt-now">
 			<div className="pt-now__left">
@@ -293,6 +312,7 @@ const NowStrip = ({
 				<BeatDots
 					engine={engine}
 					beatsPerBar={piece.beatsPerBar}
+					meter={piece.meter}
 					active={snapshot.runKind === "demo" || snapshot.mode === "tempo"}
 				/>
 				{activeBar !== null ? (

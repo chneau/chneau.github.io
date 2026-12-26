@@ -51,6 +51,7 @@ export type PracticeEngineConfig = {
 	readonly mode: PracticeMode;
 	readonly lengthBeats: number;
 	readonly beatsPerBar: number;
+	readonly pulseBeats?: number;
 	readonly metronome: boolean;
 	readonly restartOnWrong: boolean;
 };
@@ -102,6 +103,9 @@ export const createPracticeEngine = (
 	const { steps, mode, lengthBeats, beatsPerBar, metronome, restartOnWrong } =
 		config;
 	const countInBeats = Math.max(1, beatsPerBar);
+	const pulseBeats =
+		config.pulseBeats && config.pulseBeats > 0 ? config.pulseBeats : 1;
+	const pulsesPerBar = Math.max(1, Math.round(beatsPerBar / pulseBeats));
 	const secondsPerBeat = 60 / (config.bpm * config.speed);
 	const beatsPerSecond = 1 / secondsPerBeat;
 	const lastStep = steps[steps.length - 1];
@@ -136,8 +140,8 @@ export const createPracticeEngine = (
 	let bestStreak = 0;
 	let notice: string | null = null;
 	let noticeTone: NoticeTone = "info";
-	let countInBeat = -countInBeats;
-	let metronomeBeat = -1;
+	let countInPulse = -pulsesPerBar;
+	let metronomePulse = -1;
 	let followRate = beatsPerSecond;
 	let followLastBeat = 0;
 	let followLastHitAt = 0;
@@ -168,7 +172,7 @@ export const createPracticeEngine = (
 			status === "playing" &&
 			(runKind === "demo" || mode === "tempo") &&
 			timeBeats < 0
-				? Math.ceil(-timeBeats - 0.001)
+				? Math.ceil(-timeBeats / pulseBeats - 0.001)
 				: 0,
 		timing: { onTime, early, late },
 		notice,
@@ -203,8 +207,8 @@ export const createPracticeEngine = (
 		bestStreak = 0;
 		notice = null;
 		noticeTone = "info";
-		countInBeat = -countInBeats;
-		metronomeBeat = -1;
+		countInPulse = -pulsesPerBar;
+		metronomePulse = -1;
 		followRate = beatsPerSecond;
 		followLastBeat = 0;
 		followLastHitAt = 0;
@@ -249,18 +253,18 @@ export const createPracticeEngine = (
 		let changed = false;
 
 		if (runKind === "demo" || mode === "tempo") {
-			while (countInBeat < 0 && timeBeats >= countInBeat) {
-				playTick(countInBeat === -countInBeats);
-				countInBeat++;
+			while (countInPulse < 0 && timeBeats >= countInPulse * pulseBeats) {
+				playTick(countInPulse === -pulsesPerBar);
+				countInPulse++;
 				changed = true;
 			}
 		}
 		if (metronome && (runKind === "demo" || mode === "tempo")) {
-			const beatNow = Math.floor(timeBeats);
-			while (metronomeBeat < beatNow) {
-				metronomeBeat += 1;
-				if (metronomeBeat >= 0) {
-					playTick(metronomeBeat % beatsPerBar === 0);
+			const pulseNow = Math.floor(timeBeats / pulseBeats + 1e-9);
+			while (metronomePulse < pulseNow) {
+				metronomePulse += 1;
+				if (metronomePulse >= 0) {
+					playTick(metronomePulse % pulsesPerBar === 0);
 				}
 			}
 		}
@@ -270,10 +274,11 @@ export const createPracticeEngine = (
 				const step = steps[stepIndex];
 				if (!step || timeBeats < step.beat) break;
 				stepStatuses[stepIndex] = "auto";
-				for (const midi of step.midis) {
-					playTone(midi, Math.max(0.3, step.duration * secondsPerBeat * 0.95));
+				step.midis.forEach((midi, noteIndex) => {
+					const noteDuration = step.durations[noteIndex] ?? step.duration;
+					playTone(midi, Math.max(0.3, noteDuration * secondsPerBeat * 0.95));
 					callbacks.onVerdict(midi, "auto");
-				}
+				});
 				stepIndex++;
 				changed = true;
 			}

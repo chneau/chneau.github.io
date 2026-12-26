@@ -62,6 +62,25 @@ export const hintFor = (
 	return "Follow the falling notes and play each one as it crosses the line.";
 };
 
+export const leadNoteOf = (
+	step: PracticeStep | undefined,
+): {
+	readonly midi: number;
+	readonly duration: number;
+	readonly extra: number;
+} | null => {
+	if (!step || step.midis.length === 0) return null;
+	let index = 0;
+	for (let next = 1; next < step.midis.length; next++) {
+		if ((step.midis[next] ?? 0) > (step.midis[index] ?? 0)) index = next;
+	}
+	return {
+		midi: step.midis[index] ?? 0,
+		duration: step.durations[index] ?? step.duration,
+		extra: step.midis.length - 1,
+	};
+};
+
 export const activeStepOf = (
 	steps: readonly PracticeStep[],
 	snapshot: PracticeSnapshot,
