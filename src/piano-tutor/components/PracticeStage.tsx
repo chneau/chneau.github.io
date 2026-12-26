@@ -378,13 +378,20 @@ export const PracticeStage = ({
 				total={total}
 			/>
 			{showSheet ? (
-				<StageSheet
-					piece={piece}
-					section={section}
-					highlightIndex={sheet.highlight}
-					doneCount={sheet.done}
-					wrong={flash?.verdict === "wrong"}
-				/>
+				<div className="pt-sheetstage">
+					<StageSheet
+						piece={piece}
+						section={section}
+						highlightIndex={sheet.highlight}
+						doneCount={sheet.done}
+						wrong={flash?.verdict === "wrong"}
+					/>
+					{snapshot.countIn > 0 ? (
+						<span className="pt-countin" aria-hidden="true">
+							{snapshot.countIn}
+						</span>
+					) : null}
+				</div>
 			) : null}
 			<StageCanvas
 				slice={slice}

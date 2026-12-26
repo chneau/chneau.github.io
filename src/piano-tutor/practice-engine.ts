@@ -26,6 +26,7 @@ export type PracticeSnapshot = {
 	readonly streak: number;
 	readonly bestStreak: number;
 	readonly waiting: boolean;
+	readonly countIn: number;
 	readonly timing: TimingCounts;
 	readonly notice: string | null;
 	readonly noticeTone: NoticeTone;
@@ -163,6 +164,12 @@ export const createPracticeEngine = (
 			status === "playing" &&
 			runKind === "practice" &&
 			(mode === "wait" || (mode === "follow" && waiting)),
+		countIn:
+			status === "playing" &&
+			(runKind === "demo" || mode === "tempo") &&
+			timeBeats < 0
+				? Math.ceil(-timeBeats - 0.001)
+				: 0,
 		timing: { onTime, early, late },
 		notice,
 		noticeTone,
@@ -245,6 +252,7 @@ export const createPracticeEngine = (
 			while (countInBeat < 0 && timeBeats >= countInBeat) {
 				playTick(countInBeat === -COUNT_IN_BEATS);
 				countInBeat++;
+				changed = true;
 			}
 		}
 		if (metronome && (runKind === "demo" || mode === "tempo")) {
