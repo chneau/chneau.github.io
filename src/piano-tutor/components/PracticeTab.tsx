@@ -60,7 +60,6 @@ import {
 	sectionMastered,
 } from "../progress";
 import type { TrickyCounts } from "../tricky";
-import { isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
 import { PracticeSidebar } from "./PracticeSidebar";
@@ -87,50 +86,6 @@ const SPEED_OPTIONS = [
 ];
 
 const EMPTY_MIDIS: readonly number[] = [];
-
-const MODE_BY_KEY: Readonly<Record<string, PracticeMode>> = {
-	"1": "wait",
-	"2": "follow",
-	"3": "tempo",
-};
-
-const usePracticeShortcuts = (
-	baseSpeed: number,
-	onModeChange: (mode: PracticeMode) => void,
-	onSpeedChange: (speed: number) => void,
-): void => {
-	const handlersRef = useRef({ onModeChange, onSpeedChange });
-	useEffect(() => {
-		handlersRef.current = { onModeChange, onSpeedChange };
-	});
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
-				return;
-			if (isTypingTarget(event.target)) return;
-			if (document.querySelector("dialog[open], [role='dialog']")) return;
-			const key = event.key;
-			const mode = MODE_BY_KEY[key];
-			if (mode) {
-				event.preventDefault();
-				handlersRef.current.onModeChange(mode);
-				return;
-			}
-			if (key !== "-" && key !== "_" && key !== "+" && key !== "=") return;
-			const index = SPEED_OPTIONS.findIndex(
-				(option) => Number(option.value) === baseSpeed,
-			);
-			if (index < 0) return;
-			const step = key === "-" || key === "_" ? -1 : 1;
-			const option = SPEED_OPTIONS[index + step];
-			if (!option) return;
-			event.preventDefault();
-			handlersRef.current.onSpeedChange(Number(option.value));
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [baseSpeed]);
-};
 
 let lastAutoRunToken = 0;
 
@@ -741,7 +696,6 @@ export const PracticeTab = ({
 
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? null : accuracyOf(snapshot);
-	usePracticeShortcuts(baseSpeed, onModeChange, onSpeedChange);
 	const total = slice.steps.length;
 	const progressValue =
 		total === 0
