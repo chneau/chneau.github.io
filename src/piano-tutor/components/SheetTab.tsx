@@ -129,11 +129,15 @@ const SheetBars = ({
 								return (
 									<span
 										key={`${note.start}-${note.midi}-${note.hand ?? ""}-${noteIndex}`}
-										className={`pt-sheet__note${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
+										className={`pt-sheet__note${note.hand === "left" ? " pt-sheet__note--left" : ""}${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
 										title={
 											fumbles > 0
 												? `Tricky note — fumbled ${fumbles}× in practice`
-												: undefined
+												: note.hand === "left"
+													? "Left hand note"
+													: note.hand === "right"
+														? "Right hand note"
+														: undefined
 										}
 									>
 										<strong>{pitchLetter(note.midi)}</strong>
@@ -277,7 +281,7 @@ const SheetLegend = ({
 			bottom. <strong>G♯</strong> is the black key between G and A. The small
 			number beside a letter is how many beats to hold it.
 			{twoHands
-				? " The top staff is the right hand and the bottom staff is the left hand."
+				? " The top staff is the right hand and the bottom staff is the left hand; notes outlined in violet in the bar lists are left-hand notes."
 				: ""}
 			{hasTricky
 				? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
