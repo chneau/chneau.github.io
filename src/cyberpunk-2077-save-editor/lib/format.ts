@@ -43,6 +43,7 @@ import {
 	writeComponents,
 	writeMoney,
 } from "./items";
+import { STAT_TYPES } from "./stat-types";
 import {
 	capacityBonusOf,
 	capacityModifiers,
@@ -54,7 +55,6 @@ import {
 	statValues,
 	writeStatValues,
 } from "./stats";
-import { STAT_TYPES } from "./stat-types";
 import { readSystemsContainer } from "./systems";
 
 const DEFAULT_PATH =
@@ -91,12 +91,37 @@ type BonusStat = {
 const BONUS_STATS: readonly BonusStat[] = [
 	{ name: "Health", label: "Bonus max health", unit: "HP", max: 100_000 },
 	{ name: "Armor", label: "Bonus armor", unit: "armor", max: 100_000 },
-	{ name: "Stamina", label: "Bonus max stamina", unit: "stamina", max: 100_000 },
+	{
+		name: "Stamina",
+		label: "Bonus max stamina",
+		unit: "stamina",
+		max: 100_000,
+	},
 	{ name: "Memory", label: "Cyberdeck RAM bonus", unit: "RAM", max: 500 },
-	{ name: "MemoryRegenRateMult", label: "RAM regen multiplier", unit: "×", max: 1_000 },
-	{ name: "MemoryCostReduction", label: "Quickhack RAM cost reduction", unit: "reduction", max: 1_000 },
-	{ name: "MemoryCostModifier", label: "Quickhack RAM cost modifier", unit: "cost", max: 1_000 },
-	{ name: "DeviceMemoryCostReductionMult", label: "Device hack RAM cost multiplier", unit: "×", max: 1_000 },
+	{
+		name: "MemoryRegenRateMult",
+		label: "RAM regen multiplier",
+		unit: "×",
+		max: 1_000,
+	},
+	{
+		name: "MemoryCostReduction",
+		label: "Quickhack RAM cost reduction",
+		unit: "reduction",
+		max: 1_000,
+	},
+	{
+		name: "MemoryCostModifier",
+		label: "Quickhack RAM cost modifier",
+		unit: "cost",
+		max: 1_000,
+	},
+	{
+		name: "DeviceMemoryCostReductionMult",
+		label: "Device hack RAM cost multiplier",
+		unit: "×",
+		max: 1_000,
+	},
 	{ name: "CritChance", label: "Bonus crit chance", unit: "%", max: 100 },
 	{ name: "CritDamage", label: "Bonus crit damage", unit: "%", max: 1_000 },
 	{ name: "MaxSpeed", label: "Bonus movement speed", unit: "m/s", max: 50 },
@@ -314,7 +339,10 @@ const decode = async (bytes: Bytes): Promise<JsonValue> => {
 		cyberwareCapacityBonus: capacityBonusOf(capacityModifiers(statsBytes)),
 		inventoryCapacityBonus: carryCapacityBonus(statsBytes),
 		bonusStats: Object.fromEntries(
-			BONUS_STATS.map((stat) => [stat.name, statBonus(statsBytes, stat.name) ?? 0]),
+			BONUS_STATS.map((stat) => [
+				stat.name,
+				statBonus(statsBytes, stat.name) ?? 0,
+			]),
 		),
 	};
 	if (development !== undefined) {
@@ -497,7 +525,10 @@ const summariseCharacter = (document: DecodedParts): readonly SummaryRow[] => {
 	}
 	const bonuses = BONUS_STATS.filter(
 		(stat) => (character.bonusStats.get(stat.name) ?? 0) !== 0,
-	).map((stat) => `${stat.label.replace("Bonus ", "")} +${character.bonusStats.get(stat.name)}`);
+	).map(
+		(stat) =>
+			`${stat.label.replace("Bonus ", "")} +${character.bonusStats.get(stat.name)}`,
+	);
 	if (bonuses.length > 0) {
 		rows.push({ label: "Bonus stats", value: bonuses.join(", ") });
 	}

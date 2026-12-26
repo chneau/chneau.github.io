@@ -252,9 +252,7 @@ export type CapacityModifier = {
 	readonly value: number;
 };
 
-export const playerStatModifiers = (
-	bytes: Bytes,
-): readonly StatModifier[] => {
+export const playerStatModifiers = (bytes: Bytes): readonly StatModifier[] => {
 	const packageInfo = readPackage(bytes.subarray(4));
 	if (packageInfo === undefined) return [];
 	const chunk = packageInfo.chunks.find((entry) => entry.name === STATS_CHUNK);
