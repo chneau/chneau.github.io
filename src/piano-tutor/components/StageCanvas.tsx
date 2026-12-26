@@ -131,6 +131,9 @@ const paintStage = (
 				status === "paused" ||
 				(status === "playing" &&
 					((mode === "wait" && runKind === "practice" && waiting) ||
+						(mode === "follow" &&
+							runKind === "practice" &&
+							(waiting || (approaching <= 0.9 && approaching >= -0.4))) ||
 						(mode === "tempo" && approaching <= 0.9 && approaching >= -0.4))) ||
 				(runKind === "demo" && approaching <= 0.9 && approaching >= -0.1));
 		for (const midi of step.midis) {

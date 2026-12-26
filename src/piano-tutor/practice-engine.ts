@@ -1,7 +1,7 @@
 import { playTick, playTone } from "./audio";
 import { noteName, type PracticeStep } from "./pieces";
 
-export type PracticeMode = "wait" | "tempo";
+export type PracticeMode = "wait" | "follow" | "tempo";
 export type RunKind = "practice" | "demo";
 export type StepStatus = "pending" | "hit" | "missed" | "auto";
 export type EngineStatus = "idle" | "playing" | "paused" | "finished";
@@ -67,6 +67,7 @@ export type PracticeEngine = {
 
 const TOLERANCE_BEATS = 0.38;
 const COUNT_IN_BEATS = 4;
+const FOLLOW_GRACE_BEATS = 1.5;
 
 export const accuracyOf = (snapshot: {
 	readonly hits: number;
@@ -95,6 +96,9 @@ export const createPracticeEngine = (
 			? lastStep.beat + Math.max(lastStep.duration, TOLERANCE_BEATS) + 1
 			: 0,
 	);
+	const followFinishBeats = lastStep
+		? lastStep.beat + Math.max(lastStep.duration, 0.5) + 0.5
+		: lengthBeats;
 
 	let status: EngineStatus = "idle";
 	let runKind: RunKind = "practice";
@@ -114,6 +118,9 @@ export const createPracticeEngine = (
 	let notice: string | null = null;
 	let noticeTone: NoticeTone = "info";
 	let countInBeat = -COUNT_IN_BEATS;
+	let followRate = beatsPerSecond;
+	let followLastBeat = 0;
+	let followLastHitAt = 0;
 	let disposed = false;
 
 	const displayIndex = (): number => {
@@ -136,8 +143,7 @@ export const createPracticeEngine = (
 		waiting:
 			status === "playing" &&
 			runKind === "practice" &&
-			mode === "wait" &&
-			waiting,
+			(mode === "wait" || (mode === "follow" && waiting)),
 		notice,
 		noticeTone,
 	});
@@ -167,6 +173,9 @@ export const createPracticeEngine = (
 		notice = null;
 		noticeTone = "info";
 		countInBeat = -COUNT_IN_BEATS;
+		followRate = beatsPerSecond;
+		followLastBeat = 0;
+		followLastHitAt = 0;
 	};
 
 	const finish = () => {
@@ -192,8 +201,17 @@ export const createPracticeEngine = (
 		if (status !== "playing" || disposed) return;
 		const deltaSeconds = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
 		lastFrame = now;
-		const frozen = runKind === "practice" && mode === "wait" && waiting;
-		if (!frozen) timeBeats += deltaSeconds * beatsPerSecond;
+		const frozen =
+			runKind === "practice" &&
+			(mode === "wait" || mode === "follow") &&
+			waiting;
+		if (!frozen) {
+			timeBeats +=
+				deltaSeconds *
+				(runKind === "practice" && mode === "follow"
+					? followRate
+					: beatsPerSecond);
+		}
 		let changed = false;
 
 		if (runKind === "demo" || mode === "tempo") {
@@ -238,6 +256,20 @@ export const createPracticeEngine = (
 				finish();
 				return;
 			}
+		} else if (mode === "follow") {
+			if (stepIndex < steps.length) {
+				const next = steps[stepIndex];
+				const idleAfter = next
+					? next.beat + Math.max(next.duration, 1) + FOLLOW_GRACE_BEATS
+					: 0;
+				if (next && !waiting && timeBeats >= idleAfter) {
+					waiting = true;
+					changed = true;
+				}
+			} else if (timeBeats >= followFinishBeats) {
+				finish();
+				return;
+			}
 		} else if (stepIndex < steps.length) {
 			const next = steps[stepIndex];
 			if (next && !waiting && timeBeats >= next.beat) {
@@ -264,6 +296,9 @@ export const createPracticeEngine = (
 			timeBeats = -COUNT_IN_BEATS;
 		} else {
 			timeBeats = 0;
+			followRate = beatsPerSecond;
+			followLastBeat = 0;
+			followLastHitAt = performance.now() / 1000;
 			const first = steps[0];
 			if (first && first.beat <= 1e-6) {
 				timeBeats = first.beat;
@@ -347,6 +382,53 @@ export const createPracticeEngine = (
 		return "wrong";
 	};
 
+	const pressFollow = (midi: number): KeyVerdict | undefined => {
+		if (stepIndex >= steps.length) return undefined;
+		const step = steps[stepIndex];
+		const remainingForStep = pending[stepIndex];
+		if (!step || !remainingForStep) return undefined;
+		const matchIndex = remainingForStep.indexOf(midi);
+		if (matchIndex < 0) {
+			wrong++;
+			streak = 0;
+			notice = `You played ${noteName(midi)} — the note here is ${remainingForStep
+				.map(noteName)
+				.join(" + ")}.`;
+			noticeTone = "warn";
+			callbacks.onVerdict(midi, "wrong");
+			emit();
+			return "wrong";
+		}
+		remainingForStep.splice(matchIndex, 1);
+		callbacks.onVerdict(midi, "hit");
+		if (remainingForStep.length === 0) {
+			stepStatuses[stepIndex] = "hit";
+			hits++;
+			streak++;
+			if (streak > bestStreak) bestStreak = streak;
+			notice = null;
+			noticeTone = "info";
+			const nowSeconds = performance.now() / 1000;
+			const beatsAdvanced = step.beat - followLastBeat;
+			const elapsedSeconds = nowSeconds - followLastHitAt;
+			if (hits > 1 && beatsAdvanced > 0 && elapsedSeconds > 0.05) {
+				const playerRate = beatsAdvanced / elapsedSeconds;
+				const blended = followRate * 0.5 + playerRate * 0.5;
+				followRate = Math.min(
+					beatsPerSecond * 2,
+					Math.max(beatsPerSecond * 0.3, blended),
+				);
+			}
+			followLastBeat = step.beat;
+			followLastHitAt = nowSeconds;
+			stepIndex++;
+			timeBeats = step.beat;
+			waiting = false;
+		}
+		emit();
+		return "hit";
+	};
+
 	const pressTempo = (midi: number): KeyVerdict | undefined => {
 		let bestStep = -1;
 		for (let index = resolveCursor; index < steps.length; index++) {
@@ -396,6 +478,7 @@ export const createPracticeEngine = (
 	const press = (midi: number): KeyVerdict | undefined => {
 		if (status !== "playing" || runKind !== "practice") return undefined;
 		if (mode === "wait") return pressWait(midi);
+		if (mode === "follow") return pressFollow(midi);
 		const first = steps[0];
 		if (first && timeBeats < first.beat - TOLERANCE_BEATS) return undefined;
 		return pressTempo(midi);
@@ -421,8 +504,7 @@ export const createPracticeEngine = (
 		isWaiting: () =>
 			status === "playing" &&
 			runKind === "practice" &&
-			mode === "wait" &&
-			waiting,
+			(mode === "wait" || (mode === "follow" && waiting)),
 		getStepStatuses: () => stepStatuses,
 		getSnapshot: snapshot,
 	};

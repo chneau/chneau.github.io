@@ -9,6 +9,9 @@ export const captionFor = (snapshot: PracticeSnapshot): string => {
 	if (snapshot.mode === "wait") {
 		return snapshot.waiting ? "Your turn" : "Get ready";
 	}
+	if (snapshot.mode === "follow") {
+		return snapshot.waiting ? "Your turn" : "Follow me";
+	}
 	return "Keep time";
 };
 
@@ -30,6 +33,11 @@ export const hintFor = (
 		return snapshot.waiting
 			? "Play the glowing key. The notes wait for you."
 			: "Watch the next note come down — it will wait at the line.";
+	}
+	if (snapshot.mode === "follow") {
+		return snapshot.waiting
+			? "The roll stopped — play the glowing key to carry on."
+			: "Play at your own pace: the roll moves with your notes and eases off if you pause.";
 	}
 	return "Follow the falling notes and play each one as it crosses the line.";
 };

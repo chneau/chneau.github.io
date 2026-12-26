@@ -24,8 +24,8 @@ import {
 	type PracticeResult,
 	type PracticeSnapshot,
 } from "../practice-engine";
-import { hintFor } from "../practice-view";
 import type { PracticeLog } from "../practice-log";
+import { hintFor } from "../practice-view";
 import type { PieceProgress } from "../progress";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
@@ -35,6 +35,7 @@ import { type PracticeSession, usePracticeSession } from "./usePracticeSession";
 
 const MODE_OPTIONS = [
 	{ label: "Wait for me", value: "wait" },
+	{ label: "Follow me", value: "follow" },
 	{ label: "Keep time", value: "tempo" },
 ];
 
@@ -139,7 +140,13 @@ const PracticeControls = ({
 					value={mode}
 					aria-label="Practice mode"
 					onChange={(value) =>
-						onModeChange(value === "tempo" ? "tempo" : "wait")
+						onModeChange(
+							value === "tempo"
+								? "tempo"
+								: value === "follow"
+									? "follow"
+									: "wait",
+						)
 					}
 				/>
 				<SegmentedControl
@@ -240,8 +247,9 @@ export const PracticeTab = ({
 								glowing key — the notes wait for you.
 							</li>
 							<li>
-								Switch to <em>Keep time</em> when you want the rhythm marked, or
-								try <strong>By ear</strong> for a quiz.
+								Try <em>Follow me</em> to let the roll move with your own
+								playing, or <em>Keep time</em> for a steady beat — and{" "}
+								<strong>By ear</strong> for a quiz.
 							</li>
 						</ol>
 					</Alert>
@@ -280,11 +288,11 @@ export const PracticeTab = ({
 					</Text>
 				)}
 			</div>
-		<PracticeSidebar
-			ranges={ranges}
-			range={range}
-			progress={progress}
-			log={log}
+			<PracticeSidebar
+				ranges={ranges}
+				range={range}
+				progress={progress}
+				log={log}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}
