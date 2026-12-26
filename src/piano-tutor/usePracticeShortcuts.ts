@@ -25,7 +25,12 @@ export const usePracticeShortcuts = ({
 				return;
 			if (tab !== "practice") return;
 			if (isTypingTarget(event.target)) return;
-			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			if (
+				document.querySelector(
+					"dialog[open]:not(.pt-overlay__card), [role='dialog']",
+				)
+			)
+				return;
 			if (event.key === "1" || event.key === "2" || event.key === "3") {
 				event.preventDefault();
 				onResetLoop();
