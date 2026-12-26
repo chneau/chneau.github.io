@@ -233,7 +233,7 @@ const focusLabelFor = (
 	loopSpeed: number | null,
 ): string => {
 	if (activeStep) {
-		const unit = leadDuration === 1 ? "beat" : "beats";
+		const unit = leadDuration <= 1 + 1e-6 ? "beat" : "beats";
 		return `hold ${beatCountLabel(leadDuration)} ${unit}`;
 	}
 	if (loopSpeed !== null && snapshot.status === "finished") {

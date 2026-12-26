@@ -9,6 +9,7 @@ export type PieceNote = {
 	readonly hand?: Hand;
 };
 
+import { fullPieces } from "./openkeys-full";
 import { openkeysPieces } from "./openkeys-pieces";
 import { warmupPieces } from "./warmups";
 
@@ -421,6 +422,7 @@ export const PIECES: readonly Piece[] = [
 	openkeysPiece("fur-elise"),
 	swanLake,
 	...openkeysPieces.filter((entry) => !UPDATED_OPENKEYS_IDS.has(entry.id)),
+	...fullPieces,
 	...warmupPieces,
 ];
 
