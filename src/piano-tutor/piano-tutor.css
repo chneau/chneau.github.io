@@ -538,6 +538,10 @@
 }
 
 .pt-sections {
+	max-height: 340px;
+	overflow-y: auto;
+	padding-right: 2px;
+	scrollbar-width: thin;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;

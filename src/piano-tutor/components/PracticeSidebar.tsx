@@ -307,9 +307,12 @@ const SectionList = ({
 	onRangeChange,
 }: SectionListProps) => (
 	<Card withBorder padding="md">
-		<Text fw={600} mb="xs">
-			Sections
-		</Text>
+		<Group justify="space-between" align="center" mb="xs">
+			<Text fw={600}>Sections</Text>
+			<Badge variant="light">
+				{ranges.filter((entry) => entry.key !== "all").length}
+			</Badge>
+		</Group>
 		<div className="pt-sections">
 			{ranges.map((entry) => {
 				const best = sectionBestFor(progress, entry.key, hand);
