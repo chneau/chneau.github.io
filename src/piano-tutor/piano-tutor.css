@@ -792,6 +792,10 @@
 	position: relative;
 }
 
+.pt-print-sheet {
+	display: none;
+}
+
 .pt-engrave__host g[data-pick] {
 	cursor: pointer;
 }
@@ -928,12 +932,37 @@
 		color: #000000;
 	}
 
+	.pt-sheet__engraved {
+		border: 0 !important;
+		background: transparent !important;
+		padding: 0 !important;
+		box-shadow: none !important;
+	}
+
 	.pt-engrave {
 		max-height: none;
 		overflow: visible;
 		border: 0;
 		border-radius: 0;
 		background: #ffffff;
+	}
+
+	.pt-sheet__engraved .pt-engrave {
+		display: none;
+	}
+
+	.pt-print-sheet {
+		display: block;
+	}
+
+	.pt-print-page {
+		break-after: page;
+		page-break-after: always;
+	}
+
+	.pt-print-page .pt-engrave__host svg {
+		width: 100%;
+		height: auto;
 	}
 
 	.pt-engrave__cursor {

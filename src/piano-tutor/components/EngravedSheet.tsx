@@ -1,9 +1,10 @@
 import { Button, Card, Group, Switch, Text } from "@mantine/core";
 import { RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	type EngraveResult,
 	type EngraveSection,
+	printPagesFor,
 	renderEngravedSheet,
 } from "../engrave";
 import type { Piece } from "../pieces";
@@ -163,6 +164,66 @@ const SheetCanvas = ({
 	);
 };
 
+const PRINT_WIDTH = 1180;
+
+const PrintPage = ({
+	piece,
+	section,
+	tricky,
+	showLetters,
+}: {
+	readonly piece: Piece;
+	readonly section: EngraveSection;
+	readonly tricky?: ReadonlySet<number>;
+	readonly showLetters: boolean;
+}) => {
+	const hostRef = useRef<HTMLDivElement | null>(null);
+	const { firstBar, lastBar } = section;
+	useEffect(() => {
+		const host = hostRef.current;
+		if (!host) return;
+		renderEngravedSheet(
+			host,
+			piece,
+			PRINT_WIDTH,
+			{ firstBar, lastBar },
+			tricky,
+			undefined,
+			showLetters,
+		);
+	}, [piece, firstBar, lastBar, tricky, showLetters]);
+	return (
+		<div className="pt-print-page">
+			<div ref={hostRef} className="pt-engrave__host" />
+		</div>
+	);
+};
+
+const PrintSheet = ({
+	piece,
+	tricky,
+	showLetters,
+}: {
+	readonly piece: Piece;
+	readonly tricky?: ReadonlySet<number>;
+	readonly showLetters: boolean;
+}) => {
+	const pages = useMemo(() => printPagesFor(piece), [piece]);
+	return (
+		<div className="pt-print-sheet" aria-hidden="true">
+			{pages.map((section) => (
+				<PrintPage
+					key={`${section.firstBar}-${section.lastBar}`}
+					piece={piece}
+					section={section}
+					tricky={tricky}
+					showLetters={showLetters}
+				/>
+			))}
+		</div>
+	);
+};
+
 type EngravedSheetProps = {
 	readonly piece: Piece;
 	readonly highlightIndex: number | null;
@@ -188,56 +249,59 @@ export const EngravedSheet = ({
 	onToggleLetters,
 	onRestartFollow,
 }: EngravedSheetProps) => (
-	<Card withBorder padding="md" className="pt-sheet__engraved">
-		<Group
-			justify="space-between"
-			align="center"
-			gap="xs"
-			className="pt-no-print"
-		>
-			<Text fw={600}>Engraved sheet (drawn live)</Text>
-			<Group gap="xs" align="center">
-				{onRestartFollow ? (
-					<Button
-						size="xs"
-						variant="light"
-						leftSection={<RotateCcw size={13} />}
-						onClick={onRestartFollow}
-					>
-						Restart
-					</Button>
-				) : null}
-				{onToggleLetters ? (
-					<Switch
-						size="xs"
-						label="Show letter names"
-						checked={showLetters}
-						onChange={onToggleLetters}
-					/>
-				) : null}
+	<>
+		<Card withBorder padding="md" className="pt-sheet__engraved">
+			<Group
+				justify="space-between"
+				align="center"
+				gap="xs"
+				className="pt-no-print"
+			>
+				<Text fw={600}>Engraved sheet (drawn live)</Text>
+				<Group gap="xs" align="center">
+					{onRestartFollow ? (
+						<Button
+							size="xs"
+							variant="light"
+							leftSection={<RotateCcw size={13} />}
+							onClick={onRestartFollow}
+						>
+							Restart
+						</Button>
+					) : null}
+					{onToggleLetters ? (
+						<Switch
+							size="xs"
+							label="Show letter names"
+							checked={showLetters}
+							onChange={onToggleLetters}
+						/>
+					) : null}
+				</Group>
 			</Group>
-		</Group>
-		<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
-			Generated in your browser from the song’s notes. Tap any note to practise
-			its section — or, with “Follow my playing” on, to start following from
-			there. Turn letter names off to read the plain notes. With follow on the
-			highlight follows the note your microphone hears and played notes turn
-			green.
-		</Text>
-		<div className="pt-engrave">
-			<SheetCanvas
-				piece={piece}
-				highlightIndex={highlightIndex}
-				doneCount={doneCount}
-				wrong={wrong}
-				tricky={tricky}
-				onPickStep={onPickStep}
-				pickAction={pickAction}
-				showLetters={showLetters}
-				scrollBlock="center"
-			/>
-		</div>
-	</Card>
+			<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
+				Generated in your browser from the song’s notes. Tap any note to
+				practise its section — or, with “Follow my playing” on, to start
+				following from there. Turn letter names off to read the plain notes.
+				With follow on the highlight follows the note your microphone hears and
+				played notes turn green.
+			</Text>
+			<div className="pt-engrave">
+				<SheetCanvas
+					piece={piece}
+					highlightIndex={highlightIndex}
+					doneCount={doneCount}
+					wrong={wrong}
+					tricky={tricky}
+					onPickStep={onPickStep}
+					pickAction={pickAction}
+					showLetters={showLetters}
+					scrollBlock="center"
+				/>
+			</div>
+		</Card>
+		<PrintSheet piece={piece} tricky={tricky} showLetters={showLetters} />
+	</>
 );
 
 type StageSheetProps = {

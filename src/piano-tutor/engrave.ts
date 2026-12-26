@@ -356,6 +356,67 @@ const appendHeader = (svg: Element, piece: Piece): void => {
 };
 
 const SHEET_SCALE = 1.45;
+const PRINT_WIDTH = 814;
+const PRINT_MAX_HEIGHT = 1040;
+
+const geometryOf = (
+	piece: Piece,
+): {
+	readonly grand: boolean;
+	readonly systemPitch: number;
+	readonly bottomExtent: number;
+} => {
+	const grand = piece.notes.some((note) => note.hand !== undefined);
+	if (!grand) {
+		return {
+			grand,
+			systemPitch: LINE_DISTANCE * 8,
+			bottomExtent: 154,
+		};
+	}
+	const bassNotes = piece.notes.filter((note) => note.hand === "left");
+	const diatonicOf = (midi: number): number =>
+		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
+	const lowestBass = bassNotes.reduce(
+		(low, note) => Math.min(low, note.midi),
+		Number.POSITIVE_INFINITY,
+	);
+	const belowBassSteps = Number.isFinite(lowestBass)
+		? Math.max(0, diatonicOf(43) - diatonicOf(lowestBass))
+		: 0;
+	const grandLowestRel =
+		GRAND_STAVE_OFFSET +
+		8 * LINE_DISTANCE +
+		belowBassSteps * (LINE_DISTANCE / 2);
+	return {
+		grand,
+		systemPitch: grandLowestRel + 4,
+		bottomExtent: grandLowestRel + 56,
+	};
+};
+
+export const printPagesFor = (piece: Piece): EngraveSection[] => {
+	const { systemPitch, bottomExtent } = geometryOf(piece);
+	const barsPerSystem = PRINT_WIDTH < 520 ? 1 : 2;
+	const maxSystems = Math.max(
+		1,
+		Math.floor((PRINT_MAX_HEIGHT - 12 - bottomExtent) / systemPitch) + 1,
+	);
+	const barsPerPage = Math.max(1, maxSystems * barsPerSystem);
+	const totalBars = Math.max(1, piece.bars);
+	const pageCount = Math.max(1, Math.ceil(totalBars / barsPerPage));
+	const barsOnPage = Math.ceil(totalBars / pageCount);
+	const pages: EngraveSection[] = [];
+	for (let page = 0; page < pageCount; page++) {
+		const firstBar = page * barsOnPage + 1;
+		if (firstBar > totalBars) break;
+		pages.push({
+			firstBar,
+			lastBar: Math.min(totalBars, firstBar + barsOnPage - 1),
+		});
+	}
+	return pages.length > 0 ? pages : [{ firstBar: 1, lastBar: 1 }];
+};
 
 export const renderEngravedSheet = (
 	container: HTMLDivElement,
@@ -385,25 +446,8 @@ export const renderEngravedSheet = (
 	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
 	const topPad = 12;
-	const grand = piece.notes.some((note) => note.hand !== undefined);
-	const bassNotes = grand
-		? piece.notes.filter((note) => note.hand === "left")
-		: [];
-	const diatonicOf = (midi: number): number =>
-		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
-	const lowestBass = bassNotes.reduce(
-		(low, note) => Math.min(low, note.midi),
-		Number.POSITIVE_INFINITY,
-	);
-	const belowBassSteps = Number.isFinite(lowestBass)
-		? Math.max(0, diatonicOf(43) - diatonicOf(lowestBass))
-		: 0;
-	const grandLowestRel =
-		GRAND_STAVE_OFFSET +
-		8 * LINE_DISTANCE +
-		belowBassSteps * (LINE_DISTANCE / 2);
-	const systemPitch = grand ? grandLowestRel + 4 : LINE_DISTANCE * 8;
-	const bottomExtent = grand ? grandLowestRel + 56 : 154;
+	const bassNotes = piece.notes.filter((note) => note.hand === "left");
+	const { grand, systemPitch, bottomExtent } = geometryOf(piece);
 	const height = topPad + (systemCount - 1) * systemPitch + bottomExtent;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
 	renderer.resize(logicalWidth, height);
