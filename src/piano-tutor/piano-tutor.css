@@ -286,6 +286,29 @@
 	background: linear-gradient(#3d4250, #16181f);
 }
 
+.pt-key__hint {
+	position: absolute;
+	top: 5px;
+	left: 0;
+	right: 0;
+	text-align: center;
+	font-size: clamp(7px, 1.25cqw, 10px);
+	font-weight: 700;
+	opacity: 0.4;
+	pointer-events: none;
+}
+
+.pt-key--black .pt-key__hint {
+	top: 4px;
+	opacity: 0.58;
+}
+
+@media (pointer: coarse) {
+	.pt-key__hint {
+		display: none;
+	}
+}
+
 .pt-key__name {
 	font-weight: 700;
 	font-size: clamp(9px, 2.2cqw, 14px);

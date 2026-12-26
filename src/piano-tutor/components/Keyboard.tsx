@@ -1,5 +1,37 @@
-import { type PointerEvent as ReactPointerEvent, useMemo } from "react";
+import {
+	type PointerEvent as ReactPointerEvent,
+	useEffect,
+	useMemo,
+	useRef,
+} from "react";
 import { keyboardLayout, noteName } from "../pieces";
+
+const KEY_OFFSETS: ReadonlyMap<string, number> = new Map([
+	["a", 0],
+	["w", 1],
+	["s", 2],
+	["e", 3],
+	["d", 4],
+	["f", 5],
+	["t", 6],
+	["g", 7],
+	["y", 8],
+	["h", 9],
+	["u", 10],
+	["j", 11],
+	["k", 12],
+	["o", 13],
+	["l", 14],
+	["p", 15],
+	[";", 16],
+	["'", 17],
+]);
+
+const isTypingTarget = (target: EventTarget | null): boolean => {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target.isContentEditable) return true;
+	return target.closest("input, textarea, select") !== null;
+};
 
 export type KeyFlash = {
 	readonly midi: number;
@@ -29,6 +61,37 @@ export const Keyboard = ({
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
 	const expectedSet = useMemo(() => new Set(expected ?? []), [expected]);
 	const usedSet = useMemo(() => new Set(used ?? []), [used]);
+	const baseC = low - (((low % 12) + 12) % 12);
+	const hints = useMemo(() => {
+		const map = new Map<number, string>();
+		for (const [key, offset] of KEY_OFFSETS) {
+			const midi = baseC + offset;
+			if (midi >= low && midi <= high) map.set(midi, key.toUpperCase());
+		}
+		return map;
+	}, [baseC, low, high]);
+	const strikeRef = useRef(onStrike);
+
+	useEffect(() => {
+		strikeRef.current = onStrike;
+	});
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
+				return;
+			if (isTypingTarget(event.target)) return;
+			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			const offset = KEY_OFFSETS.get(event.key.toLowerCase());
+			if (offset === undefined) return;
+			const midi = baseC + offset;
+			if (midi < low || midi > high) return;
+			event.preventDefault();
+			strikeRef.current?.(midi);
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [baseC, low, high]);
 
 	const handlePointerDown =
 		(midi: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -54,6 +117,11 @@ export const Keyboard = ({
 					if (event.detail === 0) onStrike?.(key.midi);
 				}}
 			>
+				{hints.has(key.midi) ? (
+					<span className="pt-key__hint" aria-hidden="true">
+						{hints.get(key.midi)}
+					</span>
+				) : null}
 				<span className="pt-key__name">{key.letter}</span>
 				<span className="pt-key__octave">{key.octave}</span>
 			</button>
