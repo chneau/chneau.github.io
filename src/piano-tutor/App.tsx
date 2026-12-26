@@ -18,7 +18,7 @@ import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
 import type { PracticeMode } from "./practice-engine";
-import { EMPTY_PROGRESS } from "./progress";
+import { EMPTY_PROGRESS, LEARNED_THRESHOLD } from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -39,6 +39,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["R"], description: "Start again" },
 			{ keys: ["["], description: "Previous section" },
 			{ keys: ["]"], description: "Next section" },
+			{ keys: ["A–'"], description: "Play notes from the computer keyboard" },
+			{ keys: ["Z", "X"], description: "Shift the typing octave down / up" },
 		],
 	},
 ];
@@ -102,6 +104,9 @@ const PianoTutorPage = () => {
 	);
 	const recording = usePracticeRecording(sliceMidis);
 	const pieceProgress = recording.progress[piece.id] ?? EMPTY_PROGRESS;
+	const learnedSections = phrases.filter(
+		(entry) => (pieceProgress.sections[entry.key] ?? 0) >= LEARNED_THRESHOLD,
+	).length;
 
 	useEffect(() => {
 		setSoundEnabled(soundOn);
@@ -192,6 +197,7 @@ const PianoTutorPage = () => {
 								piece={piece}
 								phrasesCount={phrases.length}
 								bestAccuracy={pieceProgress.bestAccuracy}
+								learnedSections={learnedSections}
 							/>
 							<SongPicker
 								pieces={pieces}

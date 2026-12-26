@@ -6,12 +6,14 @@ type HeroHeaderProps = {
 	readonly piece: Piece;
 	readonly phrasesCount: number;
 	readonly bestAccuracy: number;
+	readonly learnedSections: number;
 };
 
 export const HeroHeader = ({
 	piece,
 	phrasesCount,
 	bestAccuracy,
+	learnedSections,
 }: HeroHeaderProps) => (
 	<div>
 		<Group gap="xs" align="center">
@@ -38,6 +40,16 @@ export const HeroHeader = ({
 			<Badge variant="default">{piece.bars} bars</Badge>
 			<Badge variant="default">{piece.notes.length} notes</Badge>
 			<Badge variant="default">{phrasesCount} sections</Badge>
+			{learnedSections > 0 ? (
+				<Badge
+					variant="light"
+					color={learnedSections >= phrasesCount ? "green" : "teal"}
+				>
+					{learnedSections >= phrasesCount
+						? "All sections learned"
+						: `${learnedSections}/${phrasesCount} sections learned`}
+				</Badge>
+			) : null}
 		</Group>
 		<Text size="xs" c="dimmed" mt="xs" className="pt-hero__tip">
 			<Lightbulb size={13} aria-hidden="true" />

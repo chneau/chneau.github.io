@@ -311,7 +311,8 @@ const InputsCard = ({
 			<MidiStatus midi={midi} />
 			<Text size="xs" c="dimmed" mt="sm">
 				The keys below always work by touch or click. Space plays and pauses, L
-				listens, R starts again.
+				listens, R starts again; type A–' to play notes and Z/X to shift the
+				octave.
 			</Text>
 		</Card>
 	);
