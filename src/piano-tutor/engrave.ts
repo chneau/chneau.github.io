@@ -38,7 +38,7 @@ export type EngraveResult = {
 	readonly labels: readonly (Element | null)[];
 };
 
-const STANDARD_VALUES = [4, 3, 2, 1.5, 1, 0.5] as const;
+const STANDARD_VALUES = [4, 3, 2, 1.5, 1, 0.5, 0.25] as const;
 const SHARP_ORDER = [6, 1, 8, 3, 10, 5, 11] as const;
 const SHARP_CLASSES = new Set([1, 3, 6, 8, 10]);
 const KEY_SIGNATURES = ["C", "G", "D", "A", "E", "B", "F#", "C#"] as const;
@@ -70,6 +70,7 @@ const VALUE_CODES: Readonly<Record<string, string>> = {
 	"1.5": "qd",
 	"1": "q",
 	"0.5": "8",
+	"0.25": "16",
 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LINE_DISTANCE = 14;
@@ -160,10 +161,10 @@ const buildBarEvents = (piece: Piece): EngraveEvent[][] => {
 			}
 		};
 		for (const span of spans) {
-			if (span.start - cursor > 0.25) pushGap(span.start - cursor);
+			if (span.start - cursor > 0.02) pushGap(span.start - cursor);
 			cursor = Math.max(cursor, span.end);
 		}
-		if (bpb - cursor > 0.25) pushGap(bpb - cursor);
+		if (bpb - cursor > 0.02) pushGap(bpb - cursor);
 	}
 	return bars.map((events) =>
 		events.sort((left, right) => left.pos - right.pos),
