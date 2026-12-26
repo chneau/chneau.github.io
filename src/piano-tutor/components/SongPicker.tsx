@@ -64,7 +64,7 @@ export const SongPicker = ({
 							return normalize(String(option.label ?? "")).includes(query);
 						}
 						return normalize(
-							`${entry.title} ${entry.composer} ${entry.difficulty}`,
+							`${entry.title} ${entry.composer} ${entry.origin} ${entry.difficulty} ${entry.blurb}`,
 						).includes(query);
 					});
 				}}

@@ -624,8 +624,10 @@ export const keyboardLayout = (
 	lowMidi: number,
 	highMidi: number,
 ): KeyboardLayout => {
+	const low = isBlackKey(lowMidi) ? lowMidi - 1 : lowMidi;
+	const high = isBlackKey(highMidi) ? highMidi + 1 : highMidi;
 	const whiteMidis: number[] = [];
-	for (let midi = lowMidi; midi <= highMidi; midi++) {
+	for (let midi = low; midi <= high; midi++) {
 		if (!isBlackKey(midi)) whiteMidis.push(midi);
 	}
 	const count = Math.max(1, whiteMidis.length);
@@ -641,7 +643,7 @@ export const keyboardLayout = (
 	}));
 	const black: KeySpec[] = [];
 	let whitesBefore = 0;
-	for (let midi = lowMidi; midi <= highMidi; midi++) {
+	for (let midi = low; midi <= high; midi++) {
 		if (!isBlackKey(midi)) {
 			whitesBefore++;
 			continue;

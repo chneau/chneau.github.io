@@ -135,10 +135,25 @@ export const usePieceSelection = (): PieceSelection => {
 	const selectPiece = useCallback(
 		(value: string | null) => {
 			if (!value) return;
+			const nextPiece =
+				pieces.find((entry) => entry.id === value) ?? fallbackPiece;
+			const nextRanges = rangesOf(nextPiece);
+			const wanted =
+				nextRanges.find((entry) => entry.key === rangeByPiece[value]) ??
+				nextRanges[0] ??
+				wholeRange(nextPiece);
+			const nextTwoHands = hasBothHands(nextPiece);
+			const nextHand = nextTwoHands ? handMode : "both";
+			const jump =
+				nextHand !== "both" &&
+				nextTwoHands &&
+				!rangeHasHand(nextPiece, wanted, nextHand)
+					? phraseWithHand(nextPiece, phrasesOf(nextPiece), nextHand)
+					: undefined;
 			setPieceId(value);
-			setRangeKey(rangeByPiece[value] ?? "phrase-0");
+			setRangeKey(jump ? jump.key : wanted.key);
 		},
-		[setPieceId, setRangeKey, rangeByPiece],
+		[setPieceId, setRangeKey, rangeByPiece, pieces, handMode],
 	);
 
 	const selectRange = useCallback(
