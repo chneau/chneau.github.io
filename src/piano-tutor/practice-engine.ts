@@ -511,9 +511,19 @@ export const createPracticeEngine = (
 				const dueStep = steps[bestStep];
 				if (dueStep) {
 					const delta = timeBeats - dueStep.beat;
-					if (Math.abs(delta) <= TIMING_TIGHT_BEATS) onTime++;
-					else if (delta < 0) early++;
-					else late++;
+					if (Math.abs(delta) <= TIMING_TIGHT_BEATS) {
+						onTime++;
+						notice = "Right on time!";
+						noticeTone = "good";
+					} else if (delta < 0) {
+						early++;
+						notice = "A little early";
+						noticeTone = "info";
+					} else {
+						late++;
+						notice = "A little late";
+						noticeTone = "warn";
+					}
 				}
 			}
 			while (
