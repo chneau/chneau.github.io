@@ -75,6 +75,9 @@ export const SheetTab = ({
 		useState<SheetFollowState>(initialSheetFollow);
 	const barRefs = useRef<(HTMLDivElement | null)[]>([]);
 	const activeStep = follow ? steps[followState.cursor] : undefined;
+	const activeBarIndex = activeStep
+		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
+		: null;
 
 	useEffect(() => {
 		if (!follow) return;
@@ -84,13 +87,12 @@ export const SheetTab = ({
 	}, [follow, subscribe, steps]);
 
 	useEffect(() => {
-		if (!activeStep) return;
-		const activeBar = Math.floor(activeStep.beat / piece.beatsPerBar) + 1;
-		barRefs.current[activeBar - 1]?.scrollIntoView({
-			block: "nearest",
+		if (activeBarIndex === null) return;
+		barRefs.current[activeBarIndex - 1]?.scrollIntoView({
+			block: "center",
 			behavior: "smooth",
 		});
-	}, [activeStep, piece.beatsPerBar]);
+	}, [activeBarIndex]);
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);
@@ -201,13 +203,14 @@ export const SheetTab = ({
 			<div className="pt-sheet__bars">
 				{bars.map(({ bar, notes }) => {
 					const inRange = bar >= range.startBar && bar <= range.endBar;
+					const following = activeBarIndex === bar;
 					return (
 						<div
 							key={bar}
 							ref={(element) => {
 								barRefs.current[bar - 1] = element;
 							}}
-							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}`}
+							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
 						>
 							<span className="pt-sheet__barnum">Bar {bar}</span>
 							<span className="pt-sheet__notes">
