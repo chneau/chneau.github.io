@@ -171,11 +171,32 @@ const buildBarEvents = (piece: Piece): EngraveEvent[][] => {
 };
 
 const keySetFor = (piece: Piece): { name: string; classes: Set<number> } => {
-	const used = new Set(piece.notes.map((note) => pitchClass(note.midi)));
-	const sharpCount = SHARP_ORDER.filter((pc) => used.has(pc)).length;
+	const counts = new Map<number, number>();
+	for (const note of piece.notes) {
+		const pc = pitchClass(note.midi);
+		counts.set(pc, (counts.get(pc) ?? 0) + 1);
+	}
+	let bestCount = 0;
+	let bestCost = Number.POSITIVE_INFINITY;
+	for (let count = 0; count <= SHARP_ORDER.length; count++) {
+		const classes = new Set<number>(SHARP_ORDER.slice(0, count));
+		let cost = 0;
+		for (const [pc, uses] of counts) {
+			if (SHARP_CLASSES.has(pc)) {
+				if (!classes.has(pc)) cost += uses;
+			} else {
+				const sharpPc = SHARP_OF_NATURAL[pc];
+				if (sharpPc !== undefined && classes.has(sharpPc)) cost += uses;
+			}
+		}
+		if (cost < bestCost) {
+			bestCost = cost;
+			bestCount = count;
+		}
+	}
 	return {
-		name: KEY_SIGNATURES[Math.min(7, sharpCount)] ?? "C",
-		classes: new Set(SHARP_ORDER.slice(0, sharpCount)),
+		name: KEY_SIGNATURES[Math.min(7, bestCount)] ?? "C",
+		classes: new Set(SHARP_ORDER.slice(0, bestCount)),
 	};
 };
 
