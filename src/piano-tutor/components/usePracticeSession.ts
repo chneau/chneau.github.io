@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { playTone, primeAudio } from "../audio";
+import { useNoteInput } from "../note-input";
+import type { PracticeStep } from "../pieces";
+import {
+	createPracticeEngine,
+	type PracticeEngine,
+	type PracticeMode,
+	type PracticeResult,
+	type PracticeSnapshot,
+} from "../practice-engine";
+import type { KeyFlash } from "./Keyboard";
+
+type SessionOptions = {
+	readonly steps: readonly PracticeStep[];
+	readonly bpm: number;
+	readonly speed: number;
+	readonly mode: PracticeMode;
+	readonly lengthBeats: number;
+	readonly onFinish: (result: PracticeResult) => void;
+};
+
+export type PracticeSession = {
+	readonly engine: PracticeEngine;
+	readonly snapshot: PracticeSnapshot;
+	readonly flash: KeyFlash | null;
+	readonly toggle: () => void;
+	readonly playDemo: () => void;
+	readonly restart: () => void;
+	readonly strike: (note: number) => void;
+};
+
+const FLASH_MS = 260;
+
+const idleSnapshot = (
+	steps: readonly PracticeStep[],
+	mode: PracticeMode,
+): PracticeSnapshot => ({
+	status: "idle",
+	runKind: "practice",
+	mode,
+	stepIndex: 0,
+	stepStatuses: steps.map(() => "pending"),
+	hits: 0,
+	misses: 0,
+	wrong: 0,
+	streak: 0,
+	bestStreak: 0,
+	waiting: false,
+	notice: null,
+	noticeTone: "info",
+});
+
+const isInteractiveControl = (target: EventTarget | null): boolean => {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target.isContentEditable) return true;
+	if (target.closest(".pt-key") !== null) return false;
+	return (
+		target.closest(
+			"button, a, input, textarea, select, [role='tab'], [role='radio'], [role='option']",
+		) !== null
+	);
+};
+
+export const usePracticeSession = ({
+	steps,
+	bpm,
+	speed,
+	mode,
+	lengthBeats,
+	onFinish,
+}: SessionOptions): PracticeSession => {
+	const { subscribe } = useNoteInput();
+	const [snapshot, setSnapshot] = useState<PracticeSnapshot>(() =>
+		idleSnapshot(steps, mode),
+	);
+	const [flash, setFlash] = useState<KeyFlash | null>(null);
+	const nonceRef = useRef(0);
+	const flashTimerRef = useRef(0);
+
+	const flashKey = useCallback((note: number, verdict: KeyFlash["verdict"]) => {
+		nonceRef.current += 1;
+		setFlash({ midi: note, verdict, nonce: nonceRef.current });
+		window.clearTimeout(flashTimerRef.current);
+		flashTimerRef.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+	}, []);
+
+	const [engine] = useState<PracticeEngine>(() =>
+		createPracticeEngine(
+			{ steps, bpm, speed, mode, lengthBeats },
+			{ onSnapshot: setSnapshot, onVerdict: flashKey, onFinish },
+		),
+	);
+
+	useEffect(() => () => engine.dispose(), [engine]);
+
+	useEffect(
+		() =>
+			subscribe((note) => {
+				engine.press(note);
+			}),
+		[subscribe, engine],
+	);
+
+	useEffect(() => () => window.clearTimeout(flashTimerRef.current), []);
+
+	useEffect(() => {
+		const controller = new AbortController();
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey) return;
+			if (isInteractiveControl(event.target)) return;
+			if (event.code === "Space") {
+				event.preventDefault();
+				primeAudio();
+				engine.toggle();
+				return;
+			}
+			const key = event.key.toLowerCase();
+			if (key === "l") {
+				primeAudio();
+				engine.playDemo();
+			} else if (key === "r") {
+				primeAudio();
+				engine.restart();
+			}
+		};
+		window.addEventListener("keydown", onKeyDown, {
+			signal: controller.signal,
+		});
+		return () => controller.abort();
+	}, [engine]);
+
+	const toggle = useCallback(() => {
+		primeAudio();
+		engine.toggle();
+	}, [engine]);
+
+	const playDemo = useCallback(() => {
+		primeAudio();
+		engine.playDemo();
+	}, [engine]);
+
+	const restart = useCallback(() => {
+		primeAudio();
+		engine.restart();
+	}, [engine]);
+
+	const strike = useCallback(
+		(note: number) => {
+			primeAudio();
+			playTone(note, 0.75, { soft: true });
+			const verdict = engine.press(note);
+			if (!verdict) flashKey(note, "neutral");
+		},
+		[engine, flashKey],
+	);
+
+	return { engine, snapshot, flash, toggle, playDemo, restart, strike };
+};

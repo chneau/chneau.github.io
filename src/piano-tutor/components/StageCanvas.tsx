@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { prefersReducedMotion } from "../../shared";
 import {
 	type KeyboardLayout,
 	keyboardLayout,
@@ -58,6 +59,7 @@ const paintStage = (
 	slice: PieceSlice,
 	layout: KeyboardLayout,
 	engine: PracticeEngine,
+	reducedMotion: boolean,
 ) => {
 	const timeBeats = engine.getTimeBeats();
 	const status = engine.getStatus();
@@ -109,7 +111,9 @@ const paintStage = (
 	ctx.fillRect(0, hitY - 1, width, 2.5);
 
 	const expectedIndex = status === "finished" ? -1 : stepIndex;
-	const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 170);
+	const pulse = reducedMotion
+		? 0.5
+		: 0.5 + 0.5 * Math.sin(performance.now() / 170);
 
 	for (let index = 0; index < slice.steps.length; index++) {
 		const step = slice.steps[index];
@@ -224,11 +228,12 @@ export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
 		observer.observe(canvas);
 		resize();
 
+		const reducedMotion = prefersReducedMotion();
 		let raf = 0;
 		const loop = () => {
 			if (width > 0 && height > 0) {
 				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-				paintStage(ctx, width, height, slice, layout, engine);
+				paintStage(ctx, width, height, slice, layout, engine, reducedMotion);
 			}
 			raf = requestAnimationFrame(loop);
 		};

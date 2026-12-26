@@ -515,12 +515,11 @@ export const uniqueMidis = (notes: readonly PieceNote[]): readonly number[] =>
 export const usedKeyLetters = (
 	notes: readonly PieceNote[],
 ): readonly string[] => {
-	const seen: string[] = [];
+	const seen = new Set<string>();
 	for (const midi of uniqueMidis(notes)) {
-		const letter = pitchLetter(midi);
-		if (!seen.includes(letter)) seen.push(letter);
+		seen.add(pitchLetter(midi));
 	}
-	return seen;
+	return [...seen];
 };
 
 export const keyboardLayout = (
@@ -543,9 +542,12 @@ export const keyboardLayout = (
 		octave: octaveOf(midi),
 	}));
 	const black: KeySpec[] = [];
+	let whitesBefore = 0;
 	for (let midi = lowMidi; midi <= highMidi; midi++) {
-		if (!isBlackKey(midi)) continue;
-		const whitesBefore = whiteMidis.filter((entry) => entry < midi).length;
+		if (!isBlackKey(midi)) {
+			whitesBefore++;
+			continue;
+		}
 		if (whitesBefore === 0 || whitesBefore >= count) continue;
 		black.push({
 			midi,

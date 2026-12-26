@@ -9,7 +9,7 @@ import {
 	Title,
 } from "@mantine/core";
 import { BookOpen, Ear, Lightbulb, Music, Piano, Play } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	AppNav,
 	Footer,
@@ -22,6 +22,7 @@ import { playChime, playTone, primeAudio, setSoundEnabled } from "./audio";
 import { EarTab } from "./components/EarTab";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
+import { NoteInputProvider, useNoteInput } from "./note-input";
 import {
 	type PhraseRange,
 	PIECES,
@@ -54,7 +55,14 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 const isTabKey = (value: string | null): value is TabKey =>
 	value === "practice" || value === "sheet" || value === "ear";
 
-export const App = () => {
+export const App = () => (
+	<NoteInputProvider>
+		<PianoTutorPage />
+	</NoteInputProvider>
+);
+
+const PianoTutorPage = () => {
+	const noteInput = useNoteInput();
 	const [pieceId, setPieceId] = usePersistentState<string>(
 		"piano-tutor:piece",
 		PIECES[0].id,
@@ -99,22 +107,12 @@ export const App = () => {
 		setSoundEnabled(soundOn);
 	}, [soundOn]);
 
-	const listenersRef = useRef(new Set<(midi: number) => void>());
-	const emitInput = useCallback((note: number) => {
-		for (const listener of listenersRef.current) listener(note);
-	}, []);
-	const subscribeInput = useCallback((listener: (midi: number) => void) => {
-		listenersRef.current.add(listener);
-		return () => {
-			listenersRef.current.delete(listener);
-		};
-	}, []);
 	const microphone = useMicrophone();
-	const midi = useMidiInput(emitInput);
+	const midi = useMidiInput(noteInput.emit);
 
 	useEffect(
-		() => microphone.subscribe(emitInput),
-		[microphone.subscribe, emitInput],
+		() => microphone.subscribe(noteInput.emit),
+		[microphone.subscribe, noteInput.emit],
 	);
 
 	const recordFinish = useCallback(
@@ -151,7 +149,7 @@ export const App = () => {
 				icon={<Piano size={22} />}
 				title="Piano Tutor"
 				subtitle="Learn songs by playing"
-				shortcuts={SHORTCUT_GROUPS}
+				shortcuts={tab === "practice" ? SHORTCUT_GROUPS : []}
 				theme={{ dark: theme.dark, onToggle: theme.toggle }}
 			/>
 			<main id="main" className="pt-main">
@@ -254,7 +252,6 @@ export const App = () => {
 									onFinish={(result) =>
 										recordFinish(piece.id, range.key, result)
 									}
-									subscribeInput={subscribeInput}
 									microphone={microphone}
 									midi={midi}
 								/>
@@ -271,11 +268,7 @@ export const App = () => {
 							</Tabs.Panel>
 
 							<Tabs.Panel value="ear" pt="md">
-								<EarTab
-									piece={piece}
-									subscribeInput={subscribeInput}
-									microphone={microphone}
-								/>
+								<EarTab piece={piece} microphone={microphone} />
 							</Tabs.Panel>
 						</Tabs>
 					</Stack>

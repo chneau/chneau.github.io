@@ -50,7 +50,7 @@ export type PracticeEngineCallbacks = {
 
 export type PracticeEngine = {
 	readonly start: () => void;
-	readonly listen: () => void;
+	readonly playDemo: () => void;
 	readonly toggle: () => void;
 	readonly restart: () => void;
 	readonly press: (midi: number) => KeyVerdict | undefined;
@@ -278,7 +278,7 @@ export const createPracticeEngine = (
 	};
 
 	const start = () => begin("practice");
-	const listen = () => begin("demo");
+	const playDemo = () => begin("demo");
 
 	const pause = () => {
 		if (status !== "playing") return;
@@ -309,7 +309,7 @@ export const createPracticeEngine = (
 
 	const restart = () => {
 		if (runKind === "demo" && status !== "idle") {
-			listen();
+			playDemo();
 			return;
 		}
 		start();
@@ -409,7 +409,7 @@ export const createPracticeEngine = (
 
 	return {
 		start,
-		listen,
+		playDemo,
 		toggle,
 		restart,
 		press,

@@ -1,0 +1,44 @@
+import type { PhraseRange, PracticeStep } from "./pieces";
+import type { PracticeSnapshot } from "./practice-engine";
+
+export const captionFor = (snapshot: PracticeSnapshot): string => {
+	if (snapshot.status === "idle") return "Ready";
+	if (snapshot.status === "paused") return "Paused";
+	if (snapshot.status === "finished") return "Done";
+	if (snapshot.runKind === "demo") return "Listen";
+	if (snapshot.mode === "wait") {
+		return snapshot.waiting ? "Your turn" : "Get ready";
+	}
+	return "Keep time";
+};
+
+export const hintFor = (
+	snapshot: PracticeSnapshot,
+	range: PhraseRange,
+): string => {
+	if (snapshot.status === "idle") {
+		return "Press Play, then play the glowing key — on your piano, on the keys below, or with the microphone.";
+	}
+	if (snapshot.status === "paused") return "Press Play to carry on from here.";
+	if (snapshot.status === "finished") {
+		return `${range.label} finished. Play again or move on to the next section.`;
+	}
+	if (snapshot.runKind === "demo") {
+		return "Watch and listen — notes turn green as they are played.";
+	}
+	if (snapshot.mode === "wait") {
+		return snapshot.waiting
+			? "Play the glowing key. The notes wait for you."
+			: "Watch the next note come down — it will wait at the line.";
+	}
+	return "Follow the falling notes and play each one as it crosses the line.";
+};
+
+export const activeStepOf = (
+	steps: readonly PracticeStep[],
+	snapshot: PracticeSnapshot,
+): PracticeStep | undefined => {
+	if (snapshot.status === "finished") return undefined;
+	if (snapshot.status === "idle") return steps[0];
+	return steps[snapshot.stepIndex];
+};

@@ -1,0 +1,290 @@
+import {
+	Alert,
+	Badge,
+	Button,
+	Card,
+	Divider,
+	Group,
+	Progress,
+	Stack,
+	Switch,
+	Text,
+} from "@mantine/core";
+import { Check, Plug } from "lucide-react";
+import { useEffect, useState } from "react";
+import { noteName, type PhraseRange } from "../pieces";
+import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
+import type { MicrophoneController } from "../useMicrophone";
+import type { MidiController } from "../useMidiInput";
+
+const MicMeter = ({
+	microphone,
+}: {
+	readonly microphone: MicrophoneController;
+}) => {
+	const [note, setNote] = useState<number | null>(null);
+	useEffect(() => {
+		if (microphone.status !== "listening") return;
+		let raf = 0;
+		let last = Number.NaN;
+		const loop = () => {
+			const pitch = microphone.pitchRef.current;
+			const next = pitch ? pitch.nearestMidi : null;
+			const marker = next ?? -1;
+			if (marker !== last) {
+				last = marker;
+				setNote(next);
+			}
+			raf = requestAnimationFrame(loop);
+		};
+		raf = requestAnimationFrame(loop);
+		return () => cancelAnimationFrame(raf);
+	}, [microphone.status, microphone.pitchRef]);
+
+	if (microphone.status !== "listening") return null;
+	return (
+		<div className="pt-micmeter" aria-live="polite">
+			<span className="pt-micmeter__dot" aria-hidden="true" />
+			<span>{note === null ? "Listening…" : `I hear ${noteName(note)}`}</span>
+		</div>
+	);
+};
+
+const MidiStatus = ({ midi }: { readonly midi: MidiController }) => {
+	if (midi.status === "unsupported") {
+		return (
+			<Text size="xs" c="dimmed">
+				MIDI keyboards work in Chrome and Edge. The on-screen keys work
+				everywhere.
+			</Text>
+		);
+	}
+	if (midi.status === "error") {
+		return (
+			<Alert color="red" p="xs">
+				{midi.error}
+			</Alert>
+		);
+	}
+	if (midi.status === "ready") {
+		return midi.deviceNames.length > 0 ? (
+			<Text size="sm">
+				Connected: <strong>{midi.deviceNames.join(", ")}</strong>
+			</Text>
+		) : (
+			<Text size="xs" c="dimmed">
+				No keyboard detected yet — plug one in and it will appear here
+				automatically.
+			</Text>
+		);
+	}
+	return (
+		<Button
+			variant="light"
+			size="xs"
+			leftSection={<Plug size={14} />}
+			loading={midi.status === "connecting"}
+			onClick={midi.connect}
+		>
+			Connect a MIDI keyboard
+		</Button>
+	);
+};
+
+const MicStatusNote = ({
+	microphone,
+}: {
+	readonly microphone: MicrophoneController;
+}) => {
+	if (microphone.status === "requesting") {
+		return (
+			<Text size="xs" c="dimmed" mt="xs">
+				Waiting for permission…
+			</Text>
+		);
+	}
+	if (microphone.status === "error" && microphone.error) {
+		return (
+			<Alert color="red" mt="xs" p="xs">
+				{microphone.error}
+			</Alert>
+		);
+	}
+	return null;
+};
+
+type ProgressCardProps = {
+	readonly range: PhraseRange;
+	readonly progress: PieceProgress;
+	readonly progressValue: number;
+	readonly accuracy: number | null;
+	readonly streak: number;
+	readonly mistakes: number;
+};
+
+const ProgressCard = ({
+	range,
+	progress,
+	progressValue,
+	accuracy,
+	streak,
+	mistakes,
+}: ProgressCardProps) => {
+	const sectionBest = progress.sections[range.key];
+	return (
+		<Card withBorder padding="md">
+			<Group justify="space-between" align="center">
+				<Text fw={600}>This section</Text>
+				<Badge variant="light">{range.label}</Badge>
+			</Group>
+			<Progress
+				value={progressValue}
+				size="lg"
+				radius="xl"
+				mt="sm"
+				aria-label="Section progress"
+			/>
+			<div className="pt-stats">
+				<div>
+					<span>Accuracy</span>
+					<strong>{accuracy === null ? "—" : `${accuracy}%`}</strong>
+				</div>
+				<div>
+					<span>Streak</span>
+					<strong>{streak}</strong>
+				</div>
+				<div>
+					<span>Mistakes</span>
+					<strong>{mistakes}</strong>
+				</div>
+			</div>
+			<Text size="xs" c="dimmed" mt="xs">
+				{sectionBest === undefined
+					? "Finish this section to set a best score."
+					: `Best for this section: ${sectionBest}%${
+							sectionBest >= LEARNED_THRESHOLD ? " — learned" : ""
+						}`}
+			</Text>
+		</Card>
+	);
+};
+
+type SectionListProps = {
+	readonly ranges: readonly PhraseRange[];
+	readonly activeKey: string;
+	readonly progress: PieceProgress;
+	readonly onRangeChange: (key: string) => void;
+};
+
+const SectionList = ({
+	ranges,
+	activeKey,
+	progress,
+	onRangeChange,
+}: SectionListProps) => (
+	<Card withBorder padding="md">
+		<Text fw={600} mb="xs">
+			Sections
+		</Text>
+		<div className="pt-sections">
+			{ranges.map((entry) => {
+				const best = progress.sections[entry.key];
+				const active = entry.key === activeKey;
+				const learned = (best ?? 0) >= LEARNED_THRESHOLD;
+				return (
+					<button
+						key={entry.key}
+						type="button"
+						className={`pt-section${active ? " is-active" : ""}`}
+						aria-pressed={active}
+						onClick={() => onRangeChange(entry.key)}
+					>
+						<span>{entry.label}</span>
+						<span className="pt-section__meta">
+							{learned ? <Check size={14} aria-hidden="true" /> : null}
+							{best === undefined ? (active ? "Now" : "") : `${best}%`}
+						</span>
+					</button>
+				);
+			})}
+		</div>
+	</Card>
+);
+
+const InputsCard = ({
+	microphone,
+	midi,
+}: {
+	readonly microphone: MicrophoneController;
+	readonly midi: MidiController;
+}) => (
+	<Card withBorder padding="md">
+		<Text fw={600} mb="xs">
+			Play with
+		</Text>
+		<Switch
+			checked={microphone.status === "listening"}
+			disabled={microphone.status === "requesting"}
+			onChange={() => microphone.toggle()}
+			label="Microphone"
+			description="Listens to your own piano or keyboard. Best for one note at a time."
+		/>
+		<MicStatusNote microphone={microphone} />
+		<MicMeter microphone={microphone} />
+		<Divider my="sm" />
+		<Text size="sm" fw={500} mb={6}>
+			MIDI keyboard
+		</Text>
+		<MidiStatus midi={midi} />
+		<Text size="xs" c="dimmed" mt="sm">
+			The keys below always work by touch or click. Space plays and pauses, L
+			listens, R starts again.
+		</Text>
+	</Card>
+);
+
+type PracticeSidebarProps = {
+	readonly ranges: readonly PhraseRange[];
+	readonly range: PhraseRange;
+	readonly progress: PieceProgress;
+	readonly onRangeChange: (key: string) => void;
+	readonly microphone: MicrophoneController;
+	readonly midi: MidiController;
+	readonly progressValue: number;
+	readonly accuracy: number | null;
+	readonly streak: number;
+	readonly mistakes: number;
+};
+
+export const PracticeSidebar = ({
+	ranges,
+	range,
+	progress,
+	onRangeChange,
+	microphone,
+	midi,
+	progressValue,
+	accuracy,
+	streak,
+	mistakes,
+}: PracticeSidebarProps) => (
+	<aside className="pt-practice__side">
+		<Stack gap="sm">
+			<ProgressCard
+				range={range}
+				progress={progress}
+				progressValue={progressValue}
+				accuracy={accuracy}
+				streak={streak}
+				mistakes={mistakes}
+			/>
+			<SectionList
+				ranges={ranges}
+				activeKey={range.key}
+				progress={progress}
+				onRangeChange={onRangeChange}
+			/>
+			<InputsCard microphone={microphone} midi={midi} />
+		</Stack>
+	</aside>
+);

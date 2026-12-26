@@ -1,0 +1,279 @@
+import { Badge, Button, Group, Text } from "@mantine/core";
+import { Play } from "lucide-react";
+import { type ReactNode, useEffect, useRef } from "react";
+import {
+	beatCountLabel,
+	octaveOf,
+	type PhraseRange,
+	type Piece,
+	type PieceSlice,
+	type PracticeStep,
+	pitchLetter,
+} from "../pieces";
+import { accuracyOf, type PracticeSnapshot } from "../practice-engine";
+import { activeStepOf, captionFor } from "../practice-view";
+import { Keyboard } from "./Keyboard";
+import { StageCanvas } from "./StageCanvas";
+import type { PracticeSession } from "./usePracticeSession";
+
+const OverlayDialog = ({
+	titleId,
+	children,
+}: {
+	readonly titleId: string;
+	readonly children: ReactNode;
+}) => {
+	const dialogRef = useRef<HTMLDialogElement | null>(null);
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const previous =
+			document.activeElement instanceof HTMLElement
+				? document.activeElement
+				: null;
+		if (!dialog.open) dialog.show();
+		dialog.querySelector<HTMLButtonElement>("button")?.focus();
+		return () => {
+			if (dialog.open) dialog.close();
+			previous?.focus();
+		};
+	}, []);
+	return (
+		<div className="pt-overlay">
+			<dialog
+				ref={dialogRef}
+				className="pt-overlay__card"
+				aria-labelledby={titleId}
+			>
+				{children}
+			</dialog>
+		</div>
+	);
+};
+
+const PausedOverlay = ({ onResume }: { readonly onResume: () => void }) => (
+	<OverlayDialog titleId="pt-paused-title">
+		<Text id="pt-paused-title" fw={700} fz="lg">
+			Paused
+		</Text>
+		<Text size="sm" c="dimmed">
+			Your place is kept.
+		</Text>
+		<Button mt="md" onClick={onResume} leftSection={<Play size={16} />}>
+			Carry on
+		</Button>
+	</OverlayDialog>
+);
+
+const DemoFinishedOverlay = ({
+	range,
+	onPlay,
+	onListen,
+}: {
+	readonly range: PhraseRange;
+	readonly onPlay: () => void;
+	readonly onListen: () => void;
+}) => (
+	<OverlayDialog titleId="pt-demo-title">
+		<Text id="pt-demo-title" fw={700} fz="lg">
+			That is {range.label.toLowerCase()}
+		</Text>
+		<Text size="sm" c="dimmed" mt={4}>
+			Now play it yourself — the notes are the same.
+		</Text>
+		<Group justify="center" mt="md" gap="xs">
+			<Button onClick={onPlay} leftSection={<Play size={16} />}>
+				Play it yourself
+			</Button>
+			<Button variant="light" onClick={onListen}>
+				Listen again
+			</Button>
+		</Group>
+	</OverlayDialog>
+);
+
+const PracticeFinishedOverlay = ({
+	range,
+	snapshot,
+	accuracy,
+	total,
+	hasNextSection,
+	onPlayAgain,
+	onNextSection,
+	onListen,
+}: {
+	readonly range: PhraseRange;
+	readonly snapshot: PracticeSnapshot;
+	readonly accuracy: number;
+	readonly total: number;
+	readonly hasNextSection: boolean;
+	readonly onPlayAgain: () => void;
+	readonly onNextSection: () => void;
+	readonly onListen: () => void;
+}) => (
+	<OverlayDialog titleId="pt-finished-title">
+		<Text id="pt-finished-title" fw={700} fz="lg">
+			{range.label} complete
+		</Text>
+		<Text className="pt-overlay__score">{accuracy}%</Text>
+		<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+			accuracy
+		</Text>
+		<Group justify="center" gap={6} mt="sm">
+			<Badge variant="light" color="green">
+				{snapshot.hits} / {total} notes
+			</Badge>
+			{snapshot.wrong > 0 ? (
+				<Badge variant="light" color="yellow">
+					{snapshot.wrong} extra
+				</Badge>
+			) : null}
+			{snapshot.misses > 0 ? (
+				<Badge variant="light" color="red">
+					{snapshot.misses} missed
+				</Badge>
+			) : null}
+			<Badge variant="light" color="violet">
+				Best streak {snapshot.bestStreak}
+			</Badge>
+		</Group>
+		<Group justify="center" mt="md" gap="xs">
+			<Button onClick={onPlayAgain} leftSection={<Play size={16} />}>
+				Play again
+			</Button>
+			{hasNextSection ? (
+				<Button variant="light" onClick={onNextSection}>
+					Next section →
+				</Button>
+			) : null}
+			<Button variant="subtle" onClick={onListen}>
+				Listen
+			</Button>
+		</Group>
+	</OverlayDialog>
+);
+
+type NowStripProps = {
+	readonly piece: Piece;
+	readonly slice: PieceSlice;
+	readonly snapshot: PracticeSnapshot;
+	readonly activeStep: PracticeStep | undefined;
+	readonly total: number;
+};
+
+const NowStrip = ({
+	piece,
+	slice,
+	snapshot,
+	activeStep,
+	total,
+}: NowStripProps) => {
+	const leadMidi = activeStep?.midis[0];
+	const extraNotes = activeStep ? activeStep.midis.length - 1 : 0;
+	const activeBar = activeStep
+		? Math.floor((slice.originBeat + activeStep.beat) / piece.beatsPerBar) + 1
+		: null;
+	const focusLabel = activeStep
+		? `hold ${beatCountLabel(activeStep.duration)} beat${activeStep.duration === 1 ? "" : "s"}`
+		: "Section finished";
+	return (
+		<div className="pt-now">
+			<div className="pt-now__left">
+				<span className="pt-now__caption">{captionFor(snapshot)}</span>
+				{leadMidi !== undefined ? (
+					<span className="pt-now__note">
+						{pitchLetter(leadMidi)}
+						<small>{octaveOf(leadMidi)}</small>
+						{extraNotes > 0 ? ` +${extraNotes}` : ""}
+					</span>
+				) : null}
+				<span className="pt-now__hint">{focusLabel}</span>
+			</div>
+			<div className="pt-now__side">
+				{activeBar !== null ? (
+					<span>
+						Bar {activeBar} of {piece.bars}
+					</span>
+				) : null}
+				<span>
+					{Math.min(snapshot.stepIndex + 1, total)} / {total}
+				</span>
+			</div>
+		</div>
+	);
+};
+
+type PracticeStageProps = {
+	readonly piece: Piece;
+	readonly range: PhraseRange;
+	readonly slice: PieceSlice;
+	readonly session: PracticeSession;
+	readonly expected: readonly number[];
+	readonly hasNextSection: boolean;
+	readonly onNextSection: () => void;
+};
+
+export const PracticeStage = ({
+	piece,
+	range,
+	slice,
+	session,
+	expected,
+	hasNextSection,
+	onNextSection,
+}: PracticeStageProps) => {
+	const { engine, snapshot, flash, toggle, playDemo, strike } = session;
+	const total = slice.steps.length;
+	const activeStep = activeStepOf(slice.steps, snapshot);
+	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
+	const accuracy = attempted === 0 ? 0 : accuracyOf(snapshot);
+
+	return (
+		<div className="pt-stagewrap">
+			<NowStrip
+				piece={piece}
+				slice={slice}
+				snapshot={snapshot}
+				activeStep={activeStep}
+				total={total}
+			/>
+			<StageCanvas
+				slice={slice}
+				low={piece.range[0]}
+				high={piece.range[1]}
+				engine={engine}
+			/>
+			<Keyboard
+				low={piece.range[0]}
+				high={piece.range[1]}
+				label={`Piano keys for ${piece.title}`}
+				expected={expected}
+				flash={flash}
+				onStrike={strike}
+			/>
+			{snapshot.status === "paused" ? (
+				<PausedOverlay onResume={toggle} />
+			) : null}
+			{snapshot.status === "finished" ? (
+				snapshot.runKind === "demo" ? (
+					<DemoFinishedOverlay
+						range={range}
+						onPlay={toggle}
+						onListen={playDemo}
+					/>
+				) : (
+					<PracticeFinishedOverlay
+						range={range}
+						snapshot={snapshot}
+						accuracy={accuracy}
+						total={total}
+						hasNextSection={hasNextSection}
+						onPlayAgain={toggle}
+						onNextSection={onNextSection}
+						onListen={playDemo}
+					/>
+				)
+			) : null}
+		</div>
+	);
+};

@@ -306,7 +306,7 @@ export const APP_META = [
 		manifestShortName: "Piano Tutor",
 		emoji: "🎹",
 		lucideIcon: "Piano",
-		defineBuildDate: true,
+		defineBuildDate: false,
 		metaType: "website",
 		alternateLocales: [],
 		jsonLd: [],
