@@ -6,7 +6,6 @@ import {
 	beatCountLabel,
 	groupSteps,
 	type HandMode,
-	hasBothHands,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -45,6 +44,9 @@ type SheetTabProps = {
 	readonly tricky: TrickyCounts;
 	readonly sectionProgress: PieceProgress;
 	readonly microphone: MicrophoneController;
+	readonly hand: HandMode;
+	readonly twoHands: boolean;
+	readonly onHandChange: (hand: HandMode) => void;
 	readonly onPracticeRange: (key: string) => void;
 	readonly onStrike: (midi: number) => void;
 };
@@ -306,6 +308,9 @@ export const SheetTab = ({
 	tricky,
 	sectionProgress,
 	microphone,
+	hand,
+	twoHands,
+	onHandChange,
 	onPracticeRange,
 	onStrike,
 }: SheetTabProps) => {
@@ -315,15 +320,7 @@ export const SheetTab = ({
 	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
 	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
 	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
-	const twoHands = useMemo(() => hasBothHands(piece), [piece]);
-	const [storedFollowHand, setStoredFollowHand] = usePersistentState<string>(
-		"piano-tutor:sheet-follow-hand",
-		"both",
-	);
-	const followHand: HandMode =
-		twoHands && (storedFollowHand === "left" || storedFollowHand === "right")
-			? storedFollowHand
-			: "both";
+	const followHand = hand;
 	const followSteps = useMemo(
 		() =>
 			followHand === "both"
@@ -473,7 +470,7 @@ export const SheetTab = ({
 				steps={followSteps}
 				hand={followHand}
 				twoHands={twoHands}
-				onHandChange={setStoredFollowHand}
+				onHandChange={onHandChange}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}

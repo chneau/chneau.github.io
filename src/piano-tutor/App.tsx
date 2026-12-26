@@ -396,6 +396,9 @@ const PianoTutorPage = () => {
 									tricky={recording.trickyFor(piece.id)}
 									sectionProgress={pieceProgress}
 									microphone={microphone}
+									hand={hand}
+									twoHands={twoHands}
+									onHandChange={handleHandChange}
 									onPracticeRange={handlePracticeRange}
 									onStrike={handleStrike}
 								/>
