@@ -52,7 +52,7 @@ const SheetCanvas = ({
 		result.labels.forEach((label, index) => {
 			if (!label) return;
 			const base = label.getAttribute("data-base") ?? "#2563eb";
-			label.setAttribute("fill", index < doneCount ? "#128a58" : base);
+			label.setAttribute("fill", index < doneCount ? "#16a34a" : base);
 		});
 		setSheet(result);
 	}, [piece, width, doneCount, firstBar, lastBar]);
@@ -70,7 +70,7 @@ const SheetCanvas = ({
 	}, [spot, scrollBlock]);
 
 	return (
-		<>
+		<div className="pt-engrave__scroll">
 			<div
 				className="pt-engrave__host"
 				ref={hostRef}
@@ -85,12 +85,12 @@ const SheetCanvas = ({
 						left: `${(spot.x / sheet.width) * 100}%`,
 						top: `${(spot.top / sheet.height) * 100}%`,
 						height: `${((spot.bottom - spot.top) / sheet.height) * 100}%`,
-						width: `${(30 / sheet.width) * 100}%`,
+						width: `${(36 / sheet.width) * 100}%`,
 					}}
 					aria-hidden="true"
 				/>
 			) : null}
-		</>
+		</div>
 	);
 };
 

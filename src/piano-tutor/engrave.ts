@@ -73,9 +73,8 @@ const VALUE_CODES: Readonly<Record<string, string>> = {
 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LINE_DISTANCE = 14;
-const NOTE_SCALE = 1.55;
+const NOTE_SCALE = Flow.NOTATION_FONT_SCALE * (LINE_DISTANCE / 10);
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-const SOFT = "#55555e";
 
 Flow.STAVE_LINE_DISTANCE = LINE_DISTANCE;
 
@@ -194,28 +193,22 @@ const accidentalOf = (
 };
 
 const WHITE_KEY_LABEL = "#2563eb";
-const BLACK_KEY_LABEL = "#dd7509";
-const GRAY_LABEL = "#9aa1ae";
+const BLACK_KEY_LABEL = "#e08600";
 
 const appendLabel = (
 	svg: Element,
 	text: string,
 	x: number,
 	y: number,
-	gray: boolean,
 ): Element => {
-	const fill = gray
-		? GRAY_LABEL
-		: text.includes("♯")
-			? BLACK_KEY_LABEL
-			: WHITE_KEY_LABEL;
+	const fill = text.includes("♯") ? BLACK_KEY_LABEL : WHITE_KEY_LABEL;
 	const group = document.createElementNS(SVG_NS, "g");
 	const pill = document.createElementNS(SVG_NS, "rect");
-	pill.setAttribute("x", (x - 11).toFixed(1));
-	pill.setAttribute("y", (y - 8.5).toFixed(1));
-	pill.setAttribute("width", "22");
-	pill.setAttribute("height", "17");
-	pill.setAttribute("rx", "4.5");
+	pill.setAttribute("x", (x - 12).toFixed(1));
+	pill.setAttribute("y", (y - 12).toFixed(1));
+	pill.setAttribute("width", "24");
+	pill.setAttribute("height", "24");
+	pill.setAttribute("rx", "12");
 	pill.setAttribute("fill", fill);
 	pill.setAttribute("data-base", fill);
 	const label = document.createElementNS(SVG_NS, "text");
@@ -225,7 +218,7 @@ const appendLabel = (
 	label.setAttribute("dominant-baseline", "central");
 	label.setAttribute("font-family", FONT);
 	label.setAttribute("font-weight", "700");
-	label.setAttribute("font-size", "10.5");
+	label.setAttribute("font-size", "11.5");
 	label.setAttribute("fill", "#ffffff");
 	label.textContent = text;
 	group.appendChild(pill);
@@ -234,17 +227,19 @@ const appendLabel = (
 	return pill;
 };
 
-const appendHeader = (svg: Element, piece: Piece, barsLabel: string): void => {
+const appendHeader = (svg: Element, piece: Piece): void => {
 	const node = document.createElementNS(SVG_NS, "text");
-	node.setAttribute("x", "14");
-	node.setAttribute("y", "14");
+	node.setAttribute("x", "18");
+	node.setAttribute("y", "26");
 	node.setAttribute("font-family", FONT);
-	node.setAttribute("font-weight", "600");
-	node.setAttribute("font-size", "10.5");
-	node.setAttribute("fill", SOFT);
-	node.textContent = `♩ = ${piece.bpm}  ·  ${piece.beatsPerBar}/4  ·  ${barsLabel}`;
+	node.setAttribute("font-weight", "700");
+	node.setAttribute("font-size", "19");
+	node.setAttribute("fill", "#f5f6f8");
+	node.textContent = `♩ = ${piece.bpm}`;
 	svg.appendChild(node);
 };
+
+const SHEET_SCALE = 1.45;
 
 export const renderEngravedSheet = (
 	container: HTMLDivElement,
@@ -253,7 +248,8 @@ export const renderEngravedSheet = (
 	section?: EngraveSection,
 ): EngraveResult => {
 	container.innerHTML = "";
-	const barsPerSystem = width < 520 ? 1 : 3;
+	const barsPerSystem = width < 520 ? 1 : 2;
+	const logicalWidth = Math.max(320, Math.round(width / SHEET_SCALE));
 	const marginX = 14;
 	const firstBarIndex = Math.min(
 		Math.max(1, section?.firstBar ?? 1),
@@ -265,13 +261,21 @@ export const renderEngravedSheet = (
 	);
 	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
-	const topPad = 26;
-	const systemPitch = Math.round(LINE_DISTANCE * 10.6);
-	const height = topPad + systemCount * systemPitch;
+	const topPad = 12;
+	const systemPitch = LINE_DISTANCE * 8;
+	const height = topPad + (systemCount - 1) * systemPitch + 154;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
-	renderer.resize(width, height);
+	renderer.resize(logicalWidth, height);
 	const ctx = renderer.getContext();
 	const svg = container.querySelector("svg");
+	if (svg) {
+		svg.setAttribute("viewBox", `0 0 ${logicalWidth} ${height}`);
+		svg.setAttribute("width", "100%");
+		svg.removeAttribute("height");
+		svg.removeAttribute("style");
+		svg.setAttribute("fill", "#f2f3f5");
+		svg.setAttribute("stroke", "#f2f3f5");
+	}
 	const keySignature = keySetFor(piece);
 	const bpb = piece.beatsPerBar;
 	const events = buildBarEvents(piece);
@@ -280,13 +284,7 @@ export const renderEngravedSheet = (
 	const labelMap = new Map<string, Element>();
 	const chains = new Map<number, { note: StaveNote; system: number }>();
 
-	if (svg) {
-		appendHeader(
-			svg,
-			piece,
-			section ? `bars ${firstBarIndex}–${lastBarIndex}` : `${piece.bars} bars`,
-		);
-	}
+	if (svg) appendHeader(svg, piece);
 
 	for (let systemIndex = 0; systemIndex < systemCount; systemIndex++) {
 		const firstBar = firstBarIndex + systemIndex * barsPerSystem;
@@ -296,7 +294,7 @@ export const renderEngravedSheet = (
 		);
 		const showTime = systemIndex === 0;
 		const extra = 38 + keySignature.classes.size * 11 + (showTime ? 26 : 0);
-		const usableTotal = width - marginX * 2;
+		const usableTotal = logicalWidth - marginX * 2;
 		const barWidth = Math.max(120, (usableTotal - extra) / barsInSystem);
 		const y = topPad + systemIndex * systemPitch;
 		const ties: StaveTie[] = [];
@@ -309,6 +307,7 @@ export const renderEngravedSheet = (
 			const staveWidth = index === 0 ? barWidth + extra : barWidth;
 			const x = index === 0 ? marginX : marginX + extra + index * barWidth;
 			const stave = new Stave(x, y, staveWidth);
+			stave.setStyle({ fillStyle: "#f2f3f5", strokeStyle: "#f2f3f5" });
 			if (index === 0) {
 				stave.addClef("treble");
 				if (keySignature.classes.size > 0) {
@@ -381,40 +380,37 @@ export const renderEngravedSheet = (
 		for (const tie of ties) tie.setContext(ctx).draw();
 		const svgElement = svg;
 		if (!svgElement) continue;
-		let lowestNoteY = y + 4 * LINE_DISTANCE + 4;
+		let lowestNoteY = y + 8 * LINE_DISTANCE;
 		for (const { note, event } of drawn) {
 			if (event.kind !== "note" || note.isRest()) continue;
 			const noteY = note.getYs()[0];
 			if (noteY !== undefined && noteY > lowestNoteY) lowestNoteY = noteY;
 		}
-		const labelRow = lowestNoteY + 16;
+		const labelRow = lowestNoteY + 22;
 		for (const { note, event } of drawn) {
-			if (event.kind !== "note" || note.isRest()) continue;
+			if (event.kind !== "note" || note.isRest() || event.continuation) {
+				continue;
+			}
 			const begin = note.getNoteHeadBeginX();
 			const end = note.getNoteHeadEndX();
 			const centerX = (begin + end) / 2;
-			const ys = note.getYs();
-			const centerY = ys[0];
+			const centerY = note.getYs()[0];
 			if (centerY === undefined) continue;
+			const key = event.stepBeat.toFixed(3);
+			if (spotMap.has(key)) continue;
 			const label = appendLabel(
 				svgElement,
 				pitchLetter(event.midi),
 				centerX,
 				labelRow,
-				event.continuation,
 			);
-			if (!event.continuation) {
-				const key = event.stepBeat.toFixed(3);
-				if (!spotMap.has(key)) {
-					spotMap.set(key, {
-						x: centerX,
-						y: centerY,
-						top: y - 16,
-						bottom: labelRow + 18,
-					});
-					labelMap.set(key, label);
-				}
-			}
+			spotMap.set(key, {
+				x: centerX,
+				y: centerY,
+				top: y + 4 * LINE_DISTANCE - 16,
+				bottom: labelRow + 22,
+			});
+			labelMap.set(key, label);
 		}
 	}
 
@@ -425,5 +421,5 @@ export const renderEngravedSheet = (
 	const labels = steps.map(
 		(step) => labelMap.get(step.beat.toFixed(3)) ?? null,
 	);
-	return { width, height, spots, labels };
+	return { width: logicalWidth, height, spots, labels };
 };

@@ -695,16 +695,20 @@
 .pt-engrave {
 	position: relative;
 	overflow: hidden;
-	border: 1px solid var(--app-border);
-	border-radius: var(--app-radius-sm);
-	background: #fffefa;
+	border: 1px solid #24262d;
+	border-radius: 12px;
+	background: #101116;
 }
 
 .pt-engrave--stage {
-	max-height: 232px;
+	max-height: 264px;
 	overflow: auto;
 	margin-top: 10px;
 	scrollbar-width: thin;
+}
+
+.pt-engrave__scroll {
+	position: relative;
 }
 
 .pt-engrave__host svg {
@@ -716,10 +720,15 @@
 .pt-engrave__cursor {
 	position: absolute;
 	transform: translateX(-50%);
-	border: 2px solid rgba(124, 92, 255, 0.6);
-	border-radius: 7px;
-	background: rgba(124, 92, 255, 0.16);
-	box-shadow: 0 0 14px rgba(124, 92, 255, 0.35);
+	border-radius: 12px;
+	background: linear-gradient(
+		180deg,
+		rgba(37, 99, 235, 0.04),
+		rgba(37, 99, 235, 0.36) 12%,
+		rgba(37, 99, 235, 0.36) 88%,
+		rgba(37, 99, 235, 0.04)
+	);
+	box-shadow: 0 0 22px rgba(37, 99, 235, 0.35);
 	pointer-events: none;
 	transition:
 		left 0.18s ease,
