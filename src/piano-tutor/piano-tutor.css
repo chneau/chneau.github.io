@@ -739,10 +739,16 @@
 }
 
 .pt-engrave--stage {
-	max-height: 264px;
+	max-height: 232px;
 	overflow: auto;
 	margin-top: 10px;
 	scrollbar-width: thin;
+}
+
+@media (max-width: 500px) {
+	.pt-engrave--stage {
+		max-height: 178px;
+	}
 }
 
 .pt-engrave__scroll {
