@@ -12,6 +12,7 @@ import {
 	Metronome,
 	Pause,
 	Play,
+	Repeat,
 	RotateCcw,
 	Volume2,
 	VolumeX,
@@ -58,6 +59,7 @@ type PracticeTabProps = {
 	readonly speed: number;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
+	readonly repeatOn: boolean;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
@@ -69,6 +71,7 @@ type PracticeTabProps = {
 	readonly onNextSection: () => void;
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
+	readonly onToggleRepeat: () => void;
 	readonly onFinish: (result: PracticeResult) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -80,13 +83,103 @@ type ControlsProps = {
 	readonly speed: number;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
+	readonly repeatOn: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
 	readonly onSpeedChange: (speed: number) => void;
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
+	readonly onToggleRepeat: () => void;
 };
+
+type ControlGroupProps = Omit<
+	ControlsProps,
+	"snapshot" | "session" | "playRef"
+>;
+
+const ControlGroup = ({
+	mode,
+	speed,
+	soundOn,
+	metronomeOn,
+	repeatOn,
+	onModeChange,
+	onSpeedChange,
+	onToggleSound,
+	onToggleMetronome,
+	onToggleRepeat,
+}: ControlGroupProps) => (
+	<Group
+		gap="xs"
+		w={{ base: "100%", sm: "auto" }}
+		ml={{ base: 0, sm: "auto" }}
+		style={{ flexWrap: "wrap" }}
+	>
+		<Tooltip
+			label={
+				repeatOn
+					? "Repeat on — the section restarts by itself"
+					: "Repeat off — replay a section by hand"
+			}
+		>
+			<ActionIcon
+				size={34}
+				variant={repeatOn ? "light" : "default"}
+				aria-label={repeatOn ? "Turn repeat off" : "Turn repeat on"}
+				onClick={onToggleRepeat}
+			>
+				<Repeat size={16} />
+			</ActionIcon>
+		</Tooltip>
+		<SegmentedControl
+			size="sm"
+			data={MODE_OPTIONS}
+			value={mode}
+			aria-label="Practice mode"
+			onChange={(value) =>
+				onModeChange(
+					value === "tempo" ? "tempo" : value === "follow" ? "follow" : "wait",
+				)
+			}
+		/>
+		<SegmentedControl
+			size="sm"
+			data={SPEED_OPTIONS}
+			value={String(speed)}
+			aria-label="Speed"
+			onChange={(value) => onSpeedChange(Number(value))}
+		/>
+		{mode === "tempo" ? (
+			<Tooltip
+				label={
+					metronomeOn
+						? "Metronome on — a click every beat"
+						: "Metronome off — click every beat"
+				}
+			>
+				<ActionIcon
+					size={34}
+					variant={metronomeOn ? "light" : "default"}
+					aria-label={metronomeOn ? "Turn metronome off" : "Turn metronome on"}
+					onClick={onToggleMetronome}
+				>
+					<Metronome size={16} />
+				</ActionIcon>
+			</Tooltip>
+		) : null}
+		<Tooltip label={soundOn ? "Sound on" : "Sound off"}>
+			<ActionIcon
+				size={34}
+				variant={soundOn ? "light" : "default"}
+				aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
+				onClick={onToggleSound}
+			>
+				{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+			</ActionIcon>
+		</Tooltip>
+	</Group>
+);
 
 const PracticeControls = ({
 	snapshot,
@@ -94,12 +187,14 @@ const PracticeControls = ({
 	speed,
 	soundOn,
 	metronomeOn,
+	repeatOn,
 	session,
 	playRef,
 	onModeChange,
 	onSpeedChange,
 	onToggleSound,
 	onToggleMetronome,
+	onToggleRepeat,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
 	const playLabel = playing
@@ -136,65 +231,18 @@ const PracticeControls = ({
 					<RotateCcw size={18} />
 				</ActionIcon>
 			</Tooltip>
-			<Group
-				gap="xs"
-				w={{ base: "100%", sm: "auto" }}
-				ml={{ base: 0, sm: "auto" }}
-				style={{ flexWrap: "wrap" }}
-			>
-				<SegmentedControl
-					size="sm"
-					data={MODE_OPTIONS}
-					value={mode}
-					aria-label="Practice mode"
-					onChange={(value) =>
-						onModeChange(
-							value === "tempo"
-								? "tempo"
-								: value === "follow"
-									? "follow"
-									: "wait",
-						)
-					}
-				/>
-				<SegmentedControl
-					size="sm"
-					data={SPEED_OPTIONS}
-					value={String(speed)}
-					aria-label="Speed"
-					onChange={(value) => onSpeedChange(Number(value))}
-				/>
-				{mode === "tempo" ? (
-					<Tooltip
-						label={
-							metronomeOn
-								? "Metronome on — a click every beat"
-								: "Metronome off — click every beat"
-						}
-					>
-						<ActionIcon
-							size={34}
-							variant={metronomeOn ? "light" : "default"}
-							aria-label={
-								metronomeOn ? "Turn metronome off" : "Turn metronome on"
-							}
-							onClick={onToggleMetronome}
-						>
-							<Metronome size={16} />
-						</ActionIcon>
-					</Tooltip>
-				) : null}
-				<Tooltip label={soundOn ? "Sound on" : "Sound off"}>
-					<ActionIcon
-						size={34}
-						variant={soundOn ? "light" : "default"}
-						aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
-						onClick={onToggleSound}
-					>
-						{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
-					</ActionIcon>
-				</Tooltip>
-			</Group>
+			<ControlGroup
+				mode={mode}
+				speed={speed}
+				soundOn={soundOn}
+				metronomeOn={metronomeOn}
+				repeatOn={repeatOn}
+				onModeChange={onModeChange}
+				onSpeedChange={onSpeedChange}
+				onToggleSound={onToggleSound}
+				onToggleMetronome={onToggleMetronome}
+				onToggleRepeat={onToggleRepeat}
+			/>
 		</Group>
 	);
 };
@@ -208,6 +256,7 @@ export const PracticeTab = ({
 	speed,
 	soundOn,
 	metronomeOn,
+	repeatOn,
 	progress,
 	log,
 	pieces,
@@ -219,6 +268,7 @@ export const PracticeTab = ({
 	onNextSection,
 	onToggleSound,
 	onToggleMetronome,
+	onToggleRepeat,
 	onFinish,
 	microphone,
 	midi,
@@ -247,6 +297,18 @@ export const PracticeTab = ({
 	useEffect(() => {
 		if (snapshot.status === "playing" && !introDone) setIntroDone(true);
 	}, [snapshot.status, introDone, setIntroDone]);
+
+	useEffect(() => {
+		if (
+			!repeatOn ||
+			snapshot.status !== "finished" ||
+			snapshot.runKind !== "practice"
+		) {
+			return;
+		}
+		const timer = window.setTimeout(() => session.restart(), 1100);
+		return () => window.clearTimeout(timer);
+	}, [repeatOn, snapshot.status, snapshot.runKind, session.restart]);
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
@@ -297,12 +359,14 @@ export const PracticeTab = ({
 					speed={speed}
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
+					repeatOn={repeatOn}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
 					onSpeedChange={onSpeedChange}
 					onToggleSound={onToggleSound}
 					onToggleMetronome={onToggleMetronome}
+					onToggleRepeat={onToggleRepeat}
 				/>
 				<PracticeStage
 					piece={piece}
@@ -311,6 +375,7 @@ export const PracticeTab = ({
 					session={session}
 					expected={expected}
 					hasNextSection={hasNextSection}
+					hidePracticeResult={repeatOn}
 					onNextSection={onNextSection}
 				/>
 				{snapshot.notice ? (

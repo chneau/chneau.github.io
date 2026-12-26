@@ -212,6 +212,7 @@ type PracticeStageProps = {
 	readonly session: PracticeSession;
 	readonly expected: readonly number[];
 	readonly hasNextSection: boolean;
+	readonly hidePracticeResult: boolean;
 	readonly onNextSection: () => void;
 };
 
@@ -222,6 +223,7 @@ export const PracticeStage = ({
 	session,
 	expected,
 	hasNextSection,
+	hidePracticeResult,
 	onNextSection,
 }: PracticeStageProps) => {
 	const { engine, snapshot, flash, toggle, playDemo, strike } = session;
@@ -263,7 +265,7 @@ export const PracticeStage = ({
 						onPlay={toggle}
 						onListen={playDemo}
 					/>
-				) : (
+				) : hidePracticeResult ? null : (
 					<PracticeFinishedOverlay
 						range={range}
 						snapshot={snapshot}

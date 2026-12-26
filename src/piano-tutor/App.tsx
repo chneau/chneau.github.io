@@ -85,6 +85,10 @@ const PianoTutorPage = () => {
 		"piano-tutor:metronome",
 		false,
 	);
+	const [repeatOn, setRepeatOn] = usePersistentState<boolean>(
+		"piano-tutor:repeat",
+		false,
+	);
 	const [progress, setProgress] = usePersistentState<ProgressMap>(
 		"piano-tutor:progress",
 		{},
@@ -285,6 +289,7 @@ const PianoTutorPage = () => {
 									speed={currentSpeed}
 									soundOn={soundOn}
 									metronomeOn={metronomeOn}
+									repeatOn={repeatOn}
 									progress={pieceProgress}
 									log={log}
 									pieces={pieces}
@@ -300,6 +305,7 @@ const PianoTutorPage = () => {
 									}}
 									onToggleSound={() => setSoundOn(!soundOn)}
 									onToggleMetronome={() => setMetronomeOn(!metronomeOn)}
+									onToggleRepeat={() => setRepeatOn(!repeatOn)}
 									onFinish={(result) =>
 										recordFinish(piece.id, range.key, result)
 									}
