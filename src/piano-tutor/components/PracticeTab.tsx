@@ -25,6 +25,7 @@ import {
 	type PracticeSnapshot,
 } from "../practice-engine";
 import { hintFor } from "../practice-view";
+import type { PracticeLog } from "../practice-log";
 import type { PieceProgress } from "../progress";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
@@ -55,6 +56,7 @@ type PracticeTabProps = {
 	readonly speed: number;
 	readonly soundOn: boolean;
 	readonly progress: PieceProgress;
+	readonly log: PracticeLog;
 	readonly hasNextSection: boolean;
 	readonly focusPlayRequest: number;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -171,6 +173,7 @@ export const PracticeTab = ({
 	speed,
 	soundOn,
 	progress,
+	log,
 	hasNextSection,
 	focusPlayRequest,
 	onModeChange,
@@ -277,10 +280,11 @@ export const PracticeTab = ({
 					</Text>
 				)}
 			</div>
-			<PracticeSidebar
-				ranges={ranges}
-				range={range}
-				progress={progress}
+		<PracticeSidebar
+			ranges={ranges}
+			range={range}
+			progress={progress}
+			log={log}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}

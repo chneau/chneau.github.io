@@ -33,6 +33,11 @@ import {
 	wholeRange,
 } from "./pieces";
 import type { PracticeMode, PracticeResult } from "./practice-engine";
+import {
+	appendRun,
+	EMPTY_LOG,
+	type PracticeLog,
+} from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, recordPractice } from "./progress";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -79,6 +84,10 @@ const PianoTutorPage = () => {
 	const [progress, setProgress] = usePersistentState<ProgressMap>(
 		"piano-tutor:progress",
 		{},
+	);
+	const [log, setLog] = usePersistentState<PracticeLog>(
+		"piano-tutor:log",
+		EMPTY_LOG,
 	);
 	const [tab, setTab] = useState<TabKey>("practice");
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
@@ -130,9 +139,17 @@ const PianoTutorPage = () => {
 			setProgress((previous) =>
 				recordPractice(previous, targetPieceId, targetRangeKey, result),
 			);
+			setLog((previous) =>
+				appendRun(previous, {
+					at: Date.now(),
+					pieceId: targetPieceId,
+					rangeKey: targetRangeKey,
+					accuracy: result.accuracy,
+				}),
+			);
 			if (result.accuracy >= 80) playChime();
 		},
-		[setProgress],
+		[setProgress, setLog],
 	);
 
 	const handlePieceChange = (value: string | null) => {
@@ -256,6 +273,7 @@ const PianoTutorPage = () => {
 									speed={currentSpeed}
 									soundOn={soundOn}
 									progress={pieceProgress}
+									log={log}
 									hasNextSection={nextRangeKey !== null}
 									focusPlayRequest={focusPlayRequest}
 									onModeChange={setMode}

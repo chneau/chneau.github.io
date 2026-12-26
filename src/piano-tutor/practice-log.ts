@@ -1,0 +1,75 @@
+export type PracticeRun = {
+	readonly at: number;
+	readonly pieceId: string;
+	readonly rangeKey: string;
+	readonly accuracy: number;
+};
+
+export type PracticeLog = readonly PracticeRun[];
+
+export type DayDot = {
+	readonly key: string;
+	readonly label: string;
+	readonly practiced: boolean;
+	readonly isToday: boolean;
+};
+
+export const EMPTY_LOG: PracticeLog = [];
+export const MAX_LOGGED_RUNS = 300;
+const DAY_LETTERS = "SMTWTFS";
+
+export const appendRun = (log: PracticeLog, run: PracticeRun): PracticeLog => {
+	const next = [...log, run];
+	return next.length > MAX_LOGGED_RUNS
+		? next.slice(next.length - MAX_LOGGED_RUNS)
+		: next;
+};
+
+export const dayKey = (timestamp: number): string => {
+	const date = new Date(timestamp);
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return `${date.getFullYear()}-${month}-${day}`;
+};
+
+export const runsOnDay = (log: PracticeLog, now: number): number => {
+	const key = dayKey(now);
+	return log.filter((run) => dayKey(run.at) === key).length;
+};
+
+export const dayStreak = (log: PracticeLog, now: number): number => {
+	const practiced = new Set(log.map((run) => dayKey(run.at)));
+	if (practiced.size === 0) return 0;
+	const cursor = new Date(now);
+	cursor.setHours(12, 0, 0, 0);
+	if (!practiced.has(dayKey(cursor.getTime()))) cursor.setDate(cursor.getDate() - 1);
+	let streak = 0;
+	while (practiced.has(dayKey(cursor.getTime()))) {
+		streak += 1;
+		cursor.setDate(cursor.getDate() - 1);
+	}
+	return streak;
+};
+
+export const recentDays = (
+	log: PracticeLog,
+	now: number,
+	count: number,
+): DayDot[] => {
+	const practiced = new Set(log.map((run) => dayKey(run.at)));
+	const today = new Date(now);
+	today.setHours(12, 0, 0, 0);
+	const dots: DayDot[] = [];
+	for (let offset = count - 1; offset >= 0; offset -= 1) {
+		const day = new Date(today.getTime());
+		day.setDate(today.getDate() - offset);
+		const key = dayKey(day.getTime());
+		dots.push({
+			key,
+			label: DAY_LETTERS[day.getDay()] ?? "",
+			practiced: practiced.has(key),
+			isToday: offset === 0,
+		});
+	}
+	return dots;
+};

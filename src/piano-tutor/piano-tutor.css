@@ -712,3 +712,51 @@
 .pt-intro__steps li + li {
 	margin-top: 2px;
 }
+
+.pt-log__days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pt-log__day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+
+.pt-log__dot {
+	display: block;
+	width: 22px;
+	height: 22px;
+	border: 1.5px solid var(--app-border);
+	border-radius: 50%;
+	background: var(--app-surface-2);
+}
+
+.pt-log__day--on .pt-log__dot {
+	border-color: var(--mantine-color-violet-6);
+	background: var(--mantine-color-violet-6);
+}
+
+.pt-log__day--today .pt-log__dot {
+	box-shadow: 0 0 0 2px var(--mantine-color-violet-3);
+}
+
+.pt-log__letter {
+	font-size: 10.5px;
+	font-weight: 600;
+	color: var(--app-text-muted);
+}
+
+.pt-log__day--today .pt-log__letter {
+	color: var(--app-text);
+}
+
+.pt-stats--pair {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}

@@ -13,6 +13,12 @@ import {
 import { Check, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { noteName, type PhraseRange } from "../pieces";
+import {
+	dayStreak,
+	type PracticeLog,
+	recentDays,
+	runsOnDay,
+} from "../practice-log";
 import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
@@ -248,10 +254,69 @@ const InputsCard = ({
 	</Card>
 );
 
+type PracticeLogCardProps = {
+	readonly log: PracticeLog;
+};
+
+const PracticeLogCard = ({ log }: PracticeLogCardProps) => {
+	const now = Date.now();
+	const todayRuns = runsOnDay(log, now);
+	const streak = dayStreak(log, now);
+	const days = recentDays(log, now, 7);
+	return (
+		<Card withBorder padding="md">
+			<Group justify="space-between" align="center">
+				<Text fw={600}>Practice log</Text>
+				<Badge variant="light">
+					{todayRuns} {todayRuns === 1 ? "run" : "runs"} today
+				</Badge>
+			</Group>
+			<ol
+				className="pt-log__days"
+				aria-label="Days practised in the last seven days"
+			>
+				{days.map((day) => (
+					<li
+						key={day.key}
+						className={`pt-log__day${day.practiced ? " pt-log__day--on" : ""}${day.isToday ? " pt-log__day--today" : ""}`}
+					>
+						<span className="pt-log__dot" aria-hidden="true" />
+						<span className="pt-log__letter" aria-hidden="true">
+							{day.label}
+						</span>
+						<span className="sr-only">
+							{day.key}: {day.practiced ? "practised" : "not practised"}
+							{day.isToday ? " (today)" : ""}
+						</span>
+					</li>
+				))}
+			</ol>
+			<div className="pt-stats pt-stats--pair">
+				<div>
+					<span>Day streak</span>
+					<strong>{streak}</strong>
+				</div>
+				<div>
+					<span>All-time runs</span>
+					<strong>{log.length}</strong>
+				</div>
+			</div>
+			<Text size="xs" c="dimmed" mt="xs">
+				{log.length === 0
+					? "Finish a section once to start your log."
+					: streak > 1
+						? `Keep it going — ${streak} days in a row.`
+						: "Come back tomorrow to build a streak."}
+			</Text>
+		</Card>
+	);
+};
+
 type PracticeSidebarProps = {
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly progress: PieceProgress;
+	readonly log: PracticeLog;
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -265,6 +330,7 @@ export const PracticeSidebar = ({
 	ranges,
 	range,
 	progress,
+	log,
 	onRangeChange,
 	microphone,
 	midi,
@@ -283,6 +349,7 @@ export const PracticeSidebar = ({
 				streak={streak}
 				mistakes={mistakes}
 			/>
+			<PracticeLogCard log={log} />
 			<SectionList
 				ranges={ranges}
 				activeKey={range.key}
