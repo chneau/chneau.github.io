@@ -373,6 +373,14 @@ export const createPracticeEngine = (
 
 	const begin = (nextRunKind: RunKind) => {
 		if (disposed) return;
+		if (steps.length === 0) {
+			cancelLoop();
+			runKind = nextRunKind;
+			resetRun();
+			status = "idle";
+			emit();
+			return;
+		}
 		cancelLoop();
 		runKind = nextRunKind;
 		resetRun();

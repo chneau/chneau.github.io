@@ -26,6 +26,7 @@ import {
 	VolumeX,
 } from "lucide-react";
 import {
+	type ComponentProps,
 	type ReactNode,
 	type RefObject,
 	useEffect,
@@ -143,6 +144,7 @@ type ControlsProps = {
 	readonly micOn: boolean;
 	readonly lettersOn: boolean;
 	readonly canHear: boolean;
+	readonly canPlay: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -159,8 +161,69 @@ type ControlsProps = {
 
 type ControlGroupProps = Omit<
 	ControlsProps,
-	"snapshot" | "session" | "playRef" | "canHear" | "onHear"
+	"snapshot" | "session" | "playRef" | "canHear" | "canPlay" | "onHear"
 >;
+
+type StageAreaProps = ComponentProps<typeof PracticeStage> & {
+	readonly hand: HandMode;
+	readonly total: number;
+};
+
+const StageArea = ({ hand, total, ...stage }: StageAreaProps) =>
+	total === 0 ? (
+		<Alert color="yellow" variant="light" title="No notes for this hand">
+			{hand === "right" ? "Right-hand" : "Left-hand"} notes are silent in{" "}
+			{stage.range.label.toLowerCase()}. Pick another section, switch hands, or
+			choose Both hands.
+		</Alert>
+	) : (
+		<PracticeStage {...stage} />
+	);
+
+const PracticeHint = ({
+	empty,
+	snapshot,
+	range,
+	mode,
+	restartOnWrong,
+	loopDrill,
+	speed,
+	autoStarting,
+}: {
+	readonly empty: boolean;
+	readonly snapshot: PracticeSnapshot;
+	readonly range: PhraseRange;
+	readonly mode: PracticeMode;
+	readonly restartOnWrong: boolean;
+	readonly loopDrill: boolean;
+	readonly speed: number;
+	readonly autoStarting: boolean;
+}) => {
+	if (empty) return null;
+	if (snapshot.notice) {
+		return (
+			<Text
+				className={`pt-notice pt-notice--${snapshot.noticeTone}`}
+				role="status"
+				aria-live="polite"
+			>
+				{snapshot.notice}
+			</Text>
+		);
+	}
+	return (
+		<Text className="pt-hint" size="sm">
+			{autoStarting && loopDrill
+				? `Clean pass — next loop ${Math.round(speed * 100)}% — starting…`
+				: hintFor(
+						snapshot,
+						range,
+						mode === "follow" && restartOnWrong,
+						loopDrill ? speed : undefined,
+					)}
+		</Text>
+	);
+};
 
 type ToggleButtonProps = {
 	readonly active: boolean;
@@ -370,6 +433,7 @@ const PracticeControls = ({
 	micOn,
 	lettersOn,
 	canHear,
+	canPlay,
 	session,
 	playRef,
 	onModeChange,
@@ -394,6 +458,7 @@ const PracticeControls = ({
 			<Button
 				ref={playRef}
 				size="md"
+				disabled={!canPlay}
 				leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
 				onClick={session.toggle}
 				className="pt-controls__play"
@@ -403,6 +468,7 @@ const PracticeControls = ({
 			<Button
 				size="md"
 				variant="light"
+				disabled={!canPlay}
 				leftSection={<Volume2 size={18} />}
 				onClick={session.playDemo}
 			>
@@ -630,6 +696,7 @@ export const PracticeTab = ({
 					micOn={microphone.status === "listening"}
 					lettersOn={showLetters}
 					canHear={expected.length > 0}
+					canPlay={total > 0}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
@@ -643,7 +710,9 @@ export const PracticeTab = ({
 					onToggleSheet={() => setSheetOn(!sheetOn)}
 					onToggleFollowRestart={onToggleFollowRestart}
 				/>
-				<PracticeStage
+				<StageArea
+					hand={hand}
+					total={total}
 					piece={piece}
 					range={range}
 					slice={slice}
@@ -657,26 +726,16 @@ export const PracticeTab = ({
 					showLetters={showLetters}
 					onNextSection={onNextSection}
 				/>
-				{snapshot.notice ? (
-					<Text
-						className={`pt-notice pt-notice--${snapshot.noticeTone}`}
-						role="status"
-						aria-live="polite"
-					>
-						{snapshot.notice}
-					</Text>
-				) : (
-					<Text className="pt-hint" size="sm">
-						{autoStarting && loopDrill
-							? `Clean pass — next loop ${Math.round(speed * 100)}% — starting…`
-							: hintFor(
-									snapshot,
-									range,
-									mode === "follow" && restartOnWrong,
-									loopDrill ? speed : undefined,
-								)}
-					</Text>
-				)}
+				<PracticeHint
+					empty={total === 0}
+					snapshot={snapshot}
+					range={range}
+					mode={mode}
+					restartOnWrong={restartOnWrong}
+					loopDrill={loopDrill}
+					speed={speed}
+					autoStarting={autoStarting}
+				/>
 			</div>
 			<PracticeSidebar
 				piece={piece}
