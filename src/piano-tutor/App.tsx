@@ -1,5 +1,5 @@
-import { Badge, Box, Group, Stack, Tabs, Text, Title } from "@mantine/core";
-import { BookOpen, Ear, Lightbulb, Piano, Play } from "lucide-react";
+import { Box, Stack, Tabs } from "@mantine/core";
+import { BookOpen, Ear, Piano, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	AppNav,
@@ -11,6 +11,7 @@ import {
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { playChime, playTone, primeAudio, setSoundEnabled } from "./audio";
 import { EarTab } from "./components/EarTab";
+import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
@@ -37,6 +38,7 @@ import { appendRun, EMPTY_LOG, type PracticeLog } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, recordPractice } from "./progress";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
+import { useSectionShortcuts } from "./useSectionShortcuts";
 
 type TabKey = "practice" | "sheet" | "ear";
 
@@ -49,6 +51,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["Space"], description: "Play or pause" },
 			{ keys: ["L"], description: "Listen to the section" },
 			{ keys: ["R"], description: "Start again" },
+			{ keys: ["["], description: "Previous section" },
+			{ keys: ["]"], description: "Next section" },
 		],
 	},
 ];
@@ -201,6 +205,21 @@ const PianoTutorPage = () => {
 		setTab("practice");
 	};
 
+	const rangeKeys = useMemo(() => ranges.map((entry) => entry.key), [ranges]);
+	const handleSectionShortcut = useCallback(
+		(key: string) => {
+			setFocusPlayRequest((count) => count + 1);
+			setRangeKey(key);
+		},
+		[setRangeKey],
+	);
+	useSectionShortcuts({
+		enabled: tab === "practice",
+		keys: rangeKeys,
+		activeKey: range.key,
+		onSelect: handleSectionShortcut,
+	});
+
 	return (
 		<Box className="pt-page">
 			<SkipLink />
@@ -220,39 +239,11 @@ const PianoTutorPage = () => {
 				>
 					<Stack gap="md">
 						<header className="pt-hero pt-no-print">
-							<div>
-								<Group gap="xs" align="center">
-									<Title order={1} className="pt-hero__title">
-										{piece.title}
-									</Title>
-									<Badge variant="light" color="violet">
-										{piece.difficulty}
-									</Badge>
-									{pieceProgress.bestAccuracy > 0 ? (
-										<Badge variant="light" color="green">
-											Best {pieceProgress.bestAccuracy}%
-										</Badge>
-									) : null}
-								</Group>
-								<Text c="dimmed" size="sm" className="pt-hero__sub">
-									{piece.composer} · {piece.origin}
-								</Text>
-								<Text size="sm" className="pt-hero__blurb">
-									{piece.blurb}
-								</Text>
-								<Group gap="xs" mt="xs" className="pt-hero__badges">
-									<Badge variant="default">{piece.bpm} BPM</Badge>
-									<Badge variant="default">{piece.bars} bars</Badge>
-									<Badge variant="default">{piece.notes.length} notes</Badge>
-									<Badge variant="default">{phrases.length} sections</Badge>
-								</Group>
-								<Text size="xs" c="dimmed" mt="xs" className="pt-hero__tip">
-									<Lightbulb size={13} aria-hidden="true" />
-									<span>
-										<strong>Tip:</strong> {piece.tip}
-									</span>
-								</Text>
-							</div>
+							<HeroHeader
+								piece={piece}
+								phrasesCount={phrases.length}
+								bestAccuracy={pieceProgress.bestAccuracy}
+							/>
 							<SongPicker
 								pieces={pieces}
 								piece={piece}
