@@ -273,6 +273,7 @@ export const renderEngravedSheet = (
 	width: number,
 	section?: EngraveSection,
 	tricky?: ReadonlySet<number>,
+	onPickStep?: (stepBeat: number, bar: number) => void,
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 2;
@@ -432,6 +433,19 @@ export const renderEngravedSheet = (
 				labelRow,
 				tricky?.has(event.midi) ?? false,
 			);
+			if (onPickStep) {
+				const bar = Math.floor(event.stepBeat / bpb) + 1;
+				const group = label.parentElement;
+				if (group) {
+					group.setAttribute("data-pick", "1");
+					const tip = document.createElementNS(SVG_NS, "title");
+					tip.textContent = `Bar ${bar} — tap to practise`;
+					group.insertBefore(tip, label);
+					group.addEventListener("click", () =>
+						onPickStep(event.stepBeat, bar),
+					);
+				}
+			}
 			spotMap.set(key, {
 				x: centerX,
 				y: centerY,

@@ -151,6 +151,16 @@ export const SheetTab = ({
 		if (follow) applyFollowNote(midi);
 	};
 
+	const handlePickBar = useCallback(
+		(_stepBeat: number, bar: number) => {
+			const target = ranges.find(
+				(entry) => bar >= entry.startBar && bar <= entry.endBar,
+			);
+			if (target) onPracticeRange(target.key);
+		},
+		[ranges, onPracticeRange],
+	);
+
 	const handleFollowChange = (on: boolean) => {
 		setFollow(on);
 	};
@@ -244,6 +254,7 @@ export const SheetTab = ({
 				highlightIndex={highlightIndex}
 				doneCount={follow ? followState.cursor : 0}
 				tricky={trickySet}
+				onPickStep={handlePickBar}
 			/>
 
 			<div className="pt-sheet__legend">

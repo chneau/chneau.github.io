@@ -763,6 +763,14 @@
 	position: relative;
 }
 
+.pt-engrave__host g[data-pick] {
+	cursor: pointer;
+}
+
+.pt-engrave__host g[data-pick]:hover rect[data-base] {
+	filter: brightness(1.18);
+}
+
 .pt-engrave__host {
 	position: relative;
 	z-index: 1;

@@ -14,6 +14,7 @@ type SheetCanvasProps = {
 	readonly doneCount: number;
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
+	readonly onPickStep?: (stepBeat: number, bar: number) => void;
 	readonly scrollBlock: "center" | "nearest";
 };
 
@@ -24,6 +25,7 @@ const SheetCanvas = ({
 	doneCount,
 	wrong = false,
 	tricky,
+	onPickStep,
 	scrollBlock,
 }: SheetCanvasProps) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
@@ -52,14 +54,21 @@ const SheetCanvas = ({
 			firstBar !== undefined && lastBar !== undefined
 				? { firstBar, lastBar }
 				: undefined;
-		const result = renderEngravedSheet(host, piece, width, range, tricky);
+		const result = renderEngravedSheet(
+			host,
+			piece,
+			width,
+			range,
+			tricky,
+			onPickStep,
+		);
 		result.labels.forEach((label, index) => {
 			if (!label) return;
 			const base = label.getAttribute("data-base") ?? "#2563eb";
 			label.setAttribute("fill", index < doneCount ? "#16a34a" : base);
 		});
 		setSheet(result);
-	}, [piece, width, doneCount, firstBar, lastBar, tricky]);
+	}, [piece, width, doneCount, firstBar, lastBar, tricky, onPickStep]);
 
 	const spot =
 		sheet && highlightIndex !== null ? sheet.spots[highlightIndex] : undefined;
@@ -103,6 +112,7 @@ type EngravedSheetProps = {
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
 	readonly tricky?: ReadonlySet<number>;
+	readonly onPickStep?: (stepBeat: number, bar: number) => void;
 };
 
 export const EngravedSheet = ({
@@ -110,15 +120,16 @@ export const EngravedSheet = ({
 	highlightIndex,
 	doneCount,
 	tricky,
+	onPickStep,
 }: EngravedSheetProps) => (
 	<Card withBorder padding="md">
 		<Text fw={600} className="pt-no-print">
 			Engraved sheet (drawn live)
 		</Text>
 		<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
-			Generated in your browser from the song’s notes. Turn on “Follow my
-			playing” above: the highlight follows the note your microphone hears and
-			played notes turn green.
+			Generated in your browser from the song’s notes. Tap any note to practise
+			its section. Turn on “Follow my playing” above: the highlight follows the
+			note your microphone hears and played notes turn green.
 		</Text>
 		<div className="pt-engrave">
 			<SheetCanvas
@@ -126,6 +137,7 @@ export const EngravedSheet = ({
 				highlightIndex={highlightIndex}
 				doneCount={doneCount}
 				tricky={tricky}
+				onPickStep={onPickStep}
 				scrollBlock="center"
 			/>
 		</div>
