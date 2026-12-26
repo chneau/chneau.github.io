@@ -6,6 +6,7 @@ import {
 	useState,
 } from "react";
 import { keyboardLayout, noteName } from "../pieces";
+import { isTypingTarget } from "../typing-target";
 
 const KEY_OFFSETS: ReadonlyMap<string, number> = new Map([
 	["a", 0],
@@ -27,12 +28,6 @@ const KEY_OFFSETS: ReadonlyMap<string, number> = new Map([
 	[";", 16],
 	["'", 17],
 ]);
-
-const isTypingTarget = (target: EventTarget | null): boolean => {
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable) return true;
-	return target.closest("input, textarea, select") !== null;
-};
 
 export type KeyFlash = {
 	readonly midi: number;

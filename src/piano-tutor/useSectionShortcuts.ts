@@ -1,16 +1,11 @@
 import { useEffect } from "react";
+import { isTypingTarget } from "./typing-target";
 
 type SectionShortcutOptions = {
 	readonly enabled: boolean;
 	readonly keys: readonly string[];
 	readonly activeKey: string;
 	readonly onSelect: (key: string) => void;
-};
-
-const isTypingTarget = (target: EventTarget | null): boolean => {
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable) return true;
-	return target.closest("input, textarea, select") !== null;
 };
 
 export const useSectionShortcuts = ({

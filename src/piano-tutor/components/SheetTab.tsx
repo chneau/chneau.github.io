@@ -100,7 +100,6 @@ export const SheetTab = ({
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const nonceRef = useRef(0);
 	const flashTimerRef = useRef(0);
-	const barRefs = useRef<(HTMLDivElement | null)[]>([]);
 	const activeStep = follow ? steps[followState.cursor] : undefined;
 	const activeBarIndex = activeStep
 		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
@@ -146,14 +145,6 @@ export const SheetTab = ({
 		if (!follow) return;
 		return subscribe(applyFollowNote);
 	}, [follow, subscribe, applyFollowNote]);
-
-	useEffect(() => {
-		if (activeBarIndex === null) return;
-		barRefs.current[activeBarIndex - 1]?.scrollIntoView({
-			block: "center",
-			behavior: "smooth",
-		});
-	}, [activeBarIndex]);
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);
@@ -273,9 +264,6 @@ export const SheetTab = ({
 					return (
 						<div
 							key={bar}
-							ref={(element) => {
-								barRefs.current[bar - 1] = element;
-							}}
 							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
 						>
 							<span className="pt-sheet__barnum">Bar {bar}</span>
