@@ -15,6 +15,7 @@ import {
 	uniqueMidis,
 	usedKeyLetters,
 } from "../pieces";
+import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
 import {
 	followPress,
 	initialSheetFollow,
@@ -40,6 +41,7 @@ type SheetTabProps = {
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
 	readonly tricky: TrickyCounts;
+	readonly sectionProgress: PieceProgress;
 	readonly microphone: MicrophoneController;
 	readonly onPracticeRange: (key: string) => void;
 	readonly onStrike: (midi: number) => void;
@@ -70,6 +72,7 @@ export const SheetTab = ({
 	range,
 	ranges,
 	tricky,
+	sectionProgress,
 	microphone,
 	onPracticeRange,
 	onStrike,
@@ -227,16 +230,22 @@ export const SheetTab = ({
 					Jump to a section
 				</Text>
 				<Group gap="xs">
-					{ranges.map((entry) => (
-						<Button
-							key={entry.key}
-							size="xs"
-							variant={entry.key === range.key ? "filled" : "light"}
-							onClick={() => onPracticeRange(entry.key)}
-						>
-							{entry.label}
-						</Button>
-					))}
+					{ranges.map((entry) => {
+						const best = sectionProgress.sections[entry.key];
+						const learned = (best ?? 0) >= LEARNED_THRESHOLD;
+						return (
+							<Button
+								key={entry.key}
+								size="xs"
+								variant={entry.key === range.key ? "filled" : "light"}
+								onClick={() => onPracticeRange(entry.key)}
+							>
+								{learned ? "✓ " : ""}
+								{entry.label}
+								{best !== undefined && !learned ? ` · ${best}%` : ""}
+							</Button>
+						);
+					})}
 				</Group>
 				<Text size="xs" c="dimmed" mt="xs">
 					Pressing a section opens it in the practice view.
