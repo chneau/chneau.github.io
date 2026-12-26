@@ -10,6 +10,7 @@ import {
 } from "@mantine/core";
 import {
 	BookOpen,
+	CaseSensitive,
 	Lightbulb,
 	Metronome,
 	Mic,
@@ -110,6 +111,7 @@ type ControlsProps = {
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
 	readonly micOn: boolean;
+	readonly lettersOn: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -119,6 +121,7 @@ type ControlsProps = {
 	readonly onToggleMetronome: () => void;
 	readonly onToggleLoopDrill: () => void;
 	readonly onToggleSheet: () => void;
+	readonly onToggleLetters: () => void;
 	readonly onToggleFollowRestart: () => void;
 };
 
@@ -168,6 +171,7 @@ const ControlGroup = ({
 	metronomeOn,
 	restartOnWrong,
 	micOn,
+	lettersOn,
 	onModeChange,
 	onSpeedChange,
 	onToggleMic,
@@ -175,6 +179,7 @@ const ControlGroup = ({
 	onToggleMetronome,
 	onToggleLoopDrill,
 	onToggleSheet,
+	onToggleLetters,
 	onToggleFollowRestart,
 }: ControlGroupProps) => (
 	<Group
@@ -207,6 +212,16 @@ const ControlGroup = ({
 			onClick={onToggleSheet}
 		>
 			<BookOpen size={16} />
+		</ToggleButton>
+		<ToggleButton
+			active={lettersOn}
+			labelOff="Letter names off — plain notation under the notes"
+			labelOn="Letter names on — letters under every note"
+			ariaOff="Show letter names"
+			ariaOn="Hide letter names"
+			onClick={onToggleLetters}
+		>
+			<CaseSensitive size={16} />
 		</ToggleButton>
 		{mode === "follow" ? (
 			<ToggleButton
@@ -284,6 +299,7 @@ const PracticeControls = ({
 	metronomeOn,
 	restartOnWrong,
 	micOn,
+	lettersOn,
 	session,
 	playRef,
 	onModeChange,
@@ -293,6 +309,7 @@ const PracticeControls = ({
 	onToggleMetronome,
 	onToggleLoopDrill,
 	onToggleSheet,
+	onToggleLetters,
 	onToggleFollowRestart,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
@@ -340,6 +357,7 @@ const PracticeControls = ({
 				metronomeOn={metronomeOn}
 				restartOnWrong={restartOnWrong}
 				micOn={micOn}
+				lettersOn={lettersOn}
 				onModeChange={onModeChange}
 				onSpeedChange={onSpeedChange}
 				onToggleMic={onToggleMic}
@@ -347,6 +365,7 @@ const PracticeControls = ({
 				onToggleMetronome={onToggleMetronome}
 				onToggleLoopDrill={onToggleLoopDrill}
 				onToggleSheet={onToggleSheet}
+				onToggleLetters={onToggleLetters}
 				onToggleFollowRestart={onToggleFollowRestart}
 			/>
 		</Group>
@@ -394,7 +413,7 @@ export const PracticeTab = ({
 		"piano-tutor:stage-sheet",
 		true,
 	);
-	const [showLetters] = usePersistentState<boolean>(
+	const [showLetters, setShowLetters] = usePersistentState<boolean>(
 		"piano-tutor:sheet-letters",
 		true,
 	);
@@ -499,12 +518,14 @@ export const PracticeTab = ({
 					metronomeOn={metronomeOn}
 					restartOnWrong={restartOnWrong}
 					micOn={microphone.status === "listening"}
+					lettersOn={showLetters}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
 					onSpeedChange={onSpeedChange}
 					onToggleMic={microphone.toggle}
 					onToggleSound={onToggleSound}
+					onToggleLetters={() => setShowLetters(!showLetters)}
 					onToggleMetronome={onToggleMetronome}
 					onToggleLoopDrill={onToggleLoopDrill}
 					onToggleSheet={() => setSheetOn(!sheetOn)}
