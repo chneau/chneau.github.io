@@ -22,6 +22,12 @@ const DIFFICULTY_COLOR: Readonly<Record<string, string>> = {
 	"Getting there": "violet",
 };
 
+const normalize = (value: string): string =>
+	value
+		.normalize("NFD")
+		.replace(/\p{Diacritic}/gu, "")
+		.toLowerCase();
+
 export const SongPicker = ({
 	pieces,
 	piece,
@@ -32,13 +38,34 @@ export const SongPicker = ({
 	onCustomRemove,
 }: SongPickerProps) => {
 	const [customOpen, setCustomOpen] = useState(false);
+	const [search, setSearch] = useState<string | undefined>(undefined);
 	return (
 		<div className="pt-hero__pick">
 			<Select
 				aria-label="Choose a song"
-				placeholder="Choose a song"
+				placeholder="Choose a song — type to search"
 				leftSection={<Music size={16} />}
 				allowDeselect={false}
+				searchable
+				searchValue={search}
+				onSearchChange={setSearch}
+				selectFirstOptionOnChange
+				onDropdownOpen={() => setSearch("")}
+				onDropdownClose={() => setSearch(undefined)}
+				filter={({ options, search: queryText }) => {
+					const query = normalize(queryText.trim());
+					if (!query) return options;
+					return options.filter((option) => {
+						if (!("value" in option)) return false;
+						const entry = pieces.find((item) => item.id === option.value);
+						if (!entry) {
+							return normalize(String(option.label ?? "")).includes(query);
+						}
+						return normalize(
+							`${entry.title} ${entry.composer} ${entry.difficulty}`,
+						).includes(query);
+					});
+				}}
 				data={pieces.map((entry) => ({
 					value: entry.id,
 					label: `${entry.title} — ${entry.composer}`,
