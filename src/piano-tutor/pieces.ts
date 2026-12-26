@@ -10,6 +10,7 @@ export type PieceNote = {
 };
 
 import { openkeysPieces } from "./openkeys-pieces";
+import { warmupPieces } from "./warmups";
 
 export type PieceDifficulty = "First notes" | "Easy" | "Getting there";
 
@@ -420,6 +421,7 @@ export const PIECES: readonly Piece[] = [
 	openkeysPiece("fur-elise"),
 	swanLake,
 	...openkeysPieces.filter((entry) => !UPDATED_OPENKEYS_IDS.has(entry.id)),
+	...warmupPieces,
 ];
 
 export const pieceById = (id: string): Piece =>
