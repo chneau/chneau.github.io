@@ -195,7 +195,8 @@ export const createPracticeEngine = (
 		if (status !== "playing" || disposed) return;
 		const deltaSeconds = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
 		lastFrame = now;
-		timeBeats += deltaSeconds * beatsPerSecond;
+		const frozen = runKind === "practice" && mode === "wait" && waiting;
+		if (!frozen) timeBeats += deltaSeconds * beatsPerSecond;
 		let changed = false;
 
 		if (runKind === "demo" || mode === "tempo") {
@@ -351,18 +352,16 @@ export const createPracticeEngine = (
 
 	const pressTempo = (midi: number): KeyVerdict | undefined => {
 		let bestStep = -1;
-		let bestDistance = Number.POSITIVE_INFINITY;
 		for (let index = resolveCursor; index < steps.length; index++) {
 			const step = steps[index];
 			if (!step) break;
 			if (step.beat - timeBeats > TOLERANCE_BEATS) break;
 			if (stepStatuses[index] !== "pending") continue;
-			const distance = Math.abs(step.beat - timeBeats);
-			if (distance > TOLERANCE_BEATS || distance >= bestDistance) continue;
+			if (Math.abs(step.beat - timeBeats) > TOLERANCE_BEATS) continue;
 			const remainingForStep = pending[index];
 			if (remainingForStep?.includes(midi)) {
 				bestStep = index;
-				bestDistance = distance;
+				break;
 			}
 		}
 		if (bestStep >= 0) {
@@ -399,7 +398,10 @@ export const createPracticeEngine = (
 
 	const press = (midi: number): KeyVerdict | undefined => {
 		if (status !== "playing" || runKind !== "practice") return undefined;
-		return mode === "wait" ? pressWait(midi) : pressTempo(midi);
+		if (mode === "wait") return pressWait(midi);
+		const first = steps[0];
+		if (first && timeBeats < first.beat - TOLERANCE_BEATS) return undefined;
+		return pressTempo(midi);
 	};
 
 	const dispose = () => {

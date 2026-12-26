@@ -108,6 +108,7 @@ export const usePracticeSession = ({
 		const controller = new AbortController();
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey) return;
+			if (event.repeat) return;
 			if (isInteractiveControl(event.target)) return;
 			if (event.code === "Space") {
 				event.preventDefault();

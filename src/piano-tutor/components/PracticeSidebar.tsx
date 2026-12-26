@@ -63,6 +63,11 @@ const MidiStatus = ({ midi }: { readonly midi: MidiController }) => {
 		return (
 			<Alert color="red" p="xs">
 				{midi.error}
+				<Group mt="xs">
+					<Button size="xs" variant="light" onClick={midi.connect}>
+						Try again
+					</Button>
+				</Group>
 			</Alert>
 		);
 	}

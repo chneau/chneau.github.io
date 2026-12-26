@@ -57,8 +57,12 @@ export const useMicrophone = (): MicrophoneController => {
 	const contextRef = useRef<AudioContext | null>(null);
 	const analyserRef = useRef<AnalyserNode | null>(null);
 	const timerRef = useRef(0);
+	const startingRef = useRef(false);
+	const generationRef = useRef(0);
 
 	const teardown = useCallback(() => {
+		startingRef.current = false;
+		generationRef.current += 1;
 		if (timerRef.current) {
 			window.clearInterval(timerRef.current);
 			timerRef.current = 0;
@@ -78,7 +82,7 @@ export const useMicrophone = (): MicrophoneController => {
 	}, []);
 
 	const start = useCallback(() => {
-		if (streamRef.current) return;
+		if (streamRef.current || startingRef.current) return;
 		setError(null);
 		const media =
 			typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
@@ -90,6 +94,9 @@ export const useMicrophone = (): MicrophoneController => {
 			return;
 		}
 		setStatus("requesting");
+		startingRef.current = true;
+		const generation = generationRef.current + 1;
+		generationRef.current = generation;
 		media
 			.getUserMedia({
 				audio: {
@@ -99,6 +106,11 @@ export const useMicrophone = (): MicrophoneController => {
 				},
 			})
 			.then((stream) => {
+				if (generation !== generationRef.current) {
+					for (const track of stream.getTracks()) track.stop();
+					return;
+				}
+				startingRef.current = false;
 				streamRef.current = stream;
 				const audioContext = new AudioContext();
 				contextRef.current = audioContext;
@@ -176,6 +188,7 @@ export const useMicrophone = (): MicrophoneController => {
 				setStatus("listening");
 			})
 			.catch((reason: unknown) => {
+				if (generation !== generationRef.current) return;
 				teardown();
 				setStatus("error");
 				setError(describeMicError(reason));

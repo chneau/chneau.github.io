@@ -108,11 +108,16 @@ const PianoTutorPage = () => {
 	}, [soundOn]);
 
 	const microphone = useMicrophone();
-	const midi = useMidiInput(noteInput.emit);
+	const midi = useMidiInput(
+		useCallback((note: number) => noteInput.emit(note, "midi"), [noteInput]),
+	);
 
 	useEffect(
-		() => microphone.subscribe(noteInput.emit),
-		[microphone.subscribe, noteInput.emit],
+		() =>
+			microphone.subscribe((note) => {
+				noteInput.emit(note, "microphone");
+			}),
+		[microphone.subscribe, noteInput],
 	);
 
 	const recordFinish = useCallback(

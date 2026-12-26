@@ -76,7 +76,10 @@ const DemoFinishedOverlay = ({
 }) => (
 	<OverlayDialog titleId="pt-demo-title">
 		<Text id="pt-demo-title" fw={700} fz="lg">
-			That is {range.label.toLowerCase()}
+			That was{" "}
+			{range.label === "Whole piece"
+				? "the whole piece"
+				: range.label.toLowerCase()}
 		</Text>
 		<Text size="sm" c="dimmed" mt={4}>
 			Now play it yourself — the notes are the same.

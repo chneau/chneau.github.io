@@ -1,13 +1,22 @@
 import {
 	ActionIcon,
+	Alert,
 	Button,
 	Group,
 	SegmentedControl,
 	Text,
 	Tooltip,
 } from "@mantine/core";
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import {
+	Lightbulb,
+	Pause,
+	Play,
+	RotateCcw,
+	Volume2,
+	VolumeX,
+} from "lucide-react";
 import { useMemo } from "react";
+import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import type { PhraseRange, Piece, PieceSlice } from "../pieces";
 import {
 	accuracyOf,
@@ -168,6 +177,10 @@ export const PracticeTab = ({
 	microphone,
 	midi,
 }: PracticeTabProps) => {
+	const [introDone, setIntroDone] = usePersistentState<boolean>(
+		"piano-tutor:intro-done",
+		false,
+	);
 	const session = usePracticeSession({
 		steps: slice.steps,
 		bpm: piece.bpm,
@@ -195,6 +208,31 @@ export const PracticeTab = ({
 	return (
 		<div className="pt-practice">
 			<div className="pt-practice__main">
+				{introDone ? null : (
+					<Alert
+						variant="light"
+						color="violet"
+						className="pt-intro"
+						title="New here? Three easy steps"
+						withCloseButton
+						onClose={() => setIntroDone(true)}
+						icon={<Lightbulb size={18} />}
+					>
+						<ol className="pt-intro__steps">
+							<li>
+								Press <strong>Listen</strong> to hear the section once.
+							</li>
+							<li>
+								Press <strong>Play</strong> in <em>Wait for me</em> and play the
+								glowing key — the notes wait for you.
+							</li>
+							<li>
+								Switch to <em>Keep time</em> when you want the rhythm marked, or
+								try <strong>By ear</strong> for a quiz.
+							</li>
+						</ol>
+					</Alert>
+				)}
 				<PracticeControls
 					snapshot={snapshot}
 					mode={mode}

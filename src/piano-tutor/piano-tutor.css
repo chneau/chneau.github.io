@@ -709,3 +709,14 @@
 		min-height: 40px;
 	}
 }
+
+.pt-intro__steps {
+	margin: 2px 0 0;
+	padding-left: 18px;
+	font-size: 13.5px;
+	line-height: 1.55;
+}
+
+.pt-intro__steps li + li {
+	margin-top: 2px;
+}
