@@ -960,27 +960,14 @@
 		color: #000000;
 	}
 
-	.pt-sheet__barnum,
-	.pt-sheet__rest {
+	.pt-sheet__title {
 		color: #000000;
 	}
 
-	.pt-sheet__bar {
-		break-inside: avoid;
-		border-color: #999999;
-		background: #ffffff;
-		color: #000000;
-	}
-
-	.pt-sheet__note {
-		background: #f0f0f0;
-		color: #000000;
-	}
-
-	.pt-sheet__title,
 	.pt-sheet__legend,
+	.pt-sheet__bars,
 	.pt-sheet__foot {
-		color: #000000;
+		display: none;
 	}
 
 	.pt-sheet__engraved {
@@ -1013,6 +1000,11 @@
 	.pt-print-page {
 		break-after: page;
 		page-break-after: always;
+	}
+
+	.pt-print-page:last-child {
+		break-after: auto;
+		page-break-after: auto;
 	}
 
 	.pt-print-page .pt-engrave__host svg {
