@@ -254,6 +254,7 @@ export const SheetTab = ({
 				piece={piece}
 				highlightIndex={highlightIndex}
 				doneCount={follow ? followState.cursor : 0}
+				wrong={flash?.verdict === "wrong"}
 				tricky={trickySet}
 				onPickStep={handlePickBar}
 				pickAction={follow ? "start following here" : "tap to practise"}

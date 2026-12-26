@@ -167,6 +167,7 @@ type EngravedSheetProps = {
 	readonly piece: Piece;
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
+	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
 	readonly pickAction?: string;
@@ -179,6 +180,7 @@ export const EngravedSheet = ({
 	piece,
 	highlightIndex,
 	doneCount,
+	wrong = false,
 	tricky,
 	onPickStep,
 	pickAction,
@@ -227,6 +229,7 @@ export const EngravedSheet = ({
 				piece={piece}
 				highlightIndex={highlightIndex}
 				doneCount={doneCount}
+				wrong={wrong}
 				tricky={tricky}
 				onPickStep={onPickStep}
 				pickAction={pickAction}
