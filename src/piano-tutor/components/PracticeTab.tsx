@@ -26,6 +26,7 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import type { PhraseRange, Piece, PieceSlice } from "../pieces";
@@ -403,15 +404,22 @@ export const PracticeTab = ({
 		) {
 			return;
 		}
-		const timer = window.setTimeout(() => session.restart(), 1100);
+		const timer = window.setTimeout(() => session.restart(), 1400);
 		return () => window.clearTimeout(timer);
 	}, [loopDrill, snapshot.status, snapshot.runKind, session.restart]);
 
 	useEffect(() => {
 		if (autoRunToken === 0 || autoRunToken === lastAutoRunToken) return;
 		lastAutoRunToken = autoRunToken;
-		session.toggle();
+		setAutoStarting(true);
+		const timer = window.setTimeout(() => {
+			setAutoStarting(false);
+			session.toggle();
+		}, 1000);
+		return () => window.clearTimeout(timer);
 	}, [autoRunToken, session.toggle]);
+
+	const [autoStarting, setAutoStarting] = useState(false);
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
@@ -485,6 +493,7 @@ export const PracticeTab = ({
 					tricky={tricky}
 					hasNextSection={hasNextSection}
 					hidePracticeResult={loopDrill}
+					loopSpeed={loopDrill ? speed : null}
 					showSheet={sheetOn}
 					onNextSection={onNextSection}
 				/>
@@ -498,7 +507,14 @@ export const PracticeTab = ({
 					</Text>
 				) : (
 					<Text className="pt-hint" size="sm">
-						{hintFor(snapshot, range, mode === "follow" && restartOnWrong)}
+						{autoStarting && loopDrill
+							? `Clean pass — next loop ${Math.round(speed * 100)}% — starting…`
+							: hintFor(
+									snapshot,
+									range,
+									mode === "follow" && restartOnWrong,
+									loopDrill ? speed : undefined,
+								)}
 					</Text>
 				)}
 			</div>

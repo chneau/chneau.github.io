@@ -15,16 +15,32 @@ export const captionFor = (snapshot: PracticeSnapshot): string => {
 	return "Keep time";
 };
 
+export const loopHint = (snapshot: PracticeSnapshot, speed: number): string => {
+	const clean =
+		snapshot.hits > 0 && snapshot.misses === 0 && snapshot.wrong === 0;
+	if (clean) {
+		const next = Math.min(2, Math.round(speed * 105) / 100);
+		return next > speed
+			? `Clean pass — next loop ${Math.round(next * 100)}%`
+			: "Clean pass at full speed — looping again";
+	}
+	const slips = snapshot.misses + snapshot.wrong;
+	return `${slips} slip${slips === 1 ? "" : "s"} — same tempo, one more go`;
+};
+
 export const hintFor = (
 	snapshot: PracticeSnapshot,
 	range: PhraseRange,
 	restartOnWrong = false,
+	loopSpeed?: number,
 ): string => {
 	if (snapshot.status === "idle") {
 		return "Press Play, then play the glowing key — on your piano (switch Microphone on under Play with), on the keys below, or by typing A–' (Z/X shifts octave).";
 	}
 	if (snapshot.status === "paused") return "Press Play to carry on from here.";
 	if (snapshot.status === "finished") {
+		if (loopSpeed !== undefined)
+			return `${loopHint(snapshot, loopSpeed)} — restarting…`;
 		return `${range.label} finished. Play again or move on to the next section.`;
 	}
 	if (snapshot.runKind === "demo") {

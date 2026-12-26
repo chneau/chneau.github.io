@@ -18,7 +18,7 @@ import {
 	type PracticeSnapshot,
 	type TimingCounts,
 } from "../practice-engine";
-import { activeStepOf, captionFor } from "../practice-view";
+import { activeStepOf, captionFor, loopHint } from "../practice-view";
 import { type TrickyCounts, trickyMidis } from "../tricky";
 import { StageSheet } from "./EngravedSheet";
 import { Keyboard } from "./Keyboard";
@@ -232,6 +232,22 @@ type NowStripProps = {
 	readonly tricky: TrickyCounts;
 	readonly engine: PracticeEngine;
 	readonly total: number;
+	readonly loopSpeed: number | null;
+};
+
+const focusLabelFor = (
+	activeStep: PracticeStep | undefined,
+	snapshot: PracticeSnapshot,
+	loopSpeed: number | null,
+): string => {
+	if (activeStep) {
+		const unit = activeStep.duration === 1 ? "beat" : "beats";
+		return `hold ${beatCountLabel(activeStep.duration)} ${unit}`;
+	}
+	if (loopSpeed !== null && snapshot.status === "finished") {
+		return loopHint(snapshot, loopSpeed);
+	}
+	return "Section finished";
 };
 
 const NowStrip = ({
@@ -242,6 +258,7 @@ const NowStrip = ({
 	tricky,
 	engine,
 	total,
+	loopSpeed,
 }: NowStripProps) => {
 	const leadMidi = activeStep?.midis[0];
 	const extraNotes = activeStep ? activeStep.midis.length - 1 : 0;
@@ -250,9 +267,7 @@ const NowStrip = ({
 	const activeBar = activeStep
 		? Math.floor((slice.originBeat + activeStep.beat) / piece.beatsPerBar) + 1
 		: null;
-	const focusLabel = activeStep
-		? `hold ${beatCountLabel(activeStep.duration)} beat${activeStep.duration === 1 ? "" : "s"}`
-		: "Section finished";
+	const focusLabel = focusLabelFor(activeStep, snapshot, loopSpeed);
 	return (
 		<div className="pt-now">
 			<div className="pt-now__left">
@@ -322,6 +337,7 @@ type PracticeStageProps = {
 	readonly tricky: TrickyCounts;
 	readonly hasNextSection: boolean;
 	readonly hidePracticeResult: boolean;
+	readonly loopSpeed: number | null;
 	readonly showSheet: boolean;
 	readonly onNextSection: () => void;
 };
@@ -335,6 +351,7 @@ export const PracticeStage = ({
 	tricky,
 	hasNextSection,
 	hidePracticeResult,
+	loopSpeed,
 	showSheet,
 	onNextSection,
 }: PracticeStageProps) => {
@@ -377,6 +394,7 @@ export const PracticeStage = ({
 				tricky={tricky}
 				engine={engine}
 				total={total}
+				loopSpeed={loopSpeed}
 			/>
 			{showSheet ? (
 				<div className="pt-sheetstage">
