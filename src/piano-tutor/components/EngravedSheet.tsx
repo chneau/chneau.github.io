@@ -19,6 +19,9 @@ type SheetCanvasProps = {
 	readonly scrollBlock: "center" | "nearest";
 };
 
+const SPOT_TOP_OFFSET = 40;
+const FIRST_SYSTEM_TOP = 12;
+
 const applyDoneColors = (result: EngraveResult, done: number): void => {
 	result.labels.forEach((label, index) => {
 		if (!label) return;
@@ -89,13 +92,38 @@ const SheetCanvas = ({
 		sheet && highlightIndex !== null ? sheet.spots[highlightIndex] : undefined;
 
 	useEffect(() => {
-		if (!spot) return;
-		cursorRef.current?.scrollIntoView({
-			block: scrollBlock,
-			inline: scrollBlock === "center" ? "center" : "nearest",
-			behavior: "smooth",
-		});
-	}, [spot, scrollBlock]);
+		if (!sheet || highlightIndex === null) return;
+		const current = sheet.spots[highlightIndex];
+		if (!current || (current.x === 0 && current.top === 0)) return;
+		if (scrollBlock === "center") {
+			cursorRef.current?.scrollIntoView({
+				block: "center",
+				inline: "center",
+				behavior: "smooth",
+			});
+			return;
+		}
+		let target = current;
+		const next = sheet.spots[highlightIndex + 1];
+		if (next && !(next.x === 0 && next.top === 0) && next.top !== current.top) {
+			target = next;
+		}
+		const container = cursorRef.current?.closest(
+			".pt-engrave",
+		) as HTMLElement | null;
+		if (!container || sheet.height <= 0) return;
+		const scale = container.scrollHeight / sheet.height;
+		const max = Math.max(0, container.scrollHeight - container.clientHeight);
+		let top = Math.max(
+			0,
+			Math.min(max, (target.top - SPOT_TOP_OFFSET - FIRST_SYSTEM_TOP) * scale),
+		);
+		const cursorBottom = current.bottom * scale;
+		if (cursorBottom - top > container.clientHeight) {
+			top = Math.min(max, cursorBottom - container.clientHeight);
+		}
+		container.scrollTo({ top, behavior: "smooth" });
+	}, [sheet, highlightIndex, scrollBlock]);
 
 	return (
 		<div className="pt-engrave__scroll">

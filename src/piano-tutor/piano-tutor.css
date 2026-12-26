@@ -759,7 +759,7 @@
 }
 
 .pt-engrave--stage {
-	max-height: 232px;
+	max-height: 236px;
 	overflow: auto;
 	margin-top: 10px;
 	scrollbar-width: thin;
@@ -767,7 +767,7 @@
 
 @media (max-width: 500px) {
 	.pt-engrave--stage {
-		max-height: 178px;
+		margin-top: 6px;
 	}
 }
 
@@ -962,12 +962,64 @@
 		font-size: 1.5rem;
 	}
 
+	.pt-practice__main {
+		gap: 7px;
+	}
+
+	.pt-controls {
+		gap: 5px;
+	}
+
+	.pt-controls__play {
+		min-width: 0;
+	}
+
+	.pt-controls .mantine-Button-root {
+		height: 34px;
+		padding-inline: 10px;
+		font-size: 13px;
+	}
+
+	.pt-controls .mantine-ActionIcon-root {
+		width: 32px;
+		height: 32px;
+		min-width: 32px;
+	}
+
+	.pt-controls .mantine-SegmentedControl-root {
+		--sc-padding: 4px 9px !important;
+		--sc-font-size: 12px !important;
+	}
+
+	.pt-now {
+		min-height: 42px;
+		padding: 5px 10px;
+		gap: 8px;
+	}
+
+	.pt-now__caption {
+		font-size: 9.5px;
+	}
+
+	.pt-now__note {
+		font-size: 20px;
+	}
+
+	.pt-now__hint {
+		font-size: 11.5px;
+	}
+
+	.pt-now__side {
+		gap: 8px;
+		font-size: 10.5px;
+	}
+
 	.pt-canvas {
-		height: clamp(190px, 29vh, 290px);
+		height: clamp(160px, 24vh, 220px);
 	}
 
 	.pt-keyboard {
-		height: clamp(80px, 24vw, 112px);
+		height: clamp(72px, 20vw, 96px);
 	}
 }
 

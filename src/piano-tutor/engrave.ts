@@ -279,7 +279,10 @@ export const renderEngravedSheet = (
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 2;
-	const logicalWidth = Math.max(320, Math.round(width / SHEET_SCALE));
+	const logicalWidth =
+		width < 520
+			? Math.max(400, Math.round(width / 0.85))
+			: Math.max(320, Math.round(width / SHEET_SCALE));
 	const marginX = 14;
 	const firstBarIndex = Math.min(
 		Math.max(1, section?.firstBar ?? 1),
