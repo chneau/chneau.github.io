@@ -1,0 +1,138 @@
+import { useCallback, useMemo, useState } from "react";
+import { usePersistentState } from "../shared/hooks/usePersistentState";
+import {
+	buildCustomPiece,
+	CUSTOM_PIECE_ID,
+	type CustomSong,
+	clearCustomSong,
+	loadCustomSong,
+	saveCustomSong,
+} from "./custom-song";
+import {
+	type PhraseRange,
+	PIECES,
+	type Piece,
+	phrasesOf,
+	rangesOf,
+	sliceOf,
+	wholeRange,
+} from "./pieces";
+
+type PieceSelection = {
+	readonly pieces: readonly Piece[];
+	readonly piece: Piece;
+	readonly customSong: CustomSong | null;
+	readonly phrases: readonly PhraseRange[];
+	readonly ranges: readonly PhraseRange[];
+	readonly range: PhraseRange;
+	readonly slice: ReturnType<typeof sliceOf>;
+	readonly nextRangeKey: string | null;
+	readonly selectPiece: (value: string | null) => void;
+	readonly selectRange: (key: string) => void;
+	readonly saveCustom: (song: CustomSong) => void;
+	readonly removeCustom: () => void;
+};
+
+export const usePieceSelection = (): PieceSelection => {
+	const [pieceId, setPieceId] = usePersistentState<string>(
+		"piano-tutor:piece",
+		PIECES[0].id,
+	);
+	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
+		loadCustomSong(),
+	);
+	const [rangeKey, setRangeKey] = usePersistentState<string>(
+		"piano-tutor:range",
+		"phrase-0",
+	);
+	const [rangeByPiece, setRangeByPiece] = usePersistentState<
+		Readonly<Record<string, string>>
+	>("piano-tutor:range-by-piece", {});
+
+	const pieces = useMemo(
+		() =>
+			customSong ? [...PIECES, buildCustomPiece(customSong)] : [...PIECES],
+		[customSong],
+	);
+	const piece = useMemo(
+		() => pieces.find((entry) => entry.id === pieceId) ?? (PIECES[0] as Piece),
+		[pieces, pieceId],
+	);
+	const phrases = useMemo(() => phrasesOf(piece), [piece]);
+	const ranges = useMemo(() => rangesOf(piece), [piece]);
+	const range = useMemo<PhraseRange>(
+		() =>
+			ranges.find((entry) => entry.key === rangeKey) ??
+			ranges[0] ??
+			wholeRange(piece),
+		[ranges, rangeKey, piece],
+	);
+	const slice = useMemo(() => sliceOf(piece, range), [piece, range]);
+	const nextRangeKey = useMemo(() => {
+		const index = phrases.findIndex((entry) => entry.key === range.key);
+		const next = index >= 0 ? phrases[index + 1] : undefined;
+		return next?.key ?? null;
+	}, [phrases, range]);
+
+	const rememberRange = useCallback(
+		(nextPieceId: string, key: string) => {
+			setRangeKey(key);
+			setRangeByPiece((previous) =>
+				previous[nextPieceId] === key
+					? previous
+					: { ...previous, [nextPieceId]: key },
+			);
+		},
+		[setRangeKey, setRangeByPiece],
+	);
+
+	const selectPiece = useCallback(
+		(value: string | null) => {
+			if (!value) return;
+			setPieceId(value);
+			setRangeKey(rangeByPiece[value] ?? "phrase-0");
+		},
+		[setPieceId, setRangeKey, rangeByPiece],
+	);
+
+	const selectRange = useCallback(
+		(key: string) => {
+			rememberRange(piece.id, key);
+		},
+		[rememberRange, piece.id],
+	);
+
+	const saveCustom = useCallback(
+		(song: CustomSong) => {
+			saveCustomSong(song);
+			setCustomSong(song);
+			setPieceId(CUSTOM_PIECE_ID);
+			rememberRange(CUSTOM_PIECE_ID, "phrase-0");
+		},
+		[setPieceId, rememberRange],
+	);
+
+	const removeCustom = useCallback(() => {
+		clearCustomSong();
+		setCustomSong(null);
+		if (pieceId === CUSTOM_PIECE_ID) {
+			setPieceId(PIECES[0].id);
+			rememberRange(PIECES[0].id, rangeByPiece[PIECES[0].id] ?? "phrase-0");
+		}
+	}, [pieceId, setPieceId, rememberRange, rangeByPiece]);
+
+	return {
+		pieces,
+		piece,
+		customSong,
+		phrases,
+		ranges,
+		range,
+		slice,
+		nextRangeKey,
+		selectPiece,
+		selectRange,
+		saveCustom,
+		removeCustom,
+	};
+};

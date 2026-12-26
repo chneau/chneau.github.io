@@ -15,29 +15,14 @@ import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
-import {
-	buildCustomPiece,
-	CUSTOM_PIECE_ID,
-	type CustomSong,
-	clearCustomSong,
-	loadCustomSong,
-	saveCustomSong,
-} from "./custom-song";
+import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
-import {
-	type PhraseRange,
-	PIECES,
-	type Piece,
-	phrasesOf,
-	rangesOf,
-	sliceOf,
-	wholeRange,
-} from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { EMPTY_PROGRESS } from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
+import { usePieceSelection } from "./usePieceSelection";
 import { usePracticeRecording } from "./usePracticeRecording";
 import { useSectionShortcuts } from "./useSectionShortcuts";
 
@@ -69,10 +54,6 @@ export const App = () => (
 
 const PianoTutorPage = () => {
 	const noteInput = useNoteInput();
-	const [pieceId, setPieceId] = usePersistentState<string>(
-		"piano-tutor:piece",
-		PIECES[0].id,
-	);
 	const [mode, setMode] = usePersistentState<PracticeMode>(
 		"piano-tutor:mode",
 		"wait",
@@ -97,47 +78,29 @@ const PianoTutorPage = () => {
 	);
 	const tab: TabKey = isTabKey(storedTab) ? storedTab : "practice";
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
-	const [rangeKey, setRangeKey] = usePersistentState<string>(
-		"piano-tutor:range",
-		"phrase-0",
-	);
-	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
-		loadCustomSong(),
-	);
 	const theme = useThemeMode();
-
-	const pieces = useMemo(
-		() =>
-			customSong ? [...PIECES, buildCustomPiece(customSong)] : [...PIECES],
-		[customSong],
-	);
-	const piece = useMemo(
-		() => pieces.find((entry) => entry.id === pieceId) ?? (PIECES[0] as Piece),
-		[pieces, pieceId],
-	);
+	const {
+		pieces,
+		piece,
+		customSong,
+		phrases,
+		ranges,
+		range,
+		slice,
+		nextRangeKey,
+		selectPiece,
+		selectRange,
+		saveCustom,
+		removeCustom,
+	} = usePieceSelection();
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
 	const loopDrill = useLoopDrill(currentSpeed);
 	const practiceSpeed = loopDrill.speed;
-	const phrases = useMemo(() => phrasesOf(piece), [piece]);
-	const ranges = useMemo(() => rangesOf(piece), [piece]);
-	const range = useMemo<PhraseRange>(
-		() =>
-			ranges.find((entry) => entry.key === rangeKey) ??
-			ranges[0] ??
-			wholeRange(piece),
-		[ranges, rangeKey, piece],
-	);
-	const slice = useMemo(() => sliceOf(piece, range), [piece, range]);
 	const sliceMidis = useMemo(
 		() => slice.steps.flatMap((step) => step.midis),
 		[slice],
 	);
 	const recording = usePracticeRecording(sliceMidis);
-	const nextRangeKey = useMemo(() => {
-		const index = phrases.findIndex((entry) => entry.key === range.key);
-		const next = index >= 0 ? phrases[index + 1] : undefined;
-		return next?.key ?? null;
-	}, [phrases, range]);
 	const pieceProgress = recording.progress[piece.id] ?? EMPTY_PROGRESS;
 
 	useEffect(() => {
@@ -158,26 +121,18 @@ const PianoTutorPage = () => {
 	);
 
 	const handlePieceChange = (value: string | null) => {
-		if (!value) return;
-		setPieceId(value);
-		setRangeKey("phrase-0");
+		selectPiece(value);
 		loopDrill.reset();
 	};
 
 	const handleCustomSave = (song: CustomSong) => {
-		saveCustomSong(song);
-		setCustomSong(song);
-		setPieceId(CUSTOM_PIECE_ID);
-		setRangeKey("phrase-0");
+		saveCustom(song);
+		loopDrill.reset();
 	};
 
 	const handleCustomRemove = () => {
-		clearCustomSong();
-		setCustomSong(null);
-		if (pieceId === CUSTOM_PIECE_ID) {
-			setPieceId(PIECES[0].id);
-			setRangeKey("phrase-0");
-		}
+		removeCustom();
+		loopDrill.reset();
 	};
 
 	const handleStrike = useCallback((note: number) => {
@@ -187,13 +142,13 @@ const PianoTutorPage = () => {
 
 	const handleRangeChange = (key: string) => {
 		if (key !== range.key) setFocusPlayRequest((count) => count + 1);
-		setRangeKey(key);
+		selectRange(key);
 		loopDrill.reset();
 	};
 
 	const handlePracticeRange = (key: string) => {
 		setFocusPlayRequest((count) => count + 1);
-		setRangeKey(key);
+		selectRange(key);
 		loopDrill.reset();
 		setTab("practice");
 	};
@@ -202,10 +157,10 @@ const PianoTutorPage = () => {
 	const handleSectionShortcut = useCallback(
 		(key: string) => {
 			setFocusPlayRequest((count) => count + 1);
-			setRangeKey(key);
+			selectRange(key);
 			loopDrill.reset();
 		},
-		[setRangeKey, loopDrill],
+		[selectRange, loopDrill],
 	);
 	useSectionShortcuts({
 		enabled: tab === "practice",
@@ -302,7 +257,7 @@ const PianoTutorPage = () => {
 									onNextSection={() => {
 										if (!nextRangeKey) return;
 										setFocusPlayRequest((count) => count + 1);
-										setRangeKey(nextRangeKey);
+										selectRange(nextRangeKey);
 										loopDrill.reset();
 									}}
 									onToggleSound={() => setSoundOn(!soundOn)}
