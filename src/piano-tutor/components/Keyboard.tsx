@@ -66,8 +66,8 @@ export const Keyboard = ({
 			: (used?.join(",") ?? "");
 	const base = low;
 	const [shift, setShift] = useState(0);
-	const maxShift = Math.max(0, Math.floor((high - base) / 12));
-	const shiftedBase = base + shift * 12;
+	const maxShift = Math.max(0, high - base);
+	const shiftedBase = base + shift;
 	const hints = useMemo(() => {
 		const map = new Map<number, string>();
 		for (const [key, offset] of KEY_OFFSETS) {
@@ -96,14 +96,13 @@ export const Keyboard = ({
 		seenExpectedRef.current = next;
 		if (next.length === 0) return;
 		setShift((current) => {
-			const currentBase = base + current * 12;
+			const currentBase = base + current;
 			if (
 				next.every((midi) => midi >= currentBase && midi <= currentBase + 17)
 			) {
 				return current;
 			}
-			const target = Math.floor((Math.min(...next) - base) / 12);
-			return Math.min(maxShift, Math.max(0, target));
+			return Math.min(maxShift, Math.max(0, Math.min(...next) - base));
 		});
 	}, [expected, base, maxShift]);
 
@@ -117,7 +116,7 @@ export const Keyboard = ({
 			if (key === "z" || key === "x") {
 				event.preventDefault();
 				setShift((current) => {
-					const next = current + (key === "x" ? 1 : -1);
+					const next = current + (key === "x" ? 12 : -12);
 					return Math.min(maxShift, Math.max(0, next));
 				});
 				return;

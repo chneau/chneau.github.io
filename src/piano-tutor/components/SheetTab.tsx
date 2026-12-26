@@ -24,6 +24,7 @@ import {
 } from "../progress";
 import {
 	noteFollowFlags,
+	remainingMidis,
 	type SheetFollowState,
 	stepIndexForBar,
 } from "../sheet-follow";
@@ -36,6 +37,7 @@ import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
 
 const FLASH_MS = 260;
+const NO_MIDIS: readonly number[] = [];
 
 type SheetTabProps = {
 	readonly piece: Piece;
@@ -183,6 +185,7 @@ const SheetKeysCard = ({
 	piece,
 	letters,
 	usedMidis,
+	expectedMidis,
 	trickyNotes,
 	flash,
 	onStrike,
@@ -190,6 +193,7 @@ const SheetKeysCard = ({
 	readonly piece: Piece;
 	readonly letters: readonly string[];
 	readonly usedMidis: readonly number[];
+	readonly expectedMidis: readonly number[];
 	readonly trickyNotes: readonly {
 		readonly midi: number;
 		readonly count: number;
@@ -220,11 +224,13 @@ const SheetKeysCard = ({
 			high={piece.range[1]}
 			label={`Keys used in ${piece.title} — tap to hear them`}
 			used={usedMidis}
+			expected={expectedMidis}
 			flash={flash}
 			onStrike={onStrike}
 		/>
 		<Text size="xs" c="dimmed" mt="xs">
-			Tap any key to hear it — the keys this piece uses are tinted.
+			Tap any key to hear it — the keys this piece uses are tinted, and the next
+			keys to play glow when you follow along.
 		</Text>
 	</Card>
 );
@@ -394,6 +400,11 @@ export const SheetTab = ({
 
 	useFollowRestartShortcut(follow, resetFollow);
 
+	const followExpected = useMemo(
+		() => (follow ? remainingMidis(followState, followSteps) : NO_MIDIS),
+		[follow, followState, followSteps],
+	);
+
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);
 		if (follow) applyFollowNote(midi);
@@ -456,6 +467,7 @@ export const SheetTab = ({
 				piece={piece}
 				letters={letters}
 				usedMidis={usedMidis}
+				expectedMidis={followExpected}
 				trickyNotes={trickyNotes}
 				flash={flash}
 				onStrike={handleKeyStrike}
