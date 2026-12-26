@@ -647,6 +647,19 @@
 	color: var(--app-text-muted);
 }
 
+.pt-sheet__barlist summary {
+	padding: 10px 12px;
+	border: 1px solid var(--app-border);
+	border-radius: var(--app-radius-sm);
+	background: var(--app-surface);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.pt-sheet__barlist[open] summary {
+	margin-bottom: 8px;
+}
+
 .pt-sheet__bars {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -965,6 +978,7 @@
 	}
 
 	.pt-sheet__legend,
+	.pt-sheet__barlist,
 	.pt-sheet__bars,
 	.pt-sheet__foot {
 		display: none;

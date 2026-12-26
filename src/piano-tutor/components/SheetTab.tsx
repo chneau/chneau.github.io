@@ -274,6 +274,19 @@ const SheetJumpCard = ({
 	</Card>
 );
 
+const SheetBarSection = ({
+	collapsed,
+	...barsProps
+}: SheetBarsProps & { readonly collapsed: boolean }) =>
+	collapsed ? (
+		<details className="pt-sheet__barlist">
+			<summary>Bar-by-bar notes · {barsProps.bars.length} bars</summary>
+			<SheetBars {...barsProps} />
+		</details>
+	) : (
+		<SheetBars {...barsProps} />
+	);
+
 const SheetLegend = ({
 	twoHands,
 	hasTricky,
@@ -517,7 +530,8 @@ export const SheetTab = ({
 				hasTricky={trickyNotes.length > 0}
 			/>
 
-			<SheetBars
+			<SheetBarSection
+				collapsed={piece.bars > 24}
 				bars={bars}
 				range={range}
 				ranges={ranges}
