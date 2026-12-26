@@ -1,4 +1,4 @@
-import type { Piece, PieceNote } from "./pieces";
+import { octaveOf, type Piece, type PieceNote, pitchLetter } from "./pieces";
 
 export type CustomSong = {
 	readonly title: string;
@@ -30,6 +30,8 @@ const MAX_NOTES = 400;
 const MAX_DURATION = 8;
 const MIN_DURATION = 0.25;
 const TOKEN_PATTERN = /^([A-Ga-g])([#b♯♭]?)([0-9]?)(?::([0-9.]+))?$/;
+const REST_PATTERN = /^(?:R|r|rest|0)(?::([0-9.]+))?$/;
+const QUANTUM = 0.25;
 
 const parseDuration = (raw: string | undefined): number | null => {
 	if (raw === undefined) return 1;
@@ -131,8 +133,16 @@ export const parseMelody = (text: string): MelodyParseResult => {
 			if (error) return error;
 			continue;
 		}
-		if (token === "R" || token === "r" || token === "rest" || token === "0") {
-			cursor.beat += 1;
+		const rest = REST_PATTERN.exec(token);
+		if (rest) {
+			const duration = parseDuration(rest[1] ?? undefined);
+			if (duration === null) {
+				return {
+					ok: false,
+					error: `A rest lasts between ${MIN_DURATION} and ${MAX_DURATION} beats (e.g. R:2).`,
+				};
+			}
+			cursor.beat += duration;
 			continue;
 		}
 		const error = applyPitch(token, draft, cursor);
@@ -152,6 +162,26 @@ export const parseMelody = (text: string): MelodyParseResult => {
 			duration,
 		})),
 	};
+};
+
+export const notesToText = (notes: readonly PieceNote[]): string => {
+	const parts: string[] = [];
+	let cursor = 0;
+	for (const note of notes) {
+		const start = Math.max(cursor, Math.round(note.start / QUANTUM) * QUANTUM);
+		const gap = Math.round((start - cursor) / QUANTUM) * QUANTUM;
+		if (gap >= QUANTUM) {
+			parts.push(gap === 1 ? "R" : `R:${gap}`);
+		}
+		const duration = Math.max(
+			QUANTUM,
+			Math.round(note.duration / QUANTUM) * QUANTUM,
+		);
+		const name = `${pitchLetter(note.midi)}${octaveOf(note.midi)}`;
+		parts.push(duration === 1 ? name : `${name}:${duration}`);
+		cursor = start + duration;
+	}
+	return parts.join(" ");
 };
 
 export const buildCustomPiece = (song: CustomSong): Piece => {

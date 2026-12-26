@@ -1,6 +1,7 @@
 import {
 	Alert,
 	Button,
+	FileButton,
 	Group,
 	Modal,
 	NumberInput,
@@ -10,10 +11,16 @@ import {
 	Textarea,
 	TextInput,
 } from "@mantine/core";
-import { Music, Trash2 } from "lucide-react";
+import { Music, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
-import { type CustomSong, MELODY_EXAMPLE, parseMelody } from "../custom-song";
-import { noteName, octaveOf, pitchLetter } from "../pieces";
+import {
+	type CustomSong,
+	MELODY_EXAMPLE,
+	notesToText,
+	parseMelody,
+} from "../custom-song";
+import { importSongFile } from "../file-import";
+import { noteName } from "../pieces";
 
 type CustomSongModalProps = {
 	readonly initialSong: CustomSong | null;
@@ -21,14 +28,6 @@ type CustomSongModalProps = {
 	readonly onRemove: () => void;
 	readonly onClose: () => void;
 };
-
-const notesToText = (song: CustomSong): string =>
-	song.notes
-		.map((note) => {
-			const name = `${pitchLetter(note.midi)}${octaveOf(note.midi)}`;
-			return note.duration === 1 ? name : `${name}:${note.duration}`;
-		})
-		.join(" ");
 
 const BEAT_OPTIONS = [
 	{ label: "3 beats", value: "3" },
@@ -43,12 +42,14 @@ export const CustomSongModal = ({
 }: CustomSongModalProps) => {
 	const [title, setTitle] = useState(initialSong?.title ?? "My song");
 	const [melody, setMelody] = useState(() =>
-		initialSong ? notesToText(initialSong) : MELODY_EXAMPLE,
+		initialSong ? notesToText(initialSong.notes) : MELODY_EXAMPLE,
 	);
 	const [bpm, setBpm] = useState(initialSong?.bpm ?? 80);
 	const [beats, setBeats] = useState(
 		initialSong ? String(initialSong.beatsPerBar) : "4",
 	);
+	const [importError, setImportError] = useState<string | null>(null);
+	const [importedName, setImportedName] = useState<string | null>(null);
 	const parsed = useMemo(() => parseMelody(melody), [melody]);
 	const beatsPerBar = Number(beats) === 3 ? 3 : 4;
 	const summary = useMemo(() => {
@@ -74,6 +75,37 @@ export const CustomSongModal = ({
 		});
 	};
 
+	const handleFile = async (payload: File | File[] | null) => {
+		const file = Array.isArray(payload) ? (payload[0] ?? null) : payload;
+		if (!file) return;
+		setImportError(null);
+		try {
+			const result = importSongFile(file.name, await file.arrayBuffer());
+			if (!result.ok) {
+				setImportError(result.error);
+				return;
+			}
+			setMelody(notesToText(result.notes));
+			if (result.bpm !== null) setBpm(result.bpm);
+			if (result.beatsPerBar !== null) {
+				setBeats(result.beatsPerBar === 3 ? "3" : "4");
+			}
+			if (result.title) {
+				setTitle(result.title.slice(0, 40));
+			} else if (title === "My song") {
+				setTitle(
+					file.name
+						.replace(/\.[^.]+$/, "")
+						.trim()
+						.slice(0, 40) || "My song",
+				);
+			}
+			setImportedName(file.name);
+		} catch {
+			setImportError("Couldn't read that file.");
+		}
+	};
+
 	return (
 		<Modal
 			opened
@@ -89,6 +121,33 @@ export const CustomSongModal = ({
 					<code>-</code> to keep holding the note before, and <code>|</code> for
 					a bar line.
 				</Text>
+				<Group gap="xs" align="center" wrap="wrap">
+					<FileButton
+						onChange={handleFile}
+						accept=".mid,.midi,.musicxml,.xml,.txt"
+					>
+						{(props) => (
+							<Button
+								{...props}
+								size="xs"
+								variant="light"
+								leftSection={<Upload size={14} />}
+							>
+								Import a file (.mid, .musicxml, .txt)
+							</Button>
+						)}
+					</FileButton>
+					<Text size="xs" c="dimmed">
+						{importedName
+							? `Loaded ${importedName} — melody line only.`
+							: "Or pick a MIDI / MusicXML file — the highest note becomes the melody."}
+					</Text>
+				</Group>
+				{importError ? (
+					<Alert color="red" p="xs">
+						{importError}
+					</Alert>
+				) : null}
 				<Group grow gap="sm" align="flex-end">
 					<TextInput
 						label="Song name"
