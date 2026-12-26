@@ -10,7 +10,7 @@ import {
 	Switch,
 	Text,
 } from "@mantine/core";
-import { Check, Mic, Plug } from "lucide-react";
+import { ArrowRight, Check, Mic, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import { noteName, type PhraseRange } from "../pieces";
@@ -20,7 +20,12 @@ import {
 	recentDays,
 	runsOnDay,
 } from "../practice-log";
-import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
+import {
+	allRangesLearned,
+	LEARNED_THRESHOLD,
+	type PieceProgress,
+	suggestNextRange,
+} from "../progress";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
 import { MicCheckModal } from "./MicCheckModal";
@@ -128,22 +133,29 @@ const MicStatusNote = ({
 
 type ProgressCardProps = {
 	readonly range: PhraseRange;
+	readonly ranges: readonly PhraseRange[];
 	readonly progress: PieceProgress;
 	readonly progressValue: number;
 	readonly accuracy: number | null;
 	readonly streak: number;
 	readonly mistakes: number;
+	readonly onRangeChange: (key: string) => void;
 };
 
 const ProgressCard = ({
 	range,
+	ranges,
 	progress,
 	progressValue,
 	accuracy,
 	streak,
 	mistakes,
+	onRangeChange,
 }: ProgressCardProps) => {
 	const sectionBest = progress.sections[range.key];
+	const learned = (sectionBest ?? 0) >= LEARNED_THRESHOLD;
+	const nextUp = learned ? suggestNextRange(ranges, progress) : undefined;
+	const everythingLearned = learned && allRangesLearned(ranges, progress);
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
@@ -175,9 +187,26 @@ const ProgressCard = ({
 				{sectionBest === undefined
 					? "Finish this section to set a best score."
 					: `Best for this section: ${sectionBest}%${
-							sectionBest >= LEARNED_THRESHOLD ? " — learned" : ""
+							learned ? " — learned" : ""
 						}`}
 			</Text>
+			{nextUp ? (
+				<Button
+					size="xs"
+					variant="light"
+					fullWidth
+					mt="sm"
+					rightSection={<ArrowRight size={14} />}
+					onClick={() => onRangeChange(nextUp.key)}
+				>
+					Next up: {nextUp.label}
+				</Button>
+			) : null}
+			{everythingLearned && !nextUp ? (
+				<Text size="xs" c="green" fw={600} mt="xs">
+					Every section is learned — replay any of them to keep them fresh.
+				</Text>
+			) : null}
 		</Card>
 	);
 };
@@ -374,11 +403,13 @@ export const PracticeSidebar = ({
 		<Stack gap="sm">
 			<ProgressCard
 				range={range}
+				ranges={ranges}
 				progress={progress}
 				progressValue={progressValue}
 				accuracy={accuracy}
 				streak={streak}
 				mistakes={mistakes}
+				onRangeChange={onRangeChange}
 			/>
 			<PracticeLogCard log={log} />
 			<SectionList

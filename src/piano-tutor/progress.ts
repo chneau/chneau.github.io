@@ -1,3 +1,4 @@
+import type { PhraseRange } from "./pieces";
 import type { PracticeResult } from "./practice-engine";
 
 export type PieceProgress = {
@@ -17,6 +18,23 @@ export const EMPTY_PROGRESS: PieceProgress = {
 };
 
 export const LEARNED_THRESHOLD = 70;
+
+export const suggestNextRange = (
+	ranges: readonly PhraseRange[],
+	progress: PieceProgress,
+): PhraseRange | undefined =>
+	ranges.find(
+		(range) => (progress.sections[range.key] ?? 0) < LEARNED_THRESHOLD,
+	);
+
+export const allRangesLearned = (
+	ranges: readonly PhraseRange[],
+	progress: PieceProgress,
+): boolean =>
+	ranges.length > 0 &&
+	ranges.every(
+		(range) => (progress.sections[range.key] ?? 0) >= LEARNED_THRESHOLD,
+	);
 
 export const recordPractice = (
 	map: ProgressMap,
