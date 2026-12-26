@@ -588,7 +588,12 @@ export const PracticeSidebar = ({
 				onRangeChange={onRangeChange}
 				onReset={onResetProgress}
 			/>
-			<PracticeLogCard log={log} pieces={pieces} />
+			<SectionList
+				ranges={ranges}
+				activeKey={range.key}
+				progress={progress}
+				onRangeChange={onRangeChange}
+			/>
 			<TrickyNotesCard
 				counts={tricky}
 				piece={piece}
@@ -597,12 +602,7 @@ export const PracticeSidebar = ({
 				onOpenEar={onOpenEar}
 				onRangeChange={onRangeChange}
 			/>
-			<SectionList
-				ranges={ranges}
-				activeKey={range.key}
-				progress={progress}
-				onRangeChange={onRangeChange}
-			/>
+			<PracticeLogCard log={log} pieces={pieces} />
 			<InputsCard microphone={microphone} midi={midi} />
 		</Stack>
 	</aside>
