@@ -3,6 +3,7 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { keyboardLayout, noteName } from "../pieces";
 
@@ -62,14 +63,16 @@ export const Keyboard = ({
 	const expectedSet = useMemo(() => new Set(expected ?? []), [expected]);
 	const usedSet = useMemo(() => new Set(used ?? []), [used]);
 	const baseC = low - (((low % 12) + 12) % 12);
+	const [shift, setShift] = useState(0);
+	const shiftedBase = baseC + shift * 12;
 	const hints = useMemo(() => {
 		const map = new Map<number, string>();
 		for (const [key, offset] of KEY_OFFSETS) {
-			const midi = baseC + offset;
+			const midi = shiftedBase + offset;
 			if (midi >= low && midi <= high) map.set(midi, key.toUpperCase());
 		}
 		return map;
-	}, [baseC, low, high]);
+	}, [shiftedBase, low, high]);
 	const strikeRef = useRef(onStrike);
 
 	useEffect(() => {
@@ -77,21 +80,32 @@ export const Keyboard = ({
 	});
 
 	useEffect(() => {
+		const minShift = Math.ceil((low - 17 - baseC) / 12);
+		const maxShift = Math.floor((high - baseC) / 12);
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
 				return;
 			if (isTypingTarget(event.target)) return;
 			if (document.querySelector("dialog[open], [role='dialog']")) return;
-			const offset = KEY_OFFSETS.get(event.key.toLowerCase());
+			const key = event.key.toLowerCase();
+			if (key === "z" || key === "x") {
+				event.preventDefault();
+				setShift((current) => {
+					const next = current + (key === "x" ? 1 : -1);
+					return Math.min(maxShift, Math.max(minShift, next));
+				});
+				return;
+			}
+			const offset = KEY_OFFSETS.get(key);
 			if (offset === undefined) return;
-			const midi = baseC + offset;
+			const midi = shiftedBase + offset;
 			if (midi < low || midi > high) return;
 			event.preventDefault();
 			strikeRef.current?.(midi);
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [baseC, low, high]);
+	}, [baseC, shiftedBase, low, high]);
 
 	const handlePointerDown =
 		(midi: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
