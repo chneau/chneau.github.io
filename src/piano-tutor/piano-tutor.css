@@ -1079,7 +1079,8 @@
 		order: 5;
 	}
 
-	.pt-sheet__bars {
+	.pt-sheet__bars,
+	.pt-sheet__barlist {
 		order: 6;
 	}
 
