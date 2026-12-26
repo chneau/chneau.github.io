@@ -50,6 +50,7 @@ const idleSnapshot = (
 	streak: 0,
 	bestStreak: 0,
 	waiting: false,
+	timing: { onTime: 0, early: 0, late: 0 },
 	notice: null,
 	noticeTone: "info",
 });

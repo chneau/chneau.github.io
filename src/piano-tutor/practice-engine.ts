@@ -8,6 +8,12 @@ export type EngineStatus = "idle" | "playing" | "paused" | "finished";
 export type KeyVerdict = "hit" | "wrong" | "auto";
 export type NoticeTone = "good" | "warn" | "info";
 
+export type TimingCounts = {
+	readonly onTime: number;
+	readonly early: number;
+	readonly late: number;
+};
+
 export type PracticeSnapshot = {
 	readonly status: EngineStatus;
 	readonly runKind: RunKind;
@@ -20,6 +26,7 @@ export type PracticeSnapshot = {
 	readonly streak: number;
 	readonly bestStreak: number;
 	readonly waiting: boolean;
+	readonly timing: TimingCounts;
 	readonly notice: string | null;
 	readonly noticeTone: NoticeTone;
 };
@@ -33,6 +40,7 @@ export type PracticeResult = {
 	readonly total: number;
 	readonly bestStreak: number;
 	readonly tricky: readonly number[];
+	readonly timing: TimingCounts;
 };
 
 export type PracticeEngineConfig = {
@@ -72,6 +80,7 @@ export type PracticeEngine = {
 const TOLERANCE_BEATS = 0.38;
 const COUNT_IN_BEATS = 4;
 const FOLLOW_GRACE_BEATS = 1.5;
+const TIMING_TIGHT_BEATS = 0.12;
 
 export const accuracyOf = (snapshot: {
 	readonly hits: number;
@@ -119,6 +128,9 @@ export const createPracticeEngine = (
 	let misses = 0;
 	let wrong = 0;
 	let tricky: number[] = [];
+	let onTime = 0;
+	let early = 0;
+	let late = 0;
 	let streak = 0;
 	let bestStreak = 0;
 	let notice: string | null = null;
@@ -151,6 +163,7 @@ export const createPracticeEngine = (
 			status === "playing" &&
 			runKind === "practice" &&
 			(mode === "wait" || (mode === "follow" && waiting)),
+		timing: { onTime, early, late },
 		notice,
 		noticeTone,
 	});
@@ -176,6 +189,9 @@ export const createPracticeEngine = (
 		misses = 0;
 		wrong = 0;
 		tricky = [];
+		onTime = 0;
+		early = 0;
+		late = 0;
 		streak = 0;
 		bestStreak = 0;
 		notice = null;
@@ -203,6 +219,7 @@ export const createPracticeEngine = (
 			total,
 			bestStreak,
 			tricky,
+			timing: { onTime, early, late },
 		});
 	};
 
@@ -491,6 +508,13 @@ export const createPracticeEngine = (
 				if (streak > bestStreak) bestStreak = streak;
 				notice = null;
 				noticeTone = "info";
+				const dueStep = steps[bestStep];
+				if (dueStep) {
+					const delta = timeBeats - dueStep.beat;
+					if (Math.abs(delta) <= TIMING_TIGHT_BEATS) onTime++;
+					else if (delta < 0) early++;
+					else late++;
+				}
 			}
 			while (
 				resolveCursor < steps.length &&

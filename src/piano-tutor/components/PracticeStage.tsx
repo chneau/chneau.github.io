@@ -11,7 +11,11 @@ import {
 	type PracticeStep,
 	pitchLetter,
 } from "../pieces";
-import { accuracyOf, type PracticeSnapshot } from "../practice-engine";
+import {
+	accuracyOf,
+	type PracticeSnapshot,
+	type TimingCounts,
+} from "../practice-engine";
 import { activeStepOf, captionFor } from "../practice-view";
 import type { TrickyCounts } from "../tricky";
 import { Keyboard } from "./Keyboard";
@@ -96,6 +100,27 @@ const DemoFinishedOverlay = ({
 	</OverlayDialog>
 );
 
+const TimingBadges = ({ timing }: { readonly timing: TimingCounts }) => {
+	if (timing.onTime + timing.early + timing.late === 0) return null;
+	return (
+		<>
+			<Badge variant="light" color="teal">
+				{timing.onTime} on time
+			</Badge>
+			{timing.early > 0 ? (
+				<Badge variant="light" color="yellow">
+					{timing.early} early
+				</Badge>
+			) : null}
+			{timing.late > 0 ? (
+				<Badge variant="light" color="orange">
+					{timing.late} late
+				</Badge>
+			) : null}
+		</>
+	);
+};
+
 const PracticeFinishedOverlay = ({
 	range,
 	snapshot,
@@ -140,6 +165,7 @@ const PracticeFinishedOverlay = ({
 			<Badge variant="light" color="violet">
 				Best streak {snapshot.bestStreak}
 			</Badge>
+			<TimingBadges timing={snapshot.timing} />
 		</Group>
 		<Group justify="center" mt="md" gap="xs">
 			<Button onClick={onPlayAgain} leftSection={<Play size={16} />}>
