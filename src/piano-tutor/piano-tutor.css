@@ -138,6 +138,20 @@
 	text-overflow: ellipsis;
 }
 
+.pt-now__tricky {
+	flex: none;
+	padding: 1px 7px;
+	border: 1px solid rgba(255, 138, 147, 0.5);
+	border-radius: 999px;
+	background: rgba(229, 72, 77, 0.18);
+	color: #ff9aa2;
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
 .pt-now__side {
 	display: flex;
 	flex: none;

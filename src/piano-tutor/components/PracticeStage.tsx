@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import {
 	beatCountLabel,
+	noteName,
 	octaveOf,
 	type PhraseRange,
 	type Piece,
@@ -12,6 +13,7 @@ import {
 } from "../pieces";
 import { accuracyOf, type PracticeSnapshot } from "../practice-engine";
 import { activeStepOf, captionFor } from "../practice-view";
+import type { TrickyCounts } from "../tricky";
 import { Keyboard } from "./Keyboard";
 import { StageCanvas } from "./StageCanvas";
 import type { PracticeSession } from "./usePracticeSession";
@@ -160,6 +162,7 @@ type NowStripProps = {
 	readonly slice: PieceSlice;
 	readonly snapshot: PracticeSnapshot;
 	readonly activeStep: PracticeStep | undefined;
+	readonly tricky: TrickyCounts;
 	readonly total: number;
 };
 
@@ -168,10 +171,13 @@ const NowStrip = ({
 	slice,
 	snapshot,
 	activeStep,
+	tricky,
 	total,
 }: NowStripProps) => {
 	const leadMidi = activeStep?.midis[0];
 	const extraNotes = activeStep ? activeStep.midis.length - 1 : 0;
+	const trickyCount =
+		leadMidi === undefined ? 0 : (tricky[String(leadMidi)] ?? 0);
 	const activeBar = activeStep
 		? Math.floor((slice.originBeat + activeStep.beat) / piece.beatsPerBar) + 1
 		: null;
@@ -190,6 +196,14 @@ const NowStrip = ({
 					</span>
 				) : null}
 				<span className="pt-now__hint">{focusLabel}</span>
+				{leadMidi !== undefined && trickyCount > 0 ? (
+					<span
+						className="pt-now__tricky"
+						title={`You fumbled ${noteName(leadMidi)} ${trickyCount}× in practice`}
+					>
+						tricky ×{trickyCount}
+					</span>
+				) : null}
 			</div>
 			<div className="pt-now__side">
 				{activeBar !== null ? (
@@ -211,6 +225,7 @@ type PracticeStageProps = {
 	readonly slice: PieceSlice;
 	readonly session: PracticeSession;
 	readonly expected: readonly number[];
+	readonly tricky: TrickyCounts;
 	readonly hasNextSection: boolean;
 	readonly hidePracticeResult: boolean;
 	readonly onNextSection: () => void;
@@ -222,6 +237,7 @@ export const PracticeStage = ({
 	slice,
 	session,
 	expected,
+	tricky,
 	hasNextSection,
 	hidePracticeResult,
 	onNextSection,
@@ -239,6 +255,7 @@ export const PracticeStage = ({
 				slice={slice}
 				snapshot={snapshot}
 				activeStep={activeStep}
+				tricky={tricky}
 				total={total}
 			/>
 			<StageCanvas

@@ -381,6 +381,7 @@ export const PracticeTab = ({
 					slice={slice}
 					session={session}
 					expected={expected}
+					tricky={tricky}
 					hasNextSection={hasNextSection}
 					hidePracticeResult={repeatOn}
 					onNextSection={onNextSection}
