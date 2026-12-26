@@ -11,7 +11,7 @@ import {
 	Textarea,
 	TextInput,
 } from "@mantine/core";
-import { Music, Trash2, Upload } from "lucide-react";
+import { ClipboardPaste, Music, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import {
 	type CustomSong,
@@ -126,6 +126,100 @@ const initialStateOf = (song: CustomSong | null) => {
 	};
 };
 
+const PasteImport = ({
+	onImport,
+}: {
+	readonly onImport: (text: string) => Promise<boolean>;
+}) => {
+	const [open, setOpen] = useState(false);
+	const [text, setText] = useState("");
+	const [busy, setBusy] = useState(false);
+	const handleImport = async () => {
+		if (!text.trim() || busy) return;
+		setBusy(true);
+		try {
+			if (await onImport(text)) {
+				setOpen(false);
+				setText("");
+			}
+		} finally {
+			setBusy(false);
+		}
+	};
+	return (
+		<>
+			<Group gap="xs">
+				<Button
+					size="xs"
+					variant="light"
+					leftSection={<ClipboardPaste size={14} />}
+					aria-expanded={open}
+					onClick={() => setOpen((value) => !value)}
+				>
+					{open ? "Hide paste box" : "Paste ABC / MusicXML"}
+				</Button>
+			</Group>
+			{open ? (
+				<Stack gap="xs">
+					<Textarea
+						label="Paste sheet text"
+						description="Paste an ABC tune or MusicXML text — both hands, chords and repeats are kept."
+						placeholder={
+							"X:1\nT:My tune\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |"
+						}
+						value={text}
+						onChange={(event) => setText(event.currentTarget.value)}
+						minRows={4}
+						autosize
+						spellCheck={false}
+						className="pt-customsong__input"
+					/>
+					<Group justify="flex-end">
+						<Button
+							size="xs"
+							variant="light"
+							loading={busy}
+							disabled={!text.trim()}
+							onClick={() => {
+								void handleImport();
+							}}
+						>
+							Import pasted text
+						</Button>
+					</Group>
+				</Stack>
+			) : null}
+		</>
+	);
+};
+
+type PastedImport = {
+	readonly result: FileImportResult;
+	readonly label: string;
+};
+
+const parsePastedText = async (text: string): Promise<PastedImport> => {
+	const trimmed = text.trim();
+	if (!trimmed) {
+		return {
+			result: { ok: false, error: "Nothing was pasted." },
+			label: "pasted ABC",
+		};
+	}
+	const looksXml = /<\?xml|<score-partwise|<score-timewise/i.test(trimmed);
+	const name = looksXml ? "pasted.musicxml" : "pasted.abc";
+	const label = looksXml ? "pasted MusicXML" : "pasted ABC";
+	try {
+		const buffer = await new Blob([trimmed]).arrayBuffer();
+		return { result: await importSongFile(name, buffer), label };
+	} catch {
+		return {
+			result: { ok: false, error: "Couldn't read that pasted text." },
+			label,
+		};
+	}
+};
+
 const summarize = (notes: readonly PieceNote[], beatsPerBar: number) => {
 	if (notes.length === 0) return null;
 	const end = notes.reduce(
@@ -218,6 +312,17 @@ export const CustomSongModal = ({
 		}
 	};
 
+	const handlePasted = async (text: string): Promise<boolean> => {
+		setImportError(null);
+		const { result, label } = await parsePastedText(text);
+		if (!result.ok) {
+			setImportError(result.error);
+			return false;
+		}
+		applyImport(result, label);
+		return true;
+	};
+
 	const importStatus = importStatusText(importedName, fileNotes !== null);
 
 	return (
@@ -255,6 +360,7 @@ export const CustomSongModal = ({
 						{importStatus}
 					</Text>
 				</Group>
+				<PasteImport onImport={handlePasted} />
 				{importError ? (
 					<Alert color="red" p="xs">
 						{importError}
