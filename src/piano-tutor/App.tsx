@@ -9,7 +9,7 @@ import {
 	useThemeMode,
 } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
-import { playChime, playTone, primeAudio, setSoundEnabled } from "./audio";
+import { playTone, primeAudio, setSoundEnabled } from "./audio";
 import { EarTab } from "./components/EarTab";
 import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
@@ -33,17 +33,11 @@ import {
 	sliceOf,
 	wholeRange,
 } from "./pieces";
-import type { PracticeMode, PracticeResult } from "./practice-engine";
-import { appendRun, EMPTY_LOG, type PracticeLog } from "./practice-log";
-import { EMPTY_PROGRESS, type ProgressMap, recordPractice } from "./progress";
-import {
-	clearTrickyFor,
-	EMPTY_TRICKY,
-	recordTricky,
-	type TrickyMap,
-} from "./tricky";
+import type { PracticeMode } from "./practice-engine";
+import { EMPTY_PROGRESS } from "./progress";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
+import { usePracticeRecording } from "./usePracticeRecording";
 import { useSectionShortcuts } from "./useSectionShortcuts";
 
 type TabKey = "practice" | "sheet" | "ear";
@@ -95,18 +89,6 @@ const PianoTutorPage = () => {
 		"piano-tutor:repeat",
 		false,
 	);
-	const [progress, setProgress] = usePersistentState<ProgressMap>(
-		"piano-tutor:progress",
-		{},
-	);
-	const [log, setLog] = usePersistentState<PracticeLog>(
-		"piano-tutor:log",
-		EMPTY_LOG,
-	);
-	const [tricky, setTricky] = usePersistentState<TrickyMap>(
-		"piano-tutor:tricky",
-		{},
-	);
 	const [tab, setTab] = useState<TabKey>("practice");
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
 	const [rangeKey, setRangeKey] = usePersistentState<string>(
@@ -138,12 +120,17 @@ const PianoTutorPage = () => {
 		[ranges, rangeKey, piece],
 	);
 	const slice = useMemo(() => sliceOf(piece, range), [piece, range]);
+	const sliceMidis = useMemo(
+		() => slice.steps.flatMap((step) => step.midis),
+		[slice],
+	);
+	const recording = usePracticeRecording(sliceMidis);
 	const nextRangeKey = useMemo(() => {
 		const index = phrases.findIndex((entry) => entry.key === range.key);
 		const next = index >= 0 ? phrases[index + 1] : undefined;
 		return next?.key ?? null;
 	}, [phrases, range]);
-	const pieceProgress = progress[piece.id] ?? EMPTY_PROGRESS;
+	const pieceProgress = recording.progress[piece.id] ?? EMPTY_PROGRESS;
 
 	useEffect(() => {
 		setSoundEnabled(soundOn);
@@ -160,28 +147,6 @@ const PianoTutorPage = () => {
 				noteInput.emit(note, "microphone");
 			}),
 		[microphone.subscribe, noteInput],
-	);
-
-	const recordFinish = useCallback(
-		(targetPieceId: string, targetRangeKey: string, result: PracticeResult) => {
-			if (result.runKind !== "practice") return;
-			setProgress((previous) =>
-				recordPractice(previous, targetPieceId, targetRangeKey, result),
-			);
-			setLog((previous) =>
-				appendRun(previous, {
-					at: Date.now(),
-					pieceId: targetPieceId,
-					rangeKey: targetRangeKey,
-					accuracy: result.accuracy,
-				}),
-			);
-			setTricky((previous) =>
-				recordTricky(previous, targetPieceId, result.tricky),
-			);
-			if (result.accuracy >= 80) playChime();
-		},
-		[setProgress, setLog, setTricky],
 	);
 
 	const handlePieceChange = (value: string | null) => {
@@ -304,9 +269,9 @@ const PianoTutorPage = () => {
 									metronomeOn={metronomeOn}
 									repeatOn={repeatOn}
 									progress={pieceProgress}
-									log={log}
+									log={recording.log}
 									pieces={pieces}
-									tricky={tricky[piece.id] ?? EMPTY_TRICKY}
+									tricky={recording.trickyFor(piece.id)}
 									hasNextSection={nextRangeKey !== null}
 									focusPlayRequest={focusPlayRequest}
 									onModeChange={setMode}
@@ -320,12 +285,10 @@ const PianoTutorPage = () => {
 									onToggleSound={() => setSoundOn(!soundOn)}
 									onToggleMetronome={() => setMetronomeOn(!metronomeOn)}
 									onToggleRepeat={() => setRepeatOn(!repeatOn)}
-									onClearTricky={() =>
-										setTricky((previous) => clearTrickyFor(previous, piece.id))
-									}
+									onClearTricky={() => recording.clearTricky(piece.id)}
 									onOpenEar={() => setTab("ear")}
 									onFinish={(result) =>
-										recordFinish(piece.id, range.key, result)
+										recording.recordFinish(piece.id, range.key, result)
 									}
 									microphone={microphone}
 									midi={midi}
@@ -337,7 +300,7 @@ const PianoTutorPage = () => {
 									piece={piece}
 									range={range}
 									ranges={ranges}
-									tricky={tricky[piece.id] ?? EMPTY_TRICKY}
+									tricky={recording.trickyFor(piece.id)}
 									onPracticeRange={handlePracticeRange}
 									onStrike={handleStrike}
 								/>
@@ -347,7 +310,7 @@ const PianoTutorPage = () => {
 								<EarTab
 									piece={piece}
 									microphone={microphone}
-									tricky={tricky[piece.id] ?? EMPTY_TRICKY}
+									tricky={recording.trickyFor(piece.id)}
 								/>
 							</Tabs.Panel>
 						</Tabs>

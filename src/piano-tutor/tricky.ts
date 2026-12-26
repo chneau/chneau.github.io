@@ -29,6 +29,36 @@ export const clearTrickyFor = (map: TrickyMap, pieceId: string): TrickyMap => {
 	return next;
 };
 
+export const resolveTricky = (
+	map: TrickyMap,
+	pieceId: string,
+	playedMidis: readonly number[],
+	fumbled: readonly number[],
+): TrickyMap => {
+	const current = map[pieceId];
+	if (!current) return map;
+	const fumbledSet = new Set(fumbled);
+	const next: Record<string, number> = { ...current };
+	let changed = false;
+	for (const midi of new Set(playedMidis)) {
+		if (fumbledSet.has(midi)) continue;
+		const key = String(midi);
+		const count = next[key] ?? 0;
+		if (count <= 0) continue;
+		if (count <= 1) {
+			delete next[key];
+		} else {
+			next[key] = count - 1;
+		}
+		changed = true;
+	}
+	if (!changed) return map;
+	if (Object.keys(next).length === 0) {
+		return clearTrickyFor(map, pieceId);
+	}
+	return { ...map, [pieceId]: next };
+};
+
 export const topTricky = (
 	counts: TrickyCounts,
 	limit: number,

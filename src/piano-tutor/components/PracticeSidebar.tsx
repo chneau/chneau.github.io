@@ -428,7 +428,8 @@ const TrickyNotesCard = ({
 			</Group>
 			{entries.length === 0 ? (
 				<Text size="xs" c="dimmed" mt={6}>
-					Notes you miss or fumble in practice show up here.
+					Notes you miss or fumble in practice show up here. Play a section
+					cleanly and they clear.
 				</Text>
 			) : (
 				<>
@@ -453,6 +454,9 @@ const TrickyNotesCard = ({
 					>
 						Practise these by ear
 					</Button>
+					<Text size="xs" c="dimmed" mt="xs">
+						Play a section cleanly to knock one off each count.
+					</Text>
 				</>
 			)}
 		</Card>
