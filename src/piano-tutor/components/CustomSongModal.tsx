@@ -83,7 +83,7 @@ const importStatusText = (
 	keptFileNotes: boolean,
 ): string => {
 	if (!importedName) {
-		return "Or pick a MIDI / MusicXML / .mxl file — chords and both hands are kept.";
+		return "Or pick a MIDI / MusicXML / .mxl / .abc file — chords and both hands are kept.";
 	}
 	return keptFileNotes
 		? `Loaded ${importedName} — kept every note and both hands.`
@@ -238,7 +238,7 @@ export const CustomSongModal = ({
 				<Group gap="xs" align="center" wrap="wrap">
 					<FileButton
 						onChange={handleFile}
-						accept=".mid,.midi,.mxl,.musicxml,.xml,.txt"
+						accept=".mid,.midi,.mxl,.musicxml,.xml,.abc,.txt"
 					>
 						{(props) => (
 							<Button
@@ -247,7 +247,7 @@ export const CustomSongModal = ({
 								variant="light"
 								leftSection={<Upload size={14} />}
 							>
-								Import a file (.mid, .mxl, .musicxml, .txt)
+								Import a file (.mid, .mxl, .musicxml, .abc, .txt)
 							</Button>
 						)}
 					</FileButton>

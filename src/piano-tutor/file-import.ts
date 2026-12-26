@@ -1,3 +1,4 @@
+import { parseAbc } from "./abc-import";
 import { parseMelody } from "./custom-song";
 import type { Hand, PieceNote } from "./pieces";
 
@@ -666,6 +667,19 @@ export const importSongFile = async (
 	if (lower.endsWith(".mxl")) {
 		return parseMxl(buffer);
 	}
+	if (lower.endsWith(".abc")) {
+		const parsed = parseAbc(new TextDecoder().decode(buffer));
+		if (!parsed.ok) return parsed;
+		const base = notesFromRaw(parsed.notes, false);
+		if (!base.ok) return base;
+		return {
+			...base,
+			bpm: clampBpm(parsed.bpm),
+			beatsPerBar: parsed.beatsPerBar,
+			meter: parsed.meter,
+			title: parsed.title,
+		};
+	}
 	if (lower.endsWith(".txt")) {
 		const parsed = parseMelody(new TextDecoder().decode(buffer));
 		if (!parsed.ok) return parsed;
@@ -680,6 +694,7 @@ export const importSongFile = async (
 	}
 	return {
 		ok: false,
-		error: "Unsupported file — use a .mid, .mxl, .musicxml, .xml or .txt file.",
+		error:
+			"Unsupported file — use a .mid, .mxl, .musicxml, .xml, .abc or .txt file.",
 	};
 };
