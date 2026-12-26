@@ -201,6 +201,8 @@ export const parseAbc = (text: string): ParsedAbc => {
 		let notes: AbcEvent[] = [];
 		let cursor = 0;
 		let tieNote: AbcEvent | null = null;
+		let repeatStart = 0;
+		let endingOneStart: number | null = null;
 		const accidentalInBar = new Map<string, number>();
 		const finishBar = () => {
 			if (notes.length > 0 || cursor > 0.01) {
@@ -304,9 +306,95 @@ export const parseAbc = (text: string): ParsedAbc => {
 				continue;
 			}
 			if (ch === "|" || ch === ":" || ch === "]") {
-				while (i < music.length && /[|:\]]/.test(music[i] ?? "")) i++;
+				let sawRepeatEnd = false;
+				let sawRepeatStart = false;
+				const barStart = i;
+				while (i < music.length) {
+					const pair = music.slice(i, i + 2);
+					if (pair === ":|") {
+						sawRepeatEnd = true;
+						i += 2;
+						continue;
+					}
+					if (pair === "|:") {
+						sawRepeatStart = true;
+						i += 2;
+						continue;
+					}
+					if (pair === "::") {
+						sawRepeatEnd = true;
+						sawRepeatStart = true;
+						i += 2;
+						continue;
+					}
+					if (/[|\]]/.test(music[i] ?? "")) {
+						i++;
+						continue;
+					}
+					break;
+				}
+				if (i > barStart && /[0-9]/.test(music[i] ?? "")) {
+					const ending = /^[0-9,.-]+/.exec(music.slice(i));
+					if (ending) {
+						i += ending[0].length;
+						finishBar();
+						if (ending[0].split(",").includes("1")) {
+							endingOneStart = bars.length;
+						}
+						if (sawRepeatEnd) {
+							const from = repeatStart;
+							const to = endingOneStart ?? bars.length;
+							if (bars.length < 400) {
+								for (let index = from; index < to; index++) {
+									const bar = bars[index];
+									if (!bar) continue;
+									bars.push({
+										length: bar.length,
+										notes: bar.notes.map((note) => ({
+											...note,
+										})),
+									});
+								}
+							}
+							tieNote = null;
+							endingOneStart = null;
+							repeatStart = sawRepeatStart ? bars.length : 0;
+						}
+						if (sawRepeatStart) repeatStart = bars.length;
+						continue;
+					}
+				}
 				finishBar();
+				if (sawRepeatEnd) {
+					const from = repeatStart;
+					const to = endingOneStart ?? bars.length;
+					if (bars.length < 400) {
+						for (let index = from; index < to; index++) {
+							const bar = bars[index];
+							if (!bar) continue;
+							bars.push({
+								length: bar.length,
+								notes: bar.notes.map((note) => ({ ...note })),
+							});
+						}
+					}
+					tieNote = null;
+					endingOneStart = null;
+					repeatStart = sawRepeatStart ? bars.length : 0;
+				}
+				if (sawRepeatStart) repeatStart = bars.length;
 				continue;
+			}
+			if (ch === "[") {
+				const endingMatch = /^\[([0-9,.-]+)\]?/.exec(music.slice(i));
+				if (endingMatch) {
+					i += endingMatch[0].length;
+					finishBar();
+					if (endingMatch[1]?.split(",").includes("1")) {
+						endingOneStart = bars.length;
+					}
+					continue;
+				}
 			}
 			if (ch === "[") {
 				if (/^\[[A-Za-z]\s*:/.test(music.slice(i, i + 5))) {
