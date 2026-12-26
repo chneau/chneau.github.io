@@ -80,7 +80,7 @@ export const CustomSongModal = ({
 		if (!file) return;
 		setImportError(null);
 		try {
-			const result = importSongFile(file.name, await file.arrayBuffer());
+			const result = await importSongFile(file.name, await file.arrayBuffer());
 			if (!result.ok) {
 				setImportError(result.error);
 				return;
@@ -124,7 +124,7 @@ export const CustomSongModal = ({
 				<Group gap="xs" align="center" wrap="wrap">
 					<FileButton
 						onChange={handleFile}
-						accept=".mid,.midi,.musicxml,.xml,.txt"
+						accept=".mid,.midi,.mxl,.musicxml,.xml,.txt"
 					>
 						{(props) => (
 							<Button
@@ -133,14 +133,14 @@ export const CustomSongModal = ({
 								variant="light"
 								leftSection={<Upload size={14} />}
 							>
-								Import a file (.mid, .musicxml, .txt)
+								Import a file (.mid, .mxl, .musicxml, .txt)
 							</Button>
 						)}
 					</FileButton>
 					<Text size="xs" c="dimmed">
 						{importedName
 							? `Loaded ${importedName} — melody line only.`
-							: "Or pick a MIDI / MusicXML file — the highest note becomes the melody."}
+							: "Or pick a MIDI / MusicXML / .mxl file — the highest note becomes the melody."}
 					</Text>
 				</Group>
 				{importError ? (

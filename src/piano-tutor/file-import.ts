@@ -340,16 +340,137 @@ const parseMusicXml = (text: string): FileImportResult => {
 	};
 };
 
-export const importSongFile = (
+const readLe16 = (bytes: Uint8Array, pos: number): number =>
+	(bytes[pos] ?? 0) | ((bytes[pos + 1] ?? 0) << 8);
+
+const readLe32 = (bytes: Uint8Array, pos: number): number =>
+	((bytes[pos] ?? 0) |
+		((bytes[pos + 1] ?? 0) << 8) |
+		((bytes[pos + 2] ?? 0) << 16) |
+		((bytes[pos + 3] ?? 0) << 24)) >>>
+	0;
+
+type ZipEntry = {
+	readonly name: string;
+	readonly method: number;
+	readonly compressedSize: number;
+	readonly localOffset: number;
+};
+
+const listZipEntries = (bytes: Uint8Array): ZipEntry[] => {
+	let eocd = -1;
+	const earliest = Math.max(0, bytes.length - 65557);
+	for (let index = bytes.length - 22; index >= earliest; index--) {
+		if (readLe32(bytes, index) === 0x06054b50) {
+			eocd = index;
+			break;
+		}
+	}
+	if (eocd < 0) return [];
+	const total = readLe16(bytes, eocd + 10);
+	const directoryOffset = readLe32(bytes, eocd + 16);
+	const entries: ZipEntry[] = [];
+	let pos = directoryOffset;
+	for (let index = 0; index < total; index++) {
+		if (pos + 46 > bytes.length || readLe32(bytes, pos) !== 0x02014b50) {
+			break;
+		}
+		const method = readLe16(bytes, pos + 10);
+		const compressedSize = readLe32(bytes, pos + 20);
+		const nameLength = readLe16(bytes, pos + 28);
+		const extraLength = readLe16(bytes, pos + 30);
+		const commentLength = readLe16(bytes, pos + 32);
+		const localOffset = readLe32(bytes, pos + 42);
+		const name = new TextDecoder().decode(
+			bytes.slice(pos + 46, pos + 46 + nameLength),
+		);
+		entries.push({ name, method, compressedSize, localOffset });
+		pos += 46 + nameLength + extraLength + commentLength;
+	}
+	return entries;
+};
+
+const readZipEntry = async (
+	bytes: Uint8Array,
+	entry: ZipEntry,
+): Promise<Uint8Array | null> => {
+	const pos = entry.localOffset;
+	if (pos + 30 > bytes.length || readLe32(bytes, pos) !== 0x04034b50) {
+		return null;
+	}
+	const nameLength = readLe16(bytes, pos + 26);
+	const extraLength = readLe16(bytes, pos + 28);
+	const start = pos + 30 + nameLength + extraLength;
+	const end = Math.min(bytes.length, start + entry.compressedSize);
+	const data = bytes.slice(start, end);
+	if (entry.method === 0) return data;
+	if (entry.method !== 8 || typeof DecompressionStream === "undefined") {
+		return null;
+	}
+	try {
+		const stream = new Blob([data as unknown as BlobPart])
+			.stream()
+			.pipeThrough(new DecompressionStream("deflate-raw"));
+		return new Uint8Array(await new Response(stream).arrayBuffer());
+	} catch {
+		return null;
+	}
+};
+
+const parseMxl = async (buffer: ArrayBuffer): Promise<FileImportResult> => {
+	const bytes = new Uint8Array(buffer);
+	const entries = listZipEntries(bytes);
+	const container = entries.find(
+		(entry) => entry.name.toLowerCase() === "meta-inf/container.xml",
+	);
+	let scorePath: string | null = null;
+	if (container) {
+		const raw = await readZipEntry(bytes, container);
+		if (raw) {
+			const doc = new DOMParser().parseFromString(
+				new TextDecoder().decode(raw),
+				"application/xml",
+			);
+			scorePath =
+				doc.getElementsByTagName("rootfile")[0]?.getAttribute("full-path") ??
+				null;
+		}
+	}
+	const candidates = entries.filter(
+		(entry) =>
+			/\.(musicxml|xml)$/i.test(entry.name) &&
+			!entry.name.toLowerCase().startsWith("meta-inf/"),
+	);
+	const chosen =
+		(scorePath
+			? entries.find((entry) => entry.name === scorePath)
+			: undefined) ?? candidates[0];
+	if (!chosen) {
+		return {
+			ok: false,
+			error: "No MusicXML score found inside that .mxl file.",
+		};
+	}
+	const data = await readZipEntry(bytes, chosen);
+	if (!data) {
+		return { ok: false, error: "Couldn't unpack that .mxl file." };
+	}
+	return parseMusicXml(new TextDecoder().decode(data));
+};
+
+export const importSongFile = async (
 	fileName: string,
 	buffer: ArrayBuffer,
-): FileImportResult => {
+): Promise<FileImportResult> => {
 	const lower = fileName.toLowerCase();
 	if (lower.endsWith(".mid") || lower.endsWith(".midi")) {
 		return parseMidi(buffer);
 	}
 	if (lower.endsWith(".musicxml") || lower.endsWith(".xml")) {
 		return parseMusicXml(new TextDecoder().decode(buffer));
+	}
+	if (lower.endsWith(".mxl")) {
+		return parseMxl(buffer);
 	}
 	if (lower.endsWith(".txt")) {
 		const parsed = parseMelody(new TextDecoder().decode(buffer));
@@ -364,6 +485,6 @@ export const importSongFile = (
 	}
 	return {
 		ok: false,
-		error: "Unsupported file — use a .mid, .musicxml, .xml or .txt file.",
+		error: "Unsupported file — use a .mid, .mxl, .musicxml, .xml or .txt file.",
 	};
 };
