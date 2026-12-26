@@ -46,6 +46,15 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
 		],
 	},
+	{
+		title: "Cheat sheet tab",
+		shortcuts: [
+			{
+				keys: ["R"],
+				description: "Restart follow from the top (follow on)",
+			},
+		],
+	},
 ];
 
 const isTabKey = (value: string | null): value is TabKey =>

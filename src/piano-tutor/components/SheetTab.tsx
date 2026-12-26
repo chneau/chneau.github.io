@@ -17,6 +17,7 @@ import {
 import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
 import { noteFollowFlags } from "../sheet-follow";
 import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
+import { isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
 import { useSheetFollow } from "../useSheetFollow";
 import { EngravedSheet } from "./EngravedSheet";
@@ -114,6 +115,21 @@ export const SheetTab = ({
 	const highlightIndex =
 		follow && followState.cursor < steps.length ? followState.cursor : null;
 	const followDone = steps.length > 0 && followState.cursor >= steps.length;
+
+	useEffect(() => {
+		if (!follow) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
+				return;
+			if (event.key.toLowerCase() !== "r") return;
+			if (isTypingTarget(event.target)) return;
+			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			event.preventDefault();
+			resetFollow();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [follow, resetFollow]);
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);

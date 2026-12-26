@@ -100,12 +100,12 @@ export const useSheetFollow = (
 		return subscribe(press);
 	}, [follow, subscribe, press]);
 
-	const reset = () => {
+	const reset = useCallback(() => {
 		const fresh = initialSheetFollow();
 		stateRef.current = fresh;
 		setState(fresh);
 		persist(fresh);
-	};
+	}, [persist]);
 
 	const startAt = useCallback(
 		(index: number) => {
