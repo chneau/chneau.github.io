@@ -1,4 +1,5 @@
-import { useCallback } from "react";
+import { notifications } from "@mantine/notifications";
+import { useCallback, useEffect, useRef } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { playChime } from "./audio";
 import type { PracticeResult } from "./practice-engine";
@@ -40,6 +41,19 @@ export const usePracticeRecording = (
 		"piano-tutor:tricky",
 		{},
 	);
+	const trickyRef = useRef<TrickyMap>({});
+
+	useEffect(() => {
+		trickyRef.current = tricky;
+	}, [tricky]);
+
+	const applyTricky = useCallback(
+		(updated: TrickyMap) => {
+			trickyRef.current = updated;
+			setTricky(updated);
+		},
+		[setTricky],
+	);
 
 	const recordFinish = useCallback(
 		(pieceId: string, rangeKey: string, result: PracticeResult) => {
@@ -55,23 +69,34 @@ export const usePracticeRecording = (
 					accuracy: result.accuracy,
 				}),
 			);
-			setTricky((previous) =>
-				recordTricky(
-					resolveTricky(previous, pieceId, sliceMidis, result.tricky),
-					pieceId,
-					result.tricky,
-				),
+			const before = trickyRef.current;
+			const updated = recordTricky(
+				resolveTricky(before, pieceId, sliceMidis, result.tricky),
+				pieceId,
+				result.tricky,
 			);
+			if (updated !== before) applyTricky(updated);
+			const hadTricky = Object.keys(before[pieceId] ?? {}).length > 0;
+			const hasTricky = Object.keys(updated[pieceId] ?? {}).length > 0;
+			if (hadTricky && !hasTricky) {
+				notifications.show({
+					color: "green",
+					title: "All tricky notes cleared!",
+					message: "You played them cleanly — nice work.",
+				});
+			}
 			if (result.accuracy >= 80) playChime();
 		},
-		[setProgress, setLog, setTricky, sliceMidis],
+		[setProgress, setLog, applyTricky, sliceMidis],
 	);
 
 	const clearTricky = useCallback(
 		(pieceId: string) => {
-			setTricky((previous) => clearTrickyFor(previous, pieceId));
+			const before = trickyRef.current;
+			const updated = clearTrickyFor(before, pieceId);
+			if (updated !== before) applyTricky(updated);
 		},
-		[setTricky],
+		[applyTricky],
 	);
 
 	const trickyFor = useCallback(
