@@ -10,8 +10,9 @@ import {
 	Switch,
 	Text,
 } from "@mantine/core";
-import { Check, Plug } from "lucide-react";
+import { Check, Mic, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
+import { loadMicCalibration } from "../mic-calibration";
 import { noteName, type PhraseRange } from "../pieces";
 import {
 	dayStreak,
@@ -22,6 +23,7 @@ import {
 import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
+import { MicCheckModal } from "./MicCheckModal";
 
 const MicMeter = ({
 	microphone,
@@ -228,31 +230,60 @@ const InputsCard = ({
 }: {
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
-}) => (
-	<Card withBorder padding="md">
-		<Text fw={600} mb="xs">
-			Play with
-		</Text>
-		<Switch
-			checked={microphone.status === "listening"}
-			disabled={microphone.status === "requesting"}
-			onChange={() => microphone.toggle()}
-			label="Microphone"
-			description="Listens to your own piano or keyboard. Best for one note at a time."
-		/>
-		<MicStatusNote microphone={microphone} />
-		<MicMeter microphone={microphone} />
-		<Divider my="sm" />
-		<Text size="sm" fw={500} mb={6}>
-			MIDI keyboard
-		</Text>
-		<MidiStatus midi={midi} />
-		<Text size="xs" c="dimmed" mt="sm">
-			The keys below always work by touch or click. Space plays and pauses, L
-			listens, R starts again.
-		</Text>
-	</Card>
-);
+}) => {
+	const [checkOpen, setCheckOpen] = useState(false);
+	const [calibrated, setCalibrated] = useState(
+		() => loadMicCalibration() !== null,
+	);
+	const handleMicToggle = () => {
+		const turningOn = microphone.status !== "listening";
+		microphone.toggle();
+		if (turningOn && !calibrated) setCheckOpen(true);
+	};
+	return (
+		<Card withBorder padding="md">
+			<Text fw={600} mb="xs">
+				Play with
+			</Text>
+			<Switch
+				checked={microphone.status === "listening"}
+				disabled={microphone.status === "requesting"}
+				onChange={handleMicToggle}
+				label="Microphone"
+				description="Listens to your own piano or keyboard. Best for one note at a time."
+			/>
+			<MicStatusNote microphone={microphone} />
+			<MicMeter microphone={microphone} />
+			<Button
+				size="xs"
+				variant="subtle"
+				mt="xs"
+				leftSection={<Mic size={14} />}
+				onClick={() => setCheckOpen(true)}
+			>
+				{calibrated ? "Mic check again" : "Check microphone"}
+			</Button>
+			{checkOpen ? (
+				<MicCheckModal
+					onClose={() => {
+						setCheckOpen(false);
+						setCalibrated(loadMicCalibration() !== null);
+					}}
+					microphone={microphone}
+				/>
+			) : null}
+			<Divider my="sm" />
+			<Text size="sm" fw={500} mb={6}>
+				MIDI keyboard
+			</Text>
+			<MidiStatus midi={midi} />
+			<Text size="xs" c="dimmed" mt="sm">
+				The keys below always work by touch or click. Space plays and pauses, L
+				listens, R starts again.
+			</Text>
+		</Card>
+	);
+};
 
 type PracticeLogCardProps = {
 	readonly log: PracticeLog;

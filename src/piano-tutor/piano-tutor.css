@@ -760,3 +760,35 @@
 .pt-stats--pair {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+.pt-miccheck__live {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	padding: 14px 12px;
+	border: 1px solid var(--app-border);
+	border-radius: var(--app-radius-sm);
+	background: var(--app-surface-2);
+	text-align: center;
+}
+
+.pt-miccheck__note {
+	font-size: 44px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	color: var(--app-text);
+	min-height: 44px;
+}
+
+.pt-miccheck__cents {
+	font-size: 13px;
+	color: var(--app-text-muted);
+}
+
+.pt-miccheck__meters {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}

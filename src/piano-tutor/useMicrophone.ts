@@ -2,10 +2,12 @@ import {
 	type MutableRefObject,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { isOwnEcho } from "./audio";
+import { DEFAULT_GATE_LEVEL, loadMicCalibration } from "./mic-calibration";
 import { frequencyToMidi } from "./pieces";
 import { detectPitch } from "./pitch";
 
@@ -24,9 +26,11 @@ export type MicrophoneController = {
 	readonly status: MicrophoneStatus;
 	readonly error: string | null;
 	readonly pitchRef: MutableRefObject<MicrophonePitch | null>;
+	readonly levelRef: MutableRefObject<number>;
 	readonly start: () => void;
 	readonly stop: () => void;
 	readonly toggle: () => void;
+	readonly reloadCalibration: () => void;
 	readonly subscribe: (listener: (midi: number) => void) => () => void;
 };
 
@@ -52,6 +56,8 @@ export const useMicrophone = (): MicrophoneController => {
 	const [status, setStatus] = useState<MicrophoneStatus>("off");
 	const [error, setError] = useState<string | null>(null);
 	const pitchRef = useRef<MicrophonePitch | null>(null);
+	const levelRef = useRef(0);
+	const gateRef = useRef(DEFAULT_GATE_LEVEL);
 	const listenersRef = useRef(new Set<(midi: number) => void>());
 	const streamRef = useRef<MediaStream | null>(null);
 	const contextRef = useRef<AudioContext | null>(null);
@@ -79,6 +85,7 @@ export const useMicrophone = (): MicrophoneController => {
 			void audioContext.close().catch(() => undefined);
 		}
 		pitchRef.current = null;
+		levelRef.current = 0;
 	}, []);
 
 	const start = useCallback(() => {
@@ -95,6 +102,7 @@ export const useMicrophone = (): MicrophoneController => {
 		}
 		setStatus("requesting");
 		startingRef.current = true;
+		gateRef.current = loadMicCalibration()?.gateLevel ?? DEFAULT_GATE_LEVEL;
 		const generation = generationRef.current + 1;
 		generationRef.current = generation;
 		media
@@ -136,10 +144,20 @@ export const useMicrophone = (): MicrophoneController => {
 					const current = analyserRef.current;
 					if (!current) return;
 					current.getFloatTimeDomainData(buffer);
+					let rawEnergy = 0;
+					for (let index = 0; index < buffer.length; index++) {
+						const value = buffer[index] ?? 0;
+						rawEnergy += value * value;
+					}
+					levelRef.current = Math.sqrt(rawEnergy / buffer.length);
 					const reading = detectPitch(buffer, audioContext.sampleRate);
 					const now = performance.now();
 					let candidate: number | null = null;
-					if (reading && reading.clarity > 0.55) {
+					if (
+						reading &&
+						reading.clarity > 0.55 &&
+						reading.level >= gateRef.current
+					) {
 						const midi = frequencyToMidi(reading.frequency);
 						const nearest = Math.round(midi);
 						pitchRef.current = {
@@ -162,7 +180,7 @@ export const useMicrophone = (): MicrophoneController => {
 						}
 					}
 					if (candidate === null || !reading) {
-						previousLevel = reading?.level ?? 0;
+						previousLevel = 0;
 						return;
 					}
 					if (pendingMidi === candidate) {
@@ -174,7 +192,7 @@ export const useMicrophone = (): MicrophoneController => {
 					const level = reading.level;
 					const reattack =
 						activeMidi === candidate &&
-						level > 0.025 &&
+						level > Math.max(0.02, gateRef.current * 1.5) &&
 						level > previousLevel * 1.8 &&
 						now - lastEmitAt > 220;
 					previousLevel = level;
@@ -206,6 +224,10 @@ export const useMicrophone = (): MicrophoneController => {
 		else start();
 	}, [start, stop]);
 
+	const reloadCalibration = useCallback(() => {
+		gateRef.current = loadMicCalibration()?.gateLevel ?? DEFAULT_GATE_LEVEL;
+	}, []);
+
 	const subscribe = useCallback((listener: (midi: number) => void) => {
 		listenersRef.current.add(listener);
 		return () => {
@@ -220,5 +242,18 @@ export const useMicrophone = (): MicrophoneController => {
 		[teardown],
 	);
 
-	return { status, error, pitchRef, start, stop, toggle, subscribe };
+	return useMemo(
+		() => ({
+			status,
+			error,
+			pitchRef,
+			levelRef,
+			start,
+			stop,
+			toggle,
+			reloadCalibration,
+			subscribe,
+		}),
+		[status, error, start, stop, toggle, reloadCalibration, subscribe],
+	);
 };
