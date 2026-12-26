@@ -501,6 +501,47 @@ export const groupSteps = (
 export const usesHands = (piece: Piece): boolean =>
 	piece.notes.some((note) => note.hand !== undefined);
 
+export const otherHandOf = (
+	hand: HandMode,
+): Exclude<HandMode, "both"> | null =>
+	hand === "right" ? "left" : hand === "left" ? "right" : null;
+
+export const rangeHasHand = (
+	piece: Piece,
+	range: PhraseRange,
+	hand: Exclude<HandMode, "both">,
+): boolean =>
+	piece.notes.some(
+		(note) =>
+			note.hand === hand &&
+			note.start >= range.startBeat - 1e-6 &&
+			note.start < range.endBeat - 1e-6,
+	);
+
+export const phraseWithHand = (
+	piece: Piece,
+	phrases: readonly PhraseRange[],
+	hand: Exclude<HandMode, "both">,
+): PhraseRange | undefined =>
+	phrases.find((phrase) => rangeHasHand(piece, phrase, hand));
+
+export const accompanimentStepsFor = (
+	piece: Piece,
+	range: PhraseRange,
+	hand: Exclude<HandMode, "both">,
+	originBeat: number,
+): readonly PracticeStep[] =>
+	groupSteps(
+		piece.notes
+			.filter(
+				(note) =>
+					note.hand === hand &&
+					note.start >= range.startBeat - 1e-6 &&
+					note.start < range.endBeat - 1e-6,
+			)
+			.map((note) => ({ ...note, start: note.start - originBeat })),
+	);
+
 export const pulseBeatsOf = (meter?: string): number => {
 	if (!meter) return 1;
 	const [numeratorText, denominatorText] = meter.split("/");

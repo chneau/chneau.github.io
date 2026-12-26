@@ -9,13 +9,18 @@ import {
 	saveCustomSong,
 } from "./custom-song";
 import {
+	accompanimentStepsFor,
 	type HandMode,
 	hasBothHands,
+	otherHandOf,
 	type PhraseRange,
 	PIECES,
 	type Piece,
+	type PracticeStep,
 	phrasesOf,
+	phraseWithHand,
 	pieceForHand,
+	rangeHasHand,
 	rangesOf,
 	sliceOf,
 	wholeRange,
@@ -34,6 +39,11 @@ type PieceSelection = {
 	readonly practicePiece: Piece;
 	readonly twoHands: boolean;
 	readonly hand: HandMode;
+	readonly otherHand: "left" | "right" | null;
+	readonly otherHandOn: boolean;
+	readonly accompaniment: readonly PracticeStep[];
+	readonly changeHand: (hand: HandMode) => void;
+	readonly toggleOtherHand: () => void;
 	readonly nextRangeKey: string | null;
 	readonly selectPiece: (value: string | null) => void;
 	readonly selectRange: (key: string) => void;
@@ -41,7 +51,17 @@ type PieceSelection = {
 	readonly removeCustom: () => void;
 };
 
-export const usePieceSelection = (hand: HandMode): PieceSelection => {
+export const usePieceSelection = (): PieceSelection => {
+	const [storedHand, setStoredHand] = usePersistentState<string>(
+		"piano-tutor:hand",
+		"both",
+	);
+	const handMode: HandMode =
+		storedHand === "left" || storedHand === "right" ? storedHand : "both";
+	const [otherHandOn, setOtherHandOn] = usePersistentState<boolean>(
+		"piano-tutor:other-hand",
+		false,
+	);
 	const [pieceId, setPieceId] = usePersistentState<string>(
 		"piano-tutor:piece",
 		fallbackPiece.id,
@@ -76,7 +96,7 @@ export const usePieceSelection = (hand: HandMode): PieceSelection => {
 		[ranges, rangeKey, piece],
 	);
 	const twoHands = useMemo(() => hasBothHands(piece), [piece]);
-	const activeHand: HandMode = twoHands ? hand : "both";
+	const activeHand: HandMode = twoHands ? handMode : "both";
 	const practicePiece = useMemo(
 		() => (activeHand === "both" ? piece : pieceForHand(piece, activeHand)),
 		[piece, activeHand],
@@ -84,6 +104,14 @@ export const usePieceSelection = (hand: HandMode): PieceSelection => {
 	const slice = useMemo(
 		() => sliceOf(practicePiece, range),
 		[practicePiece, range],
+	);
+	const otherHand = twoHands ? otherHandOf(activeHand) : null;
+	const accompaniment = useMemo(
+		() =>
+			otherHand
+				? accompanimentStepsFor(piece, range, otherHand, slice.originBeat)
+				: [],
+		[otherHand, piece, range, slice.originBeat],
 	);
 	const nextRangeKey = useMemo(() => {
 		const index = phrases.findIndex((entry) => entry.key === range.key);
@@ -119,6 +147,21 @@ export const usePieceSelection = (hand: HandMode): PieceSelection => {
 		[rememberRange, piece.id],
 	);
 
+	const changeHand = useCallback(
+		(next: HandMode) => {
+			setStoredHand(next);
+			if (next !== "both" && twoHands && !rangeHasHand(piece, range, next)) {
+				const target = phraseWithHand(piece, phrases, next);
+				if (target) rememberRange(piece.id, target.key);
+			}
+		},
+		[setStoredHand, twoHands, piece, range, phrases, rememberRange],
+	);
+
+	const toggleOtherHand = useCallback(() => {
+		setOtherHandOn((previous) => !previous);
+	}, [setOtherHandOn]);
+
 	const saveCustom = useCallback(
 		(song: CustomSong) => {
 			saveCustomSong(song);
@@ -152,6 +195,11 @@ export const usePieceSelection = (hand: HandMode): PieceSelection => {
 		practicePiece,
 		twoHands,
 		hand: activeHand,
+		otherHand,
+		otherHandOn,
+		accompaniment,
+		changeHand,
+		toggleOtherHand,
 		nextRangeKey,
 		selectPiece,
 		selectRange,

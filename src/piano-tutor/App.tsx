@@ -17,9 +17,13 @@ import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
-import type { HandMode } from "./pieces";
+import type { HandMode, Piece } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
-import { EMPTY_PROGRESS, LEARNED_THRESHOLD } from "./progress";
+import {
+	EMPTY_PROGRESS,
+	LEARNED_THRESHOLD,
+	type ProgressMap,
+} from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -61,6 +65,65 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 const isTabKey = (value: string | null): value is TabKey =>
 	value === "practice" || value === "sheet" || value === "ear";
 
+const PAGE_FOOTER = (
+	<Footer
+		left="Piano Tutor · audio and microphone stay on your device"
+		right={
+			<a
+				href="https://github.com/chneau/chneau.github.io"
+				target="_blank"
+				rel="noreferrer"
+			>
+				Source on GitHub
+			</a>
+		}
+	/>
+);
+
+type HeroSectionProps = {
+	readonly piece: Piece;
+	readonly phrasesCount: number;
+	readonly bestAccuracy: number;
+	readonly learnedSections: number;
+	readonly pieces: readonly Piece[];
+	readonly progress: ProgressMap;
+	readonly customSong: CustomSong | null;
+	readonly onPieceChange: (value: string | null) => void;
+	readonly onCustomSave: (song: CustomSong) => void;
+	readonly onCustomRemove: () => void;
+};
+
+const HeroSection = ({
+	piece,
+	phrasesCount,
+	bestAccuracy,
+	learnedSections,
+	pieces,
+	progress,
+	customSong,
+	onPieceChange,
+	onCustomSave,
+	onCustomRemove,
+}: HeroSectionProps) => (
+	<header className="pt-hero pt-no-print">
+		<HeroHeader
+			piece={piece}
+			phrasesCount={phrasesCount}
+			bestAccuracy={bestAccuracy}
+			learnedSections={learnedSections}
+		/>
+		<SongPicker
+			pieces={pieces}
+			piece={piece}
+			progress={progress}
+			customSong={customSong}
+			onPieceChange={onPieceChange}
+			onCustomSave={onCustomSave}
+			onCustomRemove={onCustomRemove}
+		/>
+	</header>
+);
+
 export const App = () => (
 	<NoteInputProvider>
 		<PianoTutorPage />
@@ -82,12 +145,6 @@ const PianoTutorPage = () => {
 		"piano-tutor:metronome",
 		false,
 	);
-	const [storedHand, setStoredHand] = usePersistentState<string>(
-		"piano-tutor:hand",
-		"both",
-	);
-	const handMode: HandMode =
-		storedHand === "left" || storedHand === "right" ? storedHand : "both";
 
 	const [followRestart, setFollowRestart] = usePersistentState<boolean>(
 		"piano-tutor:follow-restart",
@@ -111,12 +168,17 @@ const PianoTutorPage = () => {
 		practicePiece,
 		twoHands,
 		hand,
+		otherHand,
+		otherHandOn,
+		accompaniment,
+		changeHand,
+		toggleOtherHand,
 		nextRangeKey,
 		selectPiece,
 		selectRange,
 		saveCustom,
 		removeCustom,
-	} = usePieceSelection(handMode);
+	} = usePieceSelection();
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
 	const loopDrill = useLoopDrill(currentSpeed);
 	const practiceSpeed = loopDrill.speed;
@@ -173,6 +235,12 @@ const PianoTutorPage = () => {
 		loopDrill.reset();
 	};
 
+	const handleHandChange = (next: HandMode) => {
+		loopDrill.reset();
+		changeHand(next);
+		setFocusPlayRequest((count) => count + 1);
+	};
+
 	const handlePracticeRange = (key: string) => {
 		setFocusPlayRequest((count) => count + 1);
 		selectRange(key);
@@ -223,23 +291,18 @@ const PianoTutorPage = () => {
 					py="md"
 				>
 					<Stack gap="md">
-						<header className="pt-hero pt-no-print">
-							<HeroHeader
-								piece={piece}
-								phrasesCount={phrases.length}
-								bestAccuracy={pieceProgress.bestAccuracy}
-								learnedSections={learnedSections}
-							/>
-							<SongPicker
-								pieces={pieces}
-								piece={piece}
-								progress={recording.progress}
-								customSong={customSong}
-								onPieceChange={handlePieceChange}
-								onCustomSave={handleCustomSave}
-								onCustomRemove={handleCustomRemove}
-							/>
-						</header>
+						<HeroSection
+							piece={piece}
+							phrasesCount={phrases.length}
+							bestAccuracy={pieceProgress.bestAccuracy}
+							learnedSections={learnedSections}
+							pieces={pieces}
+							progress={recording.progress}
+							customSong={customSong}
+							onPieceChange={handlePieceChange}
+							onCustomSave={handleCustomSave}
+							onCustomRemove={handleCustomRemove}
+						/>
 
 						<Tabs
 							value={tab}
@@ -263,14 +326,17 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="practice" pt="md">
 								<PracticeTab
-									key={`${piece.id}|${range.key}|${hand}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
+									key={`${piece.id}|${range.key}|${hand}|${otherHandOn ? "duo" : "solo"}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
 									piece={practicePiece}
 									hand={hand}
 									twoHands={twoHands}
-									onHandChange={(next) => {
+									onHandChange={handleHandChange}
+									otherHand={otherHand}
+									otherHandOn={otherHandOn}
+									accompaniment={accompaniment}
+									onToggleOtherHand={() => {
 										loopDrill.reset();
-										setFocusPlayRequest((count) => count + 1);
-										setStoredHand(next);
+										toggleOtherHand();
 									}}
 									range={range}
 									ranges={ranges}
@@ -348,18 +414,7 @@ const PianoTutorPage = () => {
 					</Stack>
 				</Box>
 			</main>
-			<Footer
-				left="Piano Tutor · audio and microphone stay on your device"
-				right={
-					<a
-						href="https://github.com/chneau/chneau.github.io"
-						target="_blank"
-						rel="noreferrer"
-					>
-						Source on GitHub
-					</a>
-				}
-			/>
+			{PAGE_FOOTER}
 		</Box>
 	);
 };

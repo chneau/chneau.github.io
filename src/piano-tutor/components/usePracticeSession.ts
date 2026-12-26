@@ -19,6 +19,7 @@ type SessionOptions = {
 	readonly lengthBeats: number;
 	readonly beatsPerBar: number;
 	readonly pulseBeats: number;
+	readonly accompaniment?: readonly PracticeStep[];
 	readonly metronome: boolean;
 	readonly restartOnWrong: boolean;
 	readonly onFinish: (result: PracticeResult) => void;
@@ -76,6 +77,7 @@ export const usePracticeSession = ({
 	lengthBeats,
 	beatsPerBar,
 	pulseBeats,
+	accompaniment,
 	metronome,
 	restartOnWrong,
 	onFinish,
@@ -110,6 +112,7 @@ export const usePracticeSession = ({
 				lengthBeats,
 				beatsPerBar,
 				pulseBeats,
+				accompaniment,
 				metronome,
 				restartOnWrong,
 			},

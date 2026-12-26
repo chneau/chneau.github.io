@@ -52,6 +52,7 @@ export type PracticeEngineConfig = {
 	readonly lengthBeats: number;
 	readonly beatsPerBar: number;
 	readonly pulseBeats?: number;
+	readonly accompaniment?: readonly PracticeStep[];
 	readonly metronome: boolean;
 	readonly restartOnWrong: boolean;
 };
@@ -100,8 +101,15 @@ export const createPracticeEngine = (
 	config: PracticeEngineConfig,
 	callbacks: PracticeEngineCallbacks,
 ): PracticeEngine => {
-	const { steps, mode, lengthBeats, beatsPerBar, metronome, restartOnWrong } =
-		config;
+	const {
+		steps,
+		mode,
+		lengthBeats,
+		beatsPerBar,
+		accompaniment = [],
+		metronome,
+		restartOnWrong,
+	} = config;
 	const countInBeats = Math.max(1, beatsPerBar);
 	const pulseBeats =
 		config.pulseBeats && config.pulseBeats > 0 ? config.pulseBeats : 1;
@@ -142,6 +150,7 @@ export const createPracticeEngine = (
 	let noticeTone: NoticeTone = "info";
 	let countInPulse = -pulsesPerBar;
 	let metronomePulse = -1;
+	let accompanimentIndex = 0;
 	let followRate = beatsPerSecond;
 	let followLastBeat = 0;
 	let followLastHitAt = 0;
@@ -209,6 +218,7 @@ export const createPracticeEngine = (
 		noticeTone = "info";
 		countInPulse = -pulsesPerBar;
 		metronomePulse = -1;
+		accompanimentIndex = 0;
 		followRate = beatsPerSecond;
 		followLastBeat = 0;
 		followLastHitAt = 0;
@@ -234,6 +244,18 @@ export const createPracticeEngine = (
 		});
 	};
 
+	const playAccompaniment = () => {
+		while (accompanimentIndex < accompaniment.length) {
+			const step = accompaniment[accompanimentIndex];
+			if (!step || timeBeats < step.beat - 1e-3) break;
+			step.midis.forEach((midi, noteIndex) => {
+				const noteDuration = step.durations[noteIndex] ?? step.duration;
+				playTone(midi, Math.max(0.35, noteDuration * secondsPerBeat * 1.05));
+			});
+			accompanimentIndex++;
+		}
+	};
+
 	const tick = (now: number) => {
 		raf = 0;
 		if (status !== "playing" || disposed) return;
@@ -250,6 +272,7 @@ export const createPracticeEngine = (
 					? followRate
 					: beatsPerSecond);
 		}
+		playAccompaniment();
 		let changed = false;
 
 		if (runKind === "demo" || mode === "tempo") {

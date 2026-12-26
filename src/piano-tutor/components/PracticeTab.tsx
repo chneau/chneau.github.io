@@ -12,6 +12,7 @@ import {
 	BookOpen,
 	CaseSensitive,
 	Ear,
+	Hand,
 	Lightbulb,
 	Metronome,
 	Mic,
@@ -39,6 +40,7 @@ import {
 	type PhraseRange,
 	type Piece,
 	type PieceSlice,
+	type PracticeStep,
 	pulseBeatsOf,
 } from "../pieces";
 import {
@@ -92,6 +94,10 @@ type PracticeTabProps = {
 	readonly hand: HandMode;
 	readonly twoHands: boolean;
 	readonly onHandChange: (hand: HandMode) => void;
+	readonly otherHand: "left" | "right" | null;
+	readonly otherHandOn: boolean;
+	readonly accompaniment: readonly PracticeStep[];
+	readonly onToggleOtherHand: () => void;
 	readonly autoRunToken: number;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
@@ -127,6 +133,9 @@ type ControlsProps = {
 	readonly hand: HandMode;
 	readonly twoHands: boolean;
 	readonly onHandChange: (hand: HandMode) => void;
+	readonly otherHand: "left" | "right" | null;
+	readonly otherHandOn: boolean;
+	readonly onToggleOtherHand: () => void;
 	readonly showSheet: boolean;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
@@ -192,6 +201,9 @@ const ControlGroup = ({
 	hand,
 	twoHands,
 	onHandChange,
+	otherHand,
+	otherHandOn,
+	onToggleOtherHand,
 	showSheet,
 	soundOn,
 	metronomeOn,
@@ -285,6 +297,18 @@ const ControlGroup = ({
 				}
 			/>
 		) : null}
+		{twoHands && otherHand ? (
+			<ToggleButton
+				active={otherHandOn}
+				labelOff={`${otherHand === "left" ? "Left" : "Right"} hand off — play it yourself`}
+				labelOn={`${otherHand === "left" ? "Left" : "Right"} hand plays along — the app plays it for you`}
+				ariaOff={`Play the ${otherHand} hand along`}
+				ariaOn={`Turn ${otherHand}-hand accompaniment off`}
+				onClick={onToggleOtherHand}
+			>
+				<Hand size={16} />
+			</ToggleButton>
+		) : null}
 		<SegmentedControl
 			size="sm"
 			data={SPEED_OPTIONS}
@@ -336,6 +360,9 @@ const PracticeControls = ({
 	hand,
 	twoHands,
 	onHandChange,
+	otherHand,
+	otherHandOn,
+	onToggleOtherHand,
 	showSheet,
 	soundOn,
 	metronomeOn,
@@ -410,6 +437,9 @@ const PracticeControls = ({
 				hand={hand}
 				twoHands={twoHands}
 				onHandChange={onHandChange}
+				otherHand={otherHand}
+				otherHandOn={otherHandOn}
+				onToggleOtherHand={onToggleOtherHand}
 				showSheet={showSheet}
 				soundOn={soundOn}
 				metronomeOn={metronomeOn}
@@ -442,6 +472,10 @@ export const PracticeTab = ({
 	hand,
 	twoHands,
 	onHandChange,
+	otherHand,
+	otherHandOn,
+	accompaniment,
+	onToggleOtherHand,
 	autoRunToken,
 	soundOn,
 	metronomeOn,
@@ -487,6 +521,7 @@ export const PracticeTab = ({
 		lengthBeats: slice.lengthBeats,
 		beatsPerBar: piece.beatsPerBar,
 		pulseBeats: pulseBeatsOf(piece.meter),
+		accompaniment: otherHandOn ? accompaniment : undefined,
 		metronome: metronomeOn,
 		restartOnWrong,
 		onFinish,
@@ -585,6 +620,9 @@ export const PracticeTab = ({
 					hand={hand}
 					twoHands={twoHands}
 					onHandChange={onHandChange}
+					otherHand={otherHand}
+					otherHandOn={otherHandOn}
+					onToggleOtherHand={onToggleOtherHand}
 					showSheet={sheetOn}
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
