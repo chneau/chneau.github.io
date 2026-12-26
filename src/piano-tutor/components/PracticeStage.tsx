@@ -385,6 +385,11 @@ export const PracticeStage = ({
 		}),
 		[slice.range.startBar, slice.range.endBar],
 	);
+	const sectionRange = useMemo<readonly [number, number]>(() => {
+		const midis = slice.steps.flatMap((step) => step.midis);
+		if (midis.length === 0) return piece.range;
+		return [Math.min(...midis), Math.max(...midis)];
+	}, [slice, piece.range]);
 
 	return (
 		<div className="pt-stagewrap">
@@ -418,14 +423,14 @@ export const PracticeStage = ({
 			) : null}
 			<StageCanvas
 				slice={slice}
-				low={piece.range[0]}
-				high={piece.range[1]}
+				low={sectionRange[0]}
+				high={sectionRange[1]}
 				beatsPerBar={piece.beatsPerBar}
 				engine={engine}
 			/>
 			<Keyboard
-				low={piece.range[0]}
-				high={piece.range[1]}
+				low={sectionRange[0]}
+				high={sectionRange[1]}
 				label={`Piano keys for ${piece.title}`}
 				expected={expected}
 				flash={flash}
