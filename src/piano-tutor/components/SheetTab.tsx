@@ -2,7 +2,6 @@ import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { Printer } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
-import { useNoteInput } from "../note-input";
 import {
 	beatCountLabel,
 	groupSteps,
@@ -16,25 +15,15 @@ import {
 	usedKeyLetters,
 } from "../pieces";
 import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
-import {
-	followPress,
-	initialSheetFollow,
-	noteFollowFlags,
-	type SheetFollowState,
-} from "../sheet-follow";
+import { noteFollowFlags } from "../sheet-follow";
 import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
+import { useSheetFollow } from "../useSheetFollow";
 import { EngravedSheet } from "./EngravedSheet";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
 
 const FLASH_MS = 260;
-
-type StoredFollowProgress = {
-	readonly pieceId: string;
-	readonly cursor: number;
-	readonly partial: readonly number[];
-};
 
 type SheetTabProps = {
 	readonly piece: Piece;
@@ -83,37 +72,13 @@ export const SheetTab = ({
 	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
 	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
 	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
-	const { subscribe } = useNoteInput();
-	const [follow, setFollow] = usePersistentState<boolean>(
-		"piano-tutor:sheet-follow",
-		false,
-	);
 	const [showLetters, setShowLetters] = usePersistentState<boolean>(
 		"piano-tutor:sheet-letters",
 		true,
 	);
-	const [progress, setProgress] = usePersistentState<StoredFollowProgress>(
-		"piano-tutor:sheet-follow-progress",
-		{ pieceId: "", cursor: 0, partial: [] },
-	);
-	const [followState, setFollowState] = useState<SheetFollowState>(() => {
-		if (progress.pieceId !== piece.id) return initialSheetFollow();
-		return {
-			cursor: Math.min(progress.cursor, steps.length),
-			partial: progress.partial,
-			wrong: null,
-		};
-	});
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const nonceRef = useRef(0);
 	const flashTimerRef = useRef(0);
-	const activeStep = follow ? steps[followState.cursor] : undefined;
-	const activeBarIndex = activeStep
-		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
-		: null;
-	const highlightIndex =
-		follow && followState.cursor < steps.length ? followState.cursor : null;
-	const followDone = steps.length > 0 && followState.cursor >= steps.length;
 
 	const triggerFlash = useCallback(
 		(midi: number, verdict: KeyFlash["verdict"]) => {
@@ -127,32 +92,28 @@ export const SheetTab = ({
 
 	useEffect(() => () => window.clearTimeout(flashTimerRef.current), []);
 
-	const followStateRef = useRef<SheetFollowState>(followState);
-	const resetFollow = () => {
-		const fresh = initialSheetFollow();
-		followStateRef.current = fresh;
-		setFollowState(fresh);
-		setProgress({ pieceId: piece.id, cursor: 0, partial: [] });
-	};
-	const applyFollowNote = useCallback(
-		(midi: number) => {
-			const outcome = followPress(followStateRef.current, midi, steps);
-			followStateRef.current = outcome.state;
-			setFollowState(outcome.state);
-			setProgress({
-				pieceId: piece.id,
-				cursor: outcome.state.cursor,
-				partial: outcome.state.partial,
-			});
-			triggerFlash(midi, outcome.verdict === "wrong" ? "wrong" : "hit");
+	const handleVerdict = useCallback(
+		(midi: number, wrong: boolean) => {
+			triggerFlash(midi, wrong ? "wrong" : "hit");
 		},
-		[steps, triggerFlash, piece.id, setProgress],
+		[triggerFlash],
 	);
+	const {
+		follow,
+		setFollow,
+		state: followState,
+		reset: resetFollow,
+		startAt: startFollowFrom,
+		press: applyFollowNote,
+	} = useSheetFollow(piece, steps, handleVerdict);
 
-	useEffect(() => {
-		if (!follow) return;
-		return subscribe(applyFollowNote);
-	}, [follow, subscribe, applyFollowNote]);
+	const activeStep = follow ? steps[followState.cursor] : undefined;
+	const activeBarIndex = activeStep
+		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
+		: null;
+	const highlightIndex =
+		follow && followState.cursor < steps.length ? followState.cursor : null;
+	const followDone = steps.length > 0 && followState.cursor >= steps.length;
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);
@@ -160,13 +121,20 @@ export const SheetTab = ({
 	};
 
 	const handlePickBar = useCallback(
-		(_stepBeat: number, bar: number) => {
+		(stepBeat: number, bar: number) => {
+			if (follow) {
+				const index = steps.findIndex(
+					(step) => Math.abs(step.beat - stepBeat) < 0.01,
+				);
+				if (index >= 0) startFollowFrom(index);
+				return;
+			}
 			const target = ranges.find(
 				(entry) => bar >= entry.startBar && bar <= entry.endBar,
 			);
 			if (target) onPracticeRange(target.key);
 		},
-		[ranges, onPracticeRange],
+		[follow, steps, startFollowFrom, ranges, onPracticeRange],
 	);
 
 	const handleFollowChange = (on: boolean) => {
@@ -272,8 +240,12 @@ export const SheetTab = ({
 				doneCount={follow ? followState.cursor : 0}
 				tricky={trickySet}
 				onPickStep={handlePickBar}
+				pickAction={follow ? "start following here" : "tap to practise"}
 				showLetters={showLetters}
 				onToggleLetters={() => setShowLetters(!showLetters)}
+				onRestartFollow={
+					follow && followState.cursor > 0 ? resetFollow : undefined
+				}
 			/>
 
 			<div className="pt-sheet__legend">

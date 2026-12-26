@@ -11,6 +11,7 @@ import {
 import {
 	BookOpen,
 	CaseSensitive,
+	Ear,
 	Lightbulb,
 	Metronome,
 	Mic,
@@ -32,6 +33,7 @@ import {
 	useState,
 } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
+import { playTone, primeAudio } from "../audio";
 import type { PhraseRange, Piece, PieceSlice } from "../pieces";
 import {
 	accuracyOf,
@@ -113,6 +115,7 @@ type ControlsProps = {
 	readonly restartOnWrong: boolean;
 	readonly micOn: boolean;
 	readonly lettersOn: boolean;
+	readonly canHear: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -124,11 +127,12 @@ type ControlsProps = {
 	readonly onToggleSheet: () => void;
 	readonly onToggleLetters: () => void;
 	readonly onToggleFollowRestart: () => void;
+	readonly onHear: () => void;
 };
 
 type ControlGroupProps = Omit<
 	ControlsProps,
-	"snapshot" | "session" | "playRef"
+	"snapshot" | "session" | "playRef" | "canHear" | "onHear"
 >;
 
 type ToggleButtonProps = {
@@ -301,6 +305,7 @@ const PracticeControls = ({
 	restartOnWrong,
 	micOn,
 	lettersOn,
+	canHear,
 	session,
 	playRef,
 	onModeChange,
@@ -312,6 +317,7 @@ const PracticeControls = ({
 	onToggleSheet,
 	onToggleLetters,
 	onToggleFollowRestart,
+	onHear,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
 	const playLabel = playing
@@ -346,6 +352,17 @@ const PracticeControls = ({
 					onClick={session.restart}
 				>
 					<RotateCcw size={18} />
+				</ActionIcon>
+			</Tooltip>
+			<Tooltip label="Hear the note you need next">
+				<ActionIcon
+					size={42}
+					variant="default"
+					aria-label="Hear the current note"
+					disabled={!canHear}
+					onClick={onHear}
+				>
+					<Ear size={18} />
 				</ActionIcon>
 			</Tooltip>
 			<ControlGroup
@@ -472,6 +489,13 @@ export const PracticeTab = ({
 		return step ? step.midis : EMPTY_MIDIS;
 	}, [slice, snapshot.status, snapshot.stepIndex]);
 
+	const hearNote = () => {
+		const midi = expected[0];
+		if (midi === undefined) return;
+		primeAudio();
+		playTone(midi, 1);
+	};
+
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? null : accuracyOf(snapshot);
 	const total = slice.steps.length;
@@ -521,6 +545,7 @@ export const PracticeTab = ({
 					restartOnWrong={restartOnWrong}
 					micOn={microphone.status === "listening"}
 					lettersOn={showLetters}
+					canHear={expected.length > 0}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
@@ -528,6 +553,7 @@ export const PracticeTab = ({
 					onToggleMic={microphone.toggle}
 					onToggleSound={onToggleSound}
 					onToggleLetters={() => setShowLetters(!showLetters)}
+					onHear={hearNote}
 					onToggleMetronome={onToggleMetronome}
 					onToggleLoopDrill={onToggleLoopDrill}
 					onToggleSheet={() => setSheetOn(!sheetOn)}

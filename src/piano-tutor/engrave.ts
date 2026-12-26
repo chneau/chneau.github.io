@@ -276,6 +276,7 @@ export const renderEngravedSheet = (
 	tricky?: ReadonlySet<number>,
 	onPickStep?: (stepBeat: number, bar: number) => void,
 	showLetters = true,
+	pickAction = "tap to practise",
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 2;
@@ -447,7 +448,7 @@ export const renderEngravedSheet = (
 					if (group) {
 						group.setAttribute("data-pick", "1");
 						const tip = document.createElementNS(SVG_NS, "title");
-						tip.textContent = `Bar ${bar} — tap to practise`;
+						tip.textContent = `Bar ${bar} — ${pickAction}`;
 						group.insertBefore(tip, pill);
 						group.addEventListener("click", () =>
 							onPickStep(event.stepBeat, bar),
@@ -466,7 +467,7 @@ export const renderEngravedSheet = (
 				const group = document.createElementNS(SVG_NS, "g");
 				group.setAttribute("data-pick", "1");
 				const tip = document.createElementNS(SVG_NS, "title");
-				tip.textContent = `Bar ${bar} — tap to practise`;
+				tip.textContent = `Bar ${bar} — ${pickAction}`;
 				group.appendChild(tip);
 				group.appendChild(hit);
 				group.addEventListener("click", () => onPickStep(event.stepBeat, bar));

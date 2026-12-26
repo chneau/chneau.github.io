@@ -1,4 +1,5 @@
-import { Card, Group, Switch, Text } from "@mantine/core";
+import { Button, Card, Group, Switch, Text } from "@mantine/core";
+import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
 	type EngraveResult,
@@ -15,6 +16,7 @@ type SheetCanvasProps = {
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
+	readonly pickAction?: string;
 	readonly showLetters?: boolean;
 	readonly scrollBlock: "center" | "nearest";
 };
@@ -38,6 +40,7 @@ const SheetCanvas = ({
 	wrong = false,
 	tricky,
 	onPickStep,
+	pickAction = "tap to practise",
 	showLetters = true,
 	scrollBlock,
 }: SheetCanvasProps) => {
@@ -77,11 +80,21 @@ const SheetCanvas = ({
 			tricky,
 			onPickStep,
 			showLetters,
+			pickAction,
 		);
 		applyDoneColors(result, doneRef.current);
 		sheetRef.current = result;
 		setSheet(result);
-	}, [piece, width, firstBar, lastBar, tricky, onPickStep, showLetters]);
+	}, [
+		piece,
+		width,
+		firstBar,
+		lastBar,
+		tricky,
+		onPickStep,
+		showLetters,
+		pickAction,
+	]);
 
 	useEffect(() => {
 		doneRef.current = doneCount;
@@ -156,8 +169,10 @@ type EngravedSheetProps = {
 	readonly doneCount: number;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
+	readonly pickAction?: string;
 	readonly showLetters?: boolean;
 	readonly onToggleLetters?: () => void;
+	readonly onRestartFollow?: () => void;
 };
 
 export const EngravedSheet = ({
@@ -166,8 +181,10 @@ export const EngravedSheet = ({
 	doneCount,
 	tricky,
 	onPickStep,
+	pickAction,
 	showLetters = true,
 	onToggleLetters,
+	onRestartFollow,
 }: EngravedSheetProps) => (
 	<Card withBorder padding="md" className="pt-sheet__engraved">
 		<Group
@@ -177,20 +194,33 @@ export const EngravedSheet = ({
 			className="pt-no-print"
 		>
 			<Text fw={600}>Engraved sheet (drawn live)</Text>
-			{onToggleLetters ? (
-				<Switch
-					size="xs"
-					label="Show letter names"
-					checked={showLetters}
-					onChange={onToggleLetters}
-				/>
-			) : null}
+			<Group gap="xs" align="center">
+				{onRestartFollow ? (
+					<Button
+						size="xs"
+						variant="light"
+						leftSection={<RotateCcw size={13} />}
+						onClick={onRestartFollow}
+					>
+						Restart
+					</Button>
+				) : null}
+				{onToggleLetters ? (
+					<Switch
+						size="xs"
+						label="Show letter names"
+						checked={showLetters}
+						onChange={onToggleLetters}
+					/>
+				) : null}
+			</Group>
 		</Group>
 		<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
 			Generated in your browser from the song’s notes. Tap any note to practise
-			its section. Turn letter names off to read the plain notes. Turn on
-			“Follow my playing” above: the highlight follows the note your microphone
-			hears and played notes turn green.
+			its section — or, with “Follow my playing” on, to start following from
+			there. Turn letter names off to read the plain notes. With follow on the
+			highlight follows the note your microphone hears and played notes turn
+			green.
 		</Text>
 		<div className="pt-engrave">
 			<SheetCanvas
@@ -199,6 +229,7 @@ export const EngravedSheet = ({
 				doneCount={doneCount}
 				tricky={tricky}
 				onPickStep={onPickStep}
+				pickAction={pickAction}
 				showLetters={showLetters}
 				scrollBlock="center"
 			/>
