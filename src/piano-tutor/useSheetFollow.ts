@@ -8,7 +8,14 @@ import {
 	type SheetFollowState,
 } from "./sheet-follow";
 
-type StoredFollowProgress = {
+type StoredFollow = {
+	readonly cursor: number;
+	readonly partial: readonly number[];
+};
+
+type StoredFollowMap = Readonly<Record<string, StoredFollow>>;
+
+type LegacyFollowProgress = {
 	readonly pieceId: string;
 	readonly cursor: number;
 	readonly partial: readonly number[];
@@ -33,33 +40,59 @@ export const useSheetFollow = (
 		"piano-tutor:sheet-follow",
 		false,
 	);
-	const [progress, setProgress] = usePersistentState<StoredFollowProgress>(
+	const [stored, setStored] = usePersistentState<StoredFollowMap>(
+		"piano-tutor:sheet-follow-per-piece",
+		{},
+	);
+	const [legacy] = usePersistentState<LegacyFollowProgress>(
 		"piano-tutor:sheet-follow-progress",
 		{ pieceId: "", cursor: 0, partial: [] },
 	);
 	const [state, setState] = useState<SheetFollowState>(() => {
-		if (progress.pieceId !== piece.id) return initialSheetFollow();
+		const saved =
+			stored[piece.id] ??
+			(legacy.pieceId === piece.id
+				? { cursor: legacy.cursor, partial: legacy.partial }
+				: undefined);
+		if (!saved) return initialSheetFollow();
 		return {
-			cursor: Math.min(progress.cursor, steps.length),
-			partial: progress.partial,
+			cursor: Math.min(saved.cursor, steps.length),
+			partial: saved.partial,
 			wrong: null,
 		};
 	});
 	const stateRef = useRef(state);
+
+	const persist = useCallback(
+		(next: SheetFollowState) => {
+			setStored((previous) => {
+				const current = previous[piece.id];
+				if (
+					current &&
+					current.cursor === next.cursor &&
+					current.partial.length === next.partial.length &&
+					current.partial.every((midi, index) => midi === next.partial[index])
+				) {
+					return previous;
+				}
+				return {
+					...previous,
+					[piece.id]: { cursor: next.cursor, partial: next.partial },
+				};
+			});
+		},
+		[piece.id, setStored],
+	);
 
 	const press = useCallback(
 		(midi: number) => {
 			const outcome = followPress(stateRef.current, midi, steps);
 			stateRef.current = outcome.state;
 			setState(outcome.state);
-			setProgress({
-				pieceId: piece.id,
-				cursor: outcome.state.cursor,
-				partial: outcome.state.partial,
-			});
+			persist(outcome.state);
 			onVerdict(midi, outcome.verdict === "wrong");
 		},
-		[steps, piece.id, setProgress, onVerdict],
+		[steps, persist, onVerdict],
 	);
 
 	useEffect(() => {
@@ -71,7 +104,7 @@ export const useSheetFollow = (
 		const fresh = initialSheetFollow();
 		stateRef.current = fresh;
 		setState(fresh);
-		setProgress({ pieceId: piece.id, cursor: 0, partial: [] });
+		persist(fresh);
 	};
 
 	const startAt = useCallback(
@@ -83,9 +116,9 @@ export const useSheetFollow = (
 			};
 			stateRef.current = next;
 			setState(next);
-			setProgress({ pieceId: piece.id, cursor: index, partial: [] });
+			persist(next);
 		},
-		[piece.id, setProgress],
+		[persist],
 	);
 
 	return { follow, setFollow, state, reset, startAt, press };
