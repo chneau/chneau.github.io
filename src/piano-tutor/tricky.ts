@@ -8,6 +8,14 @@ export type TrickyEntry = {
 
 export const EMPTY_TRICKY: TrickyCounts = {};
 
+export const trickyMidis = (counts: TrickyCounts): ReadonlySet<number> => {
+	const midis = new Set<number>();
+	for (const [key, count] of Object.entries(counts)) {
+		if (count > 0) midis.add(Number(key));
+	}
+	return midis;
+};
+
 export const recordTricky = (
 	map: TrickyMap,
 	pieceId: string,

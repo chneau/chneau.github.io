@@ -19,7 +19,7 @@ import {
 	type TimingCounts,
 } from "../practice-engine";
 import { activeStepOf, captionFor } from "../practice-view";
-import type { TrickyCounts } from "../tricky";
+import { type TrickyCounts, trickyMidis } from "../tricky";
 import { StageSheet } from "./EngravedSheet";
 import { Keyboard } from "./Keyboard";
 import { StageCanvas } from "./StageCanvas";
@@ -358,6 +358,7 @@ export const PracticeStage = ({
 		sectionStart,
 		slice.steps.length,
 	);
+	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
 	const section = useMemo(
 		() => ({
 			firstBar: slice.range.startBar,
@@ -385,6 +386,7 @@ export const PracticeStage = ({
 						highlightIndex={sheet.highlight}
 						doneCount={sheet.done}
 						wrong={flash?.verdict === "wrong"}
+						tricky={trickySet}
 					/>
 					{snapshot.countIn > 0 ? (
 						<span className="pt-countin" aria-hidden="true">

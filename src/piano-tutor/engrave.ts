@@ -200,6 +200,7 @@ const appendLabel = (
 	text: string,
 	x: number,
 	y: number,
+	tricky: boolean,
 ): Element => {
 	const fill = text.includes("♯") ? BLACK_KEY_LABEL : WHITE_KEY_LABEL;
 	const group = document.createElementNS(SVG_NS, "g");
@@ -211,6 +212,10 @@ const appendLabel = (
 	pill.setAttribute("rx", "12");
 	pill.setAttribute("fill", fill);
 	pill.setAttribute("data-base", fill);
+	if (tricky) {
+		pill.setAttribute("stroke", "#e5484d");
+		pill.setAttribute("stroke-width", "1.8");
+	}
 	const label = document.createElementNS(SVG_NS, "text");
 	label.setAttribute("x", x.toFixed(1));
 	label.setAttribute("y", (y + 0.5).toFixed(1));
@@ -246,6 +251,7 @@ export const renderEngravedSheet = (
 	piece: Piece,
 	width: number,
 	section?: EngraveSection,
+	tricky?: ReadonlySet<number>,
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 2;
@@ -403,6 +409,7 @@ export const renderEngravedSheet = (
 				pitchLetter(event.midi),
 				centerX,
 				labelRow,
+				tricky?.has(event.midi) ?? false,
 			);
 			spotMap.set(key, {
 				x: centerX,

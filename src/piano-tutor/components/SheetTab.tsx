@@ -21,7 +21,7 @@ import {
 	noteFollowFlags,
 	type SheetFollowState,
 } from "../sheet-follow";
-import { type TrickyCounts, topTricky } from "../tricky";
+import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import { EngravedSheet } from "./EngravedSheet";
 import { Keyboard, type KeyFlash } from "./Keyboard";
@@ -78,6 +78,7 @@ export const SheetTab = ({
 	const usedMidis = useMemo(() => uniqueMidis(piece.notes), [piece]);
 	const letters = useMemo(() => usedKeyLetters(piece.notes), [piece]);
 	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
+	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
 	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
 	const { subscribe } = useNoteInput();
 	const [follow, setFollow] = usePersistentState<boolean>(
@@ -251,6 +252,7 @@ export const SheetTab = ({
 				piece={piece}
 				highlightIndex={highlightIndex}
 				doneCount={follow ? followState.cursor : 0}
+				tricky={trickySet}
 			/>
 
 			<div className="pt-sheet__legend">

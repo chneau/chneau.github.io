@@ -13,6 +13,7 @@ type SheetCanvasProps = {
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
 	readonly wrong?: boolean;
+	readonly tricky?: ReadonlySet<number>;
 	readonly scrollBlock: "center" | "nearest";
 };
 
@@ -22,6 +23,7 @@ const SheetCanvas = ({
 	highlightIndex,
 	doneCount,
 	wrong = false,
+	tricky,
 	scrollBlock,
 }: SheetCanvasProps) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
@@ -50,14 +52,14 @@ const SheetCanvas = ({
 			firstBar !== undefined && lastBar !== undefined
 				? { firstBar, lastBar }
 				: undefined;
-		const result = renderEngravedSheet(host, piece, width, range);
+		const result = renderEngravedSheet(host, piece, width, range, tricky);
 		result.labels.forEach((label, index) => {
 			if (!label) return;
 			const base = label.getAttribute("data-base") ?? "#2563eb";
 			label.setAttribute("fill", index < doneCount ? "#16a34a" : base);
 		});
 		setSheet(result);
-	}, [piece, width, doneCount, firstBar, lastBar]);
+	}, [piece, width, doneCount, firstBar, lastBar, tricky]);
 
 	const spot =
 		sheet && highlightIndex !== null ? sheet.spots[highlightIndex] : undefined;
@@ -100,12 +102,14 @@ type EngravedSheetProps = {
 	readonly piece: Piece;
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
+	readonly tricky?: ReadonlySet<number>;
 };
 
 export const EngravedSheet = ({
 	piece,
 	highlightIndex,
 	doneCount,
+	tricky,
 }: EngravedSheetProps) => (
 	<Card withBorder padding="md">
 		<Text fw={600} className="pt-no-print">
@@ -121,6 +125,7 @@ export const EngravedSheet = ({
 				piece={piece}
 				highlightIndex={highlightIndex}
 				doneCount={doneCount}
+				tricky={tricky}
 				scrollBlock="center"
 			/>
 		</div>
@@ -133,6 +138,7 @@ type StageSheetProps = {
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
 	readonly wrong?: boolean;
+	readonly tricky?: ReadonlySet<number>;
 };
 
 export const StageSheet = ({
@@ -141,6 +147,7 @@ export const StageSheet = ({
 	highlightIndex,
 	doneCount,
 	wrong = false,
+	tricky,
 }: StageSheetProps) => (
 	<div className="pt-engrave pt-engrave--stage">
 		<SheetCanvas
@@ -149,6 +156,7 @@ export const StageSheet = ({
 			highlightIndex={highlightIndex}
 			doneCount={doneCount}
 			wrong={wrong}
+			tricky={tricky}
 			scrollBlock="nearest"
 		/>
 	</div>
