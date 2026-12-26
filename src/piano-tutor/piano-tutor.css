@@ -771,6 +771,10 @@
 	filter: brightness(1.18);
 }
 
+.pt-engrave__host g[data-pick]:hover rect[fill="transparent"] {
+	fill: rgba(37, 99, 235, 0.2);
+}
+
 .pt-engrave__host {
 	position: relative;
 	z-index: 1;

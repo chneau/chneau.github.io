@@ -451,6 +451,23 @@ export const renderEngravedSheet = (
 						);
 					}
 				}
+			} else if (onPickStep) {
+				const bar = Math.floor(event.stepBeat / bpb) + 1;
+				const hit = document.createElementNS(SVG_NS, "rect");
+				hit.setAttribute("x", (centerX - 14).toFixed(1));
+				hit.setAttribute("y", (centerY - 14).toFixed(1));
+				hit.setAttribute("width", "28");
+				hit.setAttribute("height", "28");
+				hit.setAttribute("fill", "transparent");
+				hit.setAttribute("stroke", "none");
+				const group = document.createElementNS(SVG_NS, "g");
+				group.setAttribute("data-pick", "1");
+				const tip = document.createElementNS(SVG_NS, "title");
+				tip.textContent = `Bar ${bar} — tap to practise`;
+				group.appendChild(tip);
+				group.appendChild(hit);
+				group.addEventListener("click", () => onPickStep(event.stepBeat, bar));
+				svgElement.appendChild(group);
 			}
 			spotMap.set(key, {
 				x: centerX,
