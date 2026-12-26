@@ -643,11 +643,23 @@
 }
 
 .pt-sheet__barnum {
+	align-self: flex-start;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	line-height: inherit;
 	font-size: 10.5px;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: var(--app-text-muted);
+	cursor: pointer;
+}
+
+.pt-sheet__barnum:hover {
+	color: var(--mantine-primary-color-filled);
+	text-decoration: underline;
 }
 
 .pt-sheet__notes {

@@ -283,7 +283,8 @@ export const SheetTab = ({
 					small number beside a letter is how many beats to hold it.
 					{trickyNotes.length > 0
 						? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
-						: ""}
+						: ""}{" "}
+					Tap a bar name to practise that section.
 				</span>
 			</div>
 
@@ -296,7 +297,18 @@ export const SheetTab = ({
 							key={bar}
 							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
 						>
-							<span className="pt-sheet__barnum">Bar {bar}</span>
+							<button
+								type="button"
+								className="pt-sheet__barnum"
+								title={`Practise ${
+									ranges.find(
+										(entry) => bar >= entry.startBar && bar <= entry.endBar,
+									)?.label ?? `Bar ${bar}`
+								}`}
+								onClick={() => handlePickBar(0, bar)}
+							>
+								Bar {bar}
+							</button>
 							<span className="pt-sheet__notes">
 								{notes.length === 0 ? (
 									<span className="pt-sheet__rest">hold</span>
