@@ -12,6 +12,7 @@ type SheetCanvasProps = {
 	readonly section?: EngraveSection;
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
+	readonly wrong?: boolean;
 	readonly scrollBlock: "center" | "nearest";
 };
 
@@ -20,6 +21,7 @@ const SheetCanvas = ({
 	section,
 	highlightIndex,
 	doneCount,
+	wrong = false,
 	scrollBlock,
 }: SheetCanvasProps) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
@@ -80,7 +82,7 @@ const SheetCanvas = ({
 			{spot && sheet ? (
 				<div
 					ref={cursorRef}
-					className="pt-engrave__cursor"
+					className={`pt-engrave__cursor${wrong ? " pt-engrave__cursor--wrong" : ""}`}
 					style={{
 						left: `${(spot.x / sheet.width) * 100}%`,
 						top: `${(spot.top / sheet.height) * 100}%`,
@@ -128,6 +130,7 @@ type StageSheetProps = {
 	readonly section: EngraveSection;
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
+	readonly wrong?: boolean;
 };
 
 export const StageSheet = ({
@@ -135,6 +138,7 @@ export const StageSheet = ({
 	section,
 	highlightIndex,
 	doneCount,
+	wrong = false,
 }: StageSheetProps) => (
 	<div className="pt-engrave pt-engrave--stage">
 		<SheetCanvas
@@ -142,6 +146,7 @@ export const StageSheet = ({
 			section={section}
 			highlightIndex={highlightIndex}
 			doneCount={doneCount}
+			wrong={wrong}
 			scrollBlock="nearest"
 		/>
 	</div>

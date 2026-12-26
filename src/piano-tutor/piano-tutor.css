@@ -736,6 +736,17 @@
 		height 0.18s ease;
 }
 
+.pt-engrave__cursor--wrong {
+	background: linear-gradient(
+		180deg,
+		rgba(220, 38, 38, 0.04),
+		rgba(220, 38, 38, 0.4) 12%,
+		rgba(220, 38, 38, 0.4) 88%,
+		rgba(220, 38, 38, 0.04)
+	);
+	box-shadow: 0 0 22px rgba(220, 38, 38, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.pt-engrave__cursor {
 		transition: none;

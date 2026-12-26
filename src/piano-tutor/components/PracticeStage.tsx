@@ -293,6 +293,26 @@ const NowStrip = ({
 	);
 };
 
+const sheetCursor = (
+	showSheet: boolean,
+	snapshot: PracticeSnapshot,
+	sectionStart: number,
+	stepCount: number,
+): { readonly done: number; readonly highlight: number | null } => {
+	if (!showSheet) return { done: 0, highlight: null };
+	if (snapshot.status === "finished") {
+		return { done: sectionStart + stepCount, highlight: null };
+	}
+	const played =
+		snapshot.runKind === "demo"
+			? Math.max(0, snapshot.stepIndex - 1)
+			: Math.min(snapshot.stepIndex, Math.max(0, stepCount - 1));
+	return {
+		done: sectionStart + Math.min(snapshot.stepIndex, stepCount),
+		highlight: sectionStart + played,
+	};
+};
+
 type PracticeStageProps = {
 	readonly piece: Piece;
 	readonly range: PhraseRange;
@@ -332,17 +352,12 @@ export const PracticeStage = ({
 			(step) => step.beat < absolute - 0.001,
 		).length;
 	}, [piece.notes, slice]);
-	const sheetLive = showSheet && snapshot.runKind === "practice";
-	const sheetDone = sheetLive
-		? snapshot.status === "finished"
-			? sectionStart + slice.steps.length
-			: sectionStart + Math.min(snapshot.stepIndex, slice.steps.length)
-		: 0;
-	const sheetHighlight =
-		sheetLive && snapshot.status !== "finished"
-			? sectionStart +
-				Math.min(snapshot.stepIndex, Math.max(0, slice.steps.length - 1))
-			: null;
+	const sheet = sheetCursor(
+		showSheet,
+		snapshot,
+		sectionStart,
+		slice.steps.length,
+	);
 	const section = useMemo(
 		() => ({
 			firstBar: slice.range.startBar,
@@ -366,8 +381,9 @@ export const PracticeStage = ({
 				<StageSheet
 					piece={piece}
 					section={section}
-					highlightIndex={sheetHighlight}
-					doneCount={sheetDone}
+					highlightIndex={sheet.highlight}
+					doneCount={sheet.done}
+					wrong={flash?.verdict === "wrong"}
 				/>
 			) : null}
 			<StageCanvas
