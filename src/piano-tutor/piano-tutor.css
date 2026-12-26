@@ -994,6 +994,28 @@
 		font-size: 1.5rem;
 	}
 
+	.pt-hero__pick {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		max-width: none;
+	}
+
+	.pt-hero__pick .mantine-Select-root {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.pt-hero__pick .mantine-Button-root {
+		flex: none;
+		margin-top: 0 !important;
+		padding-inline: 9px;
+	}
+
+	.pt-hero__own-label {
+		display: none;
+	}
+
 	.pt-practice__main {
 		gap: 7px;
 	}

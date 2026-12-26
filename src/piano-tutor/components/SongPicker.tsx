@@ -123,8 +123,11 @@ export const SongPicker = ({
 				leftSection={customSong ? <Pencil size={14} /> : <Music size={14} />}
 				onClick={() => setCustomOpen(true)}
 				className="pt-no-print"
+				aria-label={customSong ? "Edit my song" : "Practice your own song"}
 			>
-				{customSong ? "Edit my song" : "Practice your own song…"}
+				<span className="pt-hero__own-label">
+					{customSong ? "Edit my song" : "Practice your own song…"}
+				</span>
 			</Button>
 			{customOpen ? (
 				<CustomSongModal
