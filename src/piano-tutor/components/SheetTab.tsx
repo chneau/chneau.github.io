@@ -12,12 +12,14 @@ import {
 	uniqueMidis,
 	usedKeyLetters,
 } from "../pieces";
+import { type TrickyCounts, topTricky } from "../tricky";
 import { Keyboard } from "./Keyboard";
 
 type SheetTabProps = {
 	readonly piece: Piece;
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
+	readonly tricky: TrickyCounts;
 	readonly onPracticeRange: (key: string) => void;
 	readonly onStrike: (midi: number) => void;
 };
@@ -46,12 +48,14 @@ export const SheetTab = ({
 	piece,
 	range,
 	ranges,
+	tricky,
 	onPracticeRange,
 	onStrike,
 }: SheetTabProps) => {
 	const bars = useMemo(() => barsOf(piece), [piece]);
 	const usedMidis = useMemo(() => uniqueMidis(piece.notes), [piece]);
 	const letters = useMemo(() => usedKeyLetters(piece.notes), [piece]);
+	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
 
 	return (
 		<Stack gap="md" className="pt-sheet">
@@ -78,9 +82,20 @@ export const SheetTab = ({
 			<Card withBorder padding="md" className="pt-no-print">
 				<Group justify="space-between" gap="xs" mb="xs">
 					<Text fw={600}>The keys this piece uses</Text>
-					<Badge variant="light" color="violet">
-						{letters.join(" · ")}
-					</Badge>
+					<Group gap={6}>
+						{trickyNotes.length > 0 ? (
+							<Badge variant="light" color="red">
+								Tricky{" "}
+								{trickyNotes
+									.slice(0, 3)
+									.map((entry) => `${noteName(entry.midi)} ×${entry.count}`)
+									.join(" · ")}
+							</Badge>
+						) : null}
+						<Badge variant="light" color="violet">
+							{letters.join(" · ")}
+						</Badge>
+					</Group>
 				</Group>
 				<Keyboard
 					low={piece.range[0]}
@@ -120,6 +135,9 @@ export const SheetTab = ({
 					<strong>How to read it:</strong> play the bars left to right, top to
 					bottom. <strong>G♯</strong> is the black key between G and A. The
 					small number beside a letter is how many beats to hold it.
+					{trickyNotes.length > 0
+						? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
+						: ""}
 				</span>
 			</div>
 
@@ -136,16 +154,29 @@ export const SheetTab = ({
 								{notes.length === 0 ? (
 									<span className="pt-sheet__rest">hold</span>
 								) : (
-									notes.map((note) => (
-										<span
-											key={`${note.start}-${note.midi}`}
-											className="pt-sheet__note"
-										>
-											<strong>{pitchLetter(note.midi)}</strong>
-											<small>{octaveOf(note.midi)}</small>
-											<em>{beatCountLabel(note.duration)}</em>
-										</span>
-									))
+									notes.map((note) => {
+										const fumbles = tricky[String(note.midi)] ?? 0;
+										return (
+											<span
+												key={`${note.start}-${note.midi}`}
+												className={`pt-sheet__note${fumbles > 0 ? " is-tricky" : ""}`}
+												title={
+													fumbles > 0
+														? `Tricky note — fumbled ${fumbles}× in practice`
+														: undefined
+												}
+											>
+												<strong>{pitchLetter(note.midi)}</strong>
+												<small>{octaveOf(note.midi)}</small>
+												<em>{beatCountLabel(note.duration)}</em>
+												{fumbles > 0 ? (
+													<span className="pt-sheet__fumble" aria-hidden="true">
+														×{fumbles}
+													</span>
+												) : null}
+											</span>
+										);
+									})
 								)}
 							</span>
 						</div>

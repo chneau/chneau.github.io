@@ -336,6 +336,7 @@ const PianoTutorPage = () => {
 									piece={piece}
 									range={range}
 									ranges={ranges}
+									tricky={tricky[piece.id] ?? EMPTY_TRICKY}
 									onPracticeRange={handlePracticeRange}
 									onStrike={handleStrike}
 								/>
