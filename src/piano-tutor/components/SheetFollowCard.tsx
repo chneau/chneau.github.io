@@ -1,6 +1,14 @@
-import { Alert, Button, Card, Group, Switch, Text } from "@mantine/core";
+import {
+	Alert,
+	Button,
+	Card,
+	Group,
+	SegmentedControl,
+	Switch,
+	Text,
+} from "@mantine/core";
 import { Play, RotateCcw, Volume2 } from "lucide-react";
-import type { PracticeStep } from "../pieces";
+import type { HandMode, PracticeStep } from "../pieces";
 import {
 	followPrompt,
 	remainingMidis,
@@ -13,17 +21,29 @@ type SheetFollowCardProps = {
 	readonly onFollowChange: (on: boolean) => void;
 	readonly state: SheetFollowState;
 	readonly steps: readonly PracticeStep[];
+	readonly hand: HandMode;
+	readonly twoHands: boolean;
+	readonly onHandChange: (hand: HandMode) => void;
 	readonly microphone: MicrophoneController;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
 };
 
+const FOLLOW_HANDS = [
+	{ label: "Both hands", value: "both" },
+	{ label: "Right hand", value: "right" },
+	{ label: "Left hand", value: "left" },
+];
+
 export const SheetFollowCard = ({
 	follow,
 	onFollowChange,
 	state,
 	steps,
+	hand,
+	twoHands,
+	onHandChange,
 	microphone,
 	onRestart,
 	onPlayNote,
@@ -31,6 +51,11 @@ export const SheetFollowCard = ({
 }: SheetFollowCardProps) => {
 	const remaining = remainingMidis(state, steps);
 	const done = steps.length > 0 && state.cursor >= steps.length;
+	const handleHandChange = (value: string) => {
+		if (value === "both" || value === "right" || value === "left") {
+			onHandChange(value);
+		}
+	};
 	return (
 		<Card withBorder padding="md" className="pt-no-print pt-sheet__follow">
 			<Text fw={600}>Play along on the sheet</Text>
@@ -56,6 +81,22 @@ export const SheetFollowCard = ({
 			) : null}
 			{follow ? (
 				<>
+					{twoHands ? (
+						<>
+							<Text size="xs" fw={600} mt="sm">
+								Follow one hand
+							</Text>
+							<SegmentedControl
+								size="xs"
+								fullWidth
+								mt={4}
+								aria-label="Hand to follow"
+								data={FOLLOW_HANDS}
+								value={hand}
+								onChange={handleHandChange}
+							/>
+						</>
+					) : null}
 					<Text
 						role="status"
 						aria-live="polite"
@@ -63,7 +104,7 @@ export const SheetFollowCard = ({
 						mt="sm"
 						className={`pt-follow__prompt${done ? " pt-follow__prompt--done" : ""}`}
 					>
-						{followPrompt(state, steps)}
+						{followPrompt(state, steps, hand)}
 					</Text>
 					<Group gap="xs" mt="sm">
 						<Button

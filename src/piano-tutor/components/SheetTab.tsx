@@ -5,6 +5,8 @@ import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import {
 	beatCountLabel,
 	groupSteps,
+	type HandMode,
+	hasBothHands,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -75,6 +77,7 @@ type SheetBarsProps = {
 	readonly follow: boolean;
 	readonly followState: SheetFollowState;
 	readonly steps: readonly PracticeStep[];
+	readonly hand: HandMode;
 	readonly tricky: TrickyCounts;
 	readonly onPickBar: (stepBeat: number, bar: number) => void;
 };
@@ -87,6 +90,7 @@ const SheetBars = ({
 	follow,
 	followState,
 	steps,
+	hand,
 	tricky,
 	onPickBar,
 }: SheetBarsProps) => (
@@ -118,7 +122,7 @@ const SheetBars = ({
 							notes.map((note, noteIndex) => {
 								const fumbles = tricky[String(note.midi)] ?? 0;
 								const flags = follow
-									? noteFollowFlags(note, followState, steps)
+									? noteFollowFlags(note, followState, steps, hand)
 									: { current: false, done: false };
 								return (
 									<span
@@ -311,6 +315,29 @@ export const SheetTab = ({
 	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
 	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
 	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
+	const twoHands = useMemo(() => hasBothHands(piece), [piece]);
+	const [storedFollowHand, setStoredFollowHand] = usePersistentState<string>(
+		"piano-tutor:sheet-follow-hand",
+		"both",
+	);
+	const followHand: HandMode =
+		twoHands && (storedFollowHand === "left" || storedFollowHand === "right")
+			? storedFollowHand
+			: "both";
+	const followSteps = useMemo(
+		() =>
+			followHand === "both"
+				? steps
+				: groupSteps(piece.notes.filter((note) => note.hand === followHand)),
+		[followHand, piece.notes, steps],
+	);
+	const followFullIndex = useMemo(() => {
+		if (followHand === "both") return null;
+		const byBeat = new Map(
+			steps.map((step, index) => [step.beat.toFixed(3), index]),
+		);
+		return followSteps.map((step) => byBeat.get(step.beat.toFixed(3)) ?? 0);
+	}, [followHand, followSteps, steps]);
 	const [showLetters, setShowLetters] = usePersistentState<boolean>(
 		"piano-tutor:sheet-letters",
 		true,
@@ -344,15 +371,24 @@ export const SheetTab = ({
 		reset: resetFollow,
 		startAt: startFollowFrom,
 		press: applyFollowNote,
-	} = useSheetFollow(piece, steps, handleVerdict);
+	} = useSheetFollow(piece, followSteps, handleVerdict, followHand);
 
-	const activeStep = follow ? steps[followState.cursor] : undefined;
+	const activeStep = follow ? followSteps[followState.cursor] : undefined;
 	const activeBarIndex = activeStep
 		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
 		: null;
-	const highlightIndex =
-		follow && followState.cursor < steps.length ? followState.cursor : null;
-	const followDone = steps.length > 0 && followState.cursor >= steps.length;
+	const highlightIndex = (() => {
+		if (!follow || followState.cursor >= followSteps.length) return null;
+		return followFullIndex
+			? (followFullIndex[followState.cursor] ?? null)
+			: followState.cursor;
+	})();
+	const doneIndices = useMemo(() => {
+		if (!follow || !followFullIndex) return undefined;
+		return new Set(followFullIndex.slice(0, followState.cursor));
+	}, [follow, followFullIndex, followState.cursor]);
+	const followDone =
+		followSteps.length > 0 && followState.cursor >= followSteps.length;
 
 	useFollowRestartShortcut(follow, resetFollow);
 
@@ -364,7 +400,12 @@ export const SheetTab = ({
 	const handlePickBar = useCallback(
 		(stepBeat: number, bar: number) => {
 			if (follow) {
-				const index = stepIndexForBar(steps, bar, piece.beatsPerBar, stepBeat);
+				const index = stepIndexForBar(
+					followSteps,
+					bar,
+					piece.beatsPerBar,
+					stepBeat,
+				);
 				if (index >= 0) startFollowFrom(index);
 				return;
 			}
@@ -375,7 +416,7 @@ export const SheetTab = ({
 		},
 		[
 			follow,
-			steps,
+			followSteps,
 			piece.beatsPerBar,
 			startFollowFrom,
 			ranges,
@@ -429,7 +470,10 @@ export const SheetTab = ({
 				follow={follow}
 				onFollowChange={handleFollowChange}
 				state={followState}
-				steps={steps}
+				steps={followSteps}
+				hand={followHand}
+				twoHands={twoHands}
+				onHandChange={setStoredFollowHand}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}
@@ -441,7 +485,8 @@ export const SheetTab = ({
 			<EngravedSheet
 				piece={piece}
 				highlightIndex={highlightIndex}
-				doneCount={follow ? followState.cursor : 0}
+				doneCount={follow && !followFullIndex ? followState.cursor : 0}
+				doneIndices={doneIndices}
 				wrong={flash?.verdict === "wrong"}
 				tricky={trickySet}
 				onPickStep={handlePickBar}
@@ -465,7 +510,8 @@ export const SheetTab = ({
 				activeBarIndex={activeBarIndex}
 				follow={follow}
 				followState={followState}
-				steps={steps}
+				steps={followSteps}
+				hand={followHand}
 				tricky={tricky}
 				onPickBar={handlePickBar}
 			/>

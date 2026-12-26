@@ -14,6 +14,7 @@ type SheetCanvasProps = {
 	readonly section?: EngraveSection;
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
+	readonly doneIndices?: ReadonlySet<number>;
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
@@ -25,11 +26,15 @@ type SheetCanvasProps = {
 const SPOT_TOP_OFFSET = 40;
 const FIRST_SYSTEM_TOP = 12;
 
-const applyDoneColors = (result: EngraveResult, done: number): void => {
+const applyDoneColors = (
+	result: EngraveResult,
+	done: number | ReadonlySet<number>,
+): void => {
 	result.labels.forEach((label, index) => {
 		if (!label) return;
 		const base = label.getAttribute("data-base") ?? "#2563eb";
-		label.setAttribute("fill", index < done ? "#16a34a" : base);
+		const played = typeof done === "number" ? index < done : done.has(index);
+		label.setAttribute("fill", played ? "#16a34a" : base);
 	});
 };
 
@@ -38,6 +43,7 @@ const SheetCanvas = ({
 	section,
 	highlightIndex,
 	doneCount,
+	doneIndices,
 	wrong = false,
 	tricky,
 	onPickStep,
@@ -50,7 +56,9 @@ const SheetCanvas = ({
 	const [width, setWidth] = useState(0);
 	const [sheet, setSheet] = useState<EngraveResult | null>(null);
 	const sheetRef = useRef<EngraveResult | null>(null);
-	const doneRef = useRef(doneCount);
+	const doneRef = useRef<number | ReadonlySet<number>>(
+		doneIndices ?? doneCount,
+	);
 
 	useEffect(() => {
 		const element = hostRef.current;
@@ -98,9 +106,10 @@ const SheetCanvas = ({
 	]);
 
 	useEffect(() => {
-		doneRef.current = doneCount;
-		if (sheetRef.current) applyDoneColors(sheetRef.current, doneCount);
-	}, [doneCount]);
+		const done = doneIndices ?? doneCount;
+		doneRef.current = done;
+		if (sheetRef.current) applyDoneColors(sheetRef.current, done);
+	}, [doneCount, doneIndices]);
 
 	const spot =
 		sheet && highlightIndex !== null ? sheet.spots[highlightIndex] : undefined;
@@ -240,6 +249,7 @@ type EngravedSheetProps = {
 	readonly piece: Piece;
 	readonly highlightIndex: number | null;
 	readonly doneCount: number;
+	readonly doneIndices?: ReadonlySet<number>;
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
@@ -253,6 +263,7 @@ export const EngravedSheet = ({
 	piece,
 	highlightIndex,
 	doneCount,
+	doneIndices,
 	wrong = false,
 	tricky,
 	onPickStep,
@@ -303,6 +314,7 @@ export const EngravedSheet = ({
 					piece={piece}
 					highlightIndex={highlightIndex}
 					doneCount={doneCount}
+					doneIndices={doneIndices}
 					wrong={wrong}
 					tricky={tricky}
 					onPickStep={onPickStep}

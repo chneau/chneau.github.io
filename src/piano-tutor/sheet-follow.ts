@@ -3,7 +3,12 @@ import {
 	removePersisted,
 	writePersisted,
 } from "../shared/hooks/usePersistentState";
-import { noteName, type PracticeStep } from "./pieces";
+import {
+	type HandMode,
+	noteName,
+	type PieceNote,
+	type PracticeStep,
+} from "./pieces";
 
 export type SheetFollowState = {
 	readonly cursor: number;
@@ -38,7 +43,9 @@ export const clearSheetFollowForPiece = (pieceId: string): void => {
 		writePersisted(
 			FOLLOW_MAP_KEY,
 			Object.fromEntries(
-				Object.entries(stored).filter(([key]) => key !== pieceId),
+				Object.entries(stored).filter(
+					([key]) => key !== pieceId && !key.startsWith(`${pieceId}:`),
+				),
 			),
 		);
 	}
@@ -103,10 +110,14 @@ export const stepIndexForBar = (
 };
 
 export const noteFollowFlags = (
-	note: { readonly midi: number; readonly start: number },
+	note: Pick<PieceNote, "midi" | "start" | "hand">,
 	state: SheetFollowState,
 	steps: readonly PracticeStep[],
+	hand: HandMode = "both",
 ): { readonly current: boolean; readonly done: boolean } => {
+	if (hand !== "both" && note.hand !== hand) {
+		return { current: false, done: false };
+	}
 	const step = steps[state.cursor];
 	if (!step) return { current: false, done: steps.length > 0 };
 	if (note.start < step.beat - 1e-3) return { current: false, done: true };
@@ -123,9 +134,15 @@ export const noteFollowFlags = (
 export const followPrompt = (
 	state: SheetFollowState,
 	steps: readonly PracticeStep[],
+	hand: HandMode = "both",
 ): string => {
 	const step = steps[state.cursor];
-	if (!step) return "Whole sheet done — you played every note!";
+	if (!step) {
+		if (hand === "right")
+			return "Right hand done — you played every note in it!";
+		if (hand === "left") return "Left hand done — you played every note in it!";
+		return "Whole sheet done — you played every note!";
+	}
 	const remaining = remainingMidis(state, steps);
 	const names = remaining.map(noteName).join(" + ");
 	if (state.wrong !== null) {

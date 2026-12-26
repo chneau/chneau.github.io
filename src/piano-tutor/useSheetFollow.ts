@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { useNoteInput } from "./note-input";
-import type { Piece, PracticeStep } from "./pieces";
+import type { HandMode, Piece, PracticeStep } from "./pieces";
 import {
 	followPress,
 	initialSheetFollow,
@@ -34,7 +34,9 @@ export const useSheetFollow = (
 	piece: Piece,
 	steps: readonly PracticeStep[],
 	onVerdict: (midi: number, wrong: boolean) => void,
+	hand: HandMode = "both",
 ): SheetFollowController => {
+	const storageKey = hand === "both" ? piece.id : `${piece.id}:${hand}`;
 	const { subscribe } = useNoteInput();
 	const [follow, setFollow] = usePersistentState<boolean>(
 		"piano-tutor:sheet-follow",
@@ -48,25 +50,44 @@ export const useSheetFollow = (
 		"piano-tutor:sheet-follow-progress",
 		{ pieceId: "", cursor: 0, partial: [] },
 	);
-	const [state, setState] = useState<SheetFollowState>(() => {
-		const saved =
-			stored[piece.id] ??
-			(legacy.pieceId === piece.id
+	const legacyFor = useCallback(
+		(): StoredFollow | undefined =>
+			legacy.pieceId === piece.id
 				? { cursor: legacy.cursor, partial: legacy.partial }
-				: undefined);
-		if (!saved) return initialSheetFollow();
-		return {
-			cursor: Math.min(saved.cursor, steps.length),
-			partial: saved.partial,
-			wrong: null,
-		};
-	});
+				: undefined,
+		[legacy.pieceId, legacy.cursor, legacy.partial, piece.id],
+	);
+	const loadState = useCallback(
+		(key: string, currentHand: HandMode): SheetFollowState => {
+			const saved =
+				stored[key] ?? (currentHand === "both" ? legacyFor() : undefined);
+			if (!saved) return initialSheetFollow();
+			return {
+				cursor: Math.min(saved.cursor, steps.length),
+				partial: saved.partial,
+				wrong: null,
+			};
+		},
+		[stored, legacyFor, steps.length],
+	);
+	const [state, setState] = useState<SheetFollowState>(() =>
+		loadState(storageKey, hand),
+	);
 	const stateRef = useRef(state);
+	const previousKeyRef = useRef(storageKey);
+
+	useEffect(() => {
+		if (previousKeyRef.current === storageKey) return;
+		previousKeyRef.current = storageKey;
+		const next = loadState(storageKey, hand);
+		stateRef.current = next;
+		setState(next);
+	}, [storageKey, hand, loadState]);
 
 	const persist = useCallback(
 		(next: SheetFollowState) => {
 			setStored((previous) => {
-				const current = previous[piece.id];
+				const current = previous[storageKey];
 				if (
 					current &&
 					current.cursor === next.cursor &&
@@ -77,11 +98,11 @@ export const useSheetFollow = (
 				}
 				return {
 					...previous,
-					[piece.id]: { cursor: next.cursor, partial: next.partial },
+					[storageKey]: { cursor: next.cursor, partial: next.partial },
 				};
 			});
 		},
-		[piece.id, setStored],
+		[storageKey, setStored],
 	);
 
 	const press = useCallback(
