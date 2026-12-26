@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playChime, playTone, primeAudio } from "../audio";
 import { useNoteInput } from "../note-input";
 import { groupSteps, noteName, type Piece } from "../pieces";
+import { focusNotes, pickTrickyPattern, type TrickyCounts } from "../tricky";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 
 type EchoPhase = "idle" | "playing" | "listening" | "done" | "failed";
@@ -24,22 +25,6 @@ type EchoStats = {
 const PATTERN_LENGTH = 4;
 const NOTE_GAP_MS = 620;
 const FLASH_MS = 260;
-
-const pickPattern = (
-	melody: readonly number[],
-	excluded: readonly number[] | null,
-): readonly number[] => {
-	if (melody.length <= PATTERN_LENGTH) return melody.slice();
-	const maxStart = melody.length - PATTERN_LENGTH;
-	for (let attempt = 0; attempt < 8; attempt++) {
-		const start = Math.floor(Math.random() * (maxStart + 1));
-		const candidate = melody.slice(start, start + PATTERN_LENGTH);
-		if (!excluded || candidate.join(",") !== excluded.join(",")) {
-			return candidate;
-		}
-	}
-	return melody.slice(0, PATTERN_LENGTH);
-};
 
 const promptFor = (state: EchoState | null): string => {
 	if (!state) {
@@ -69,11 +54,21 @@ const boxClassFor = (state: EchoState, index: number): string => {
 	return "pt-echo__box";
 };
 
-export const EchoQuiz = ({ piece }: { readonly piece: Piece }) => {
+export const EchoQuiz = ({
+	piece,
+	tricky,
+}: {
+	readonly piece: Piece;
+	readonly tricky: TrickyCounts;
+}) => {
 	const { subscribe } = useNoteInput();
 	const melody = useMemo(
 		() => groupSteps(piece.notes).map((step) => Math.max(...step.midis)),
 		[piece],
+	);
+	const focus = useMemo(
+		() => focusNotes([...new Set(melody)], tricky),
+		[melody, tricky],
 	);
 	const [state, setState] = useState<EchoState | null>(null);
 	const [stats, setStats] = useState<EchoStats>({
@@ -135,7 +130,9 @@ export const EchoQuiz = ({ piece }: { readonly piece: Piece }) => {
 	};
 
 	const startNew = () => {
-		playPattern(pickPattern(melody, state?.pattern ?? null));
+		playPattern(
+			pickTrickyPattern(melody, PATTERN_LENGTH, tricky, state?.pattern ?? null),
+		);
 	};
 
 	const judge = useCallback(
@@ -240,6 +237,12 @@ export const EchoQuiz = ({ piece }: { readonly piece: Piece }) => {
 					Patterns repeated {stats.repeated} · Streak {stats.streak} · Best{" "}
 					{stats.best}
 				</Text>
+				{focus.length > 0 ? (
+					<Text size="xs" c="dimmed" mt={2}>
+						Extra practice on your tricky notes:{" "}
+						{focus.slice(0, 3).map(noteName).join(", ")}.
+					</Text>
+				) : null}
 				<Group gap="xs" mt="sm">
 					<Button
 						leftSection={<Volume2 size={16} />}

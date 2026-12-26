@@ -15,7 +15,7 @@ type EarTabProps = {
 export const EarTab = ({ piece, microphone, tricky }: EarTabProps) => (
 	<SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
 		<EarQuiz key={`ear-${piece.id}`} piece={piece} tricky={tricky} />
-		<EchoQuiz key={`echo-${piece.id}`} piece={piece} />
+		<EchoQuiz key={`echo-${piece.id}`} piece={piece} tricky={tricky} />
 		<TunerCard microphone={microphone} />
 	</SimpleGrid>
 );

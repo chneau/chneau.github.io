@@ -50,6 +50,39 @@ export const focusNotes = (
 				(counts[String(right)] ?? 0) - (counts[String(left)] ?? 0),
 		);
 
+export const pickTrickyPattern = (
+	melody: readonly number[],
+	length: number,
+	counts: TrickyCounts,
+	excluded: readonly number[] | null,
+): readonly number[] => {
+	if (melody.length <= length) return melody.slice();
+	const excludedKey = excluded ? excluded.join(",") : null;
+	const windows: Array<{
+		readonly start: number;
+		readonly weight: number;
+	}> = [];
+	let total = 0;
+	for (let start = 0; start <= melody.length - length; start++) {
+		const window = melody.slice(start, start + length);
+		if (excludedKey !== null && window.join(",") === excludedKey) continue;
+		const weight =
+			1 + window.reduce((sum, midi) => sum + (counts[String(midi)] ?? 0), 0);
+		windows.push({ start, weight });
+		total += weight;
+	}
+	const lastWindow = windows[windows.length - 1];
+	if (!lastWindow) return melody.slice(0, length);
+	let roll = Math.random() * total;
+	for (const entry of windows) {
+		roll -= entry.weight;
+		if (roll < 0) {
+			return melody.slice(entry.start, entry.start + length);
+		}
+	}
+	return melody.slice(lastWindow.start, lastWindow.start + length);
+};
+
 export const pickPracticeNote = (
 	candidates: readonly number[],
 	counts: TrickyCounts,
