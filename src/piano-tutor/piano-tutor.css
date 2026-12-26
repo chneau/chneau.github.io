@@ -817,6 +817,21 @@
 	display: none;
 }
 
+.pt-print-page__head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 12px;
+	padding: 0 2mm 1.5mm;
+	font-size: 10pt;
+	color: #16161a;
+}
+
+.pt-print-page__title {
+	font-size: 12pt;
+	font-weight: 700;
+}
+
 .pt-engrave__host g[data-pick] {
 	cursor: pointer;
 }
@@ -969,6 +984,10 @@
 	}
 
 	.pt-sheet__engraved .pt-engrave {
+		display: none;
+	}
+
+	.pt-sheet__head {
 		display: none;
 	}
 

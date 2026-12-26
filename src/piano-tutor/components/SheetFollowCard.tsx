@@ -29,7 +29,7 @@ export const SheetFollowCard = ({
 	onPlayNote,
 	onOpenPractice,
 }: SheetFollowCardProps) => {
-	const nextMidi = remainingMidis(state, steps)[0];
+	const remaining = remainingMidis(state, steps);
 	const done = steps.length > 0 && state.cursor >= steps.length;
 	return (
 		<Card withBorder padding="md" className="pt-no-print pt-sheet__follow">
@@ -70,12 +70,14 @@ export const SheetFollowCard = ({
 							size="xs"
 							variant="light"
 							leftSection={<Volume2 size={14} />}
-							disabled={nextMidi === undefined}
+							disabled={remaining.length === 0}
 							onClick={() => {
-								if (nextMidi !== undefined) onPlayNote(nextMidi);
+								for (const midi of remaining) onPlayNote(midi);
 							}}
 						>
-							Hear the next note
+							{remaining.length > 1
+								? "Hear the next notes"
+								: "Hear the next note"}
 						</Button>
 						<Button
 							size="xs"

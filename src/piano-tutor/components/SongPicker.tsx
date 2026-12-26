@@ -3,7 +3,7 @@ import { useViewportSize } from "@mantine/hooks";
 import { Music, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { CustomSong } from "../custom-song";
-import type { Piece } from "../pieces";
+import { hasBothHands, type Piece } from "../pieces";
 import type { ProgressMap } from "../progress";
 import { CustomSongModal } from "./CustomSongModal";
 
@@ -96,6 +96,7 @@ export const SongPicker = ({
 								</Text>
 								<Text size="xs" c="dimmed" truncate>
 									{entry.composer} · {entry.bpm} BPM
+									{hasBothHands(entry) ? " · Both hands" : ""}
 								</Text>
 							</Stack>
 							<Group gap={4} wrap="nowrap">

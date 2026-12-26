@@ -171,11 +171,15 @@ const PrintPage = ({
 	section,
 	tricky,
 	showLetters,
+	page,
+	pages,
 }: {
 	readonly piece: Piece;
 	readonly section: EngraveSection;
 	readonly tricky?: ReadonlySet<number>;
 	readonly showLetters: boolean;
+	readonly page: number;
+	readonly pages: number;
 }) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
 	const { firstBar, lastBar } = section;
@@ -194,6 +198,12 @@ const PrintPage = ({
 	}, [piece, firstBar, lastBar, tricky, showLetters]);
 	return (
 		<div className="pt-print-page">
+			<div className="pt-print-page__head">
+				<span className="pt-print-page__title">{piece.title}</span>
+				<span>
+					{piece.composer} · Bars {firstBar}–{lastBar} · Page {page} of {pages}
+				</span>
+			</div>
 			<div ref={hostRef} className="pt-engrave__host" />
 		</div>
 	);
@@ -211,13 +221,15 @@ const PrintSheet = ({
 	const pages = useMemo(() => printPagesFor(piece), [piece]);
 	return (
 		<div className="pt-print-sheet" aria-hidden="true">
-			{pages.map((section) => (
+			{pages.map((section, index) => (
 				<PrintPage
 					key={`${section.firstBar}-${section.lastBar}`}
 					piece={piece}
 					section={section}
 					tricky={tricky}
 					showLetters={showLetters}
+					page={index + 1}
+					pages={pages.length}
 				/>
 			))}
 		</div>
