@@ -144,6 +144,37 @@ type ProgressCardProps = {
 	readonly streak: number;
 	readonly mistakes: number;
 	readonly onRangeChange: (key: string) => void;
+	readonly onReset: () => void;
+};
+
+const ResetProgressButton = ({ onReset }: { readonly onReset: () => void }) => {
+	const [confirming, setConfirming] = useState(false);
+	useEffect(() => {
+		if (!confirming) return;
+		const timer = window.setTimeout(() => setConfirming(false), 4000);
+		return () => window.clearTimeout(timer);
+	}, [confirming]);
+	return (
+		<Button
+			size="xs"
+			variant={confirming ? "light" : "subtle"}
+			color={confirming ? "red" : undefined}
+			fullWidth
+			mt="xs"
+			onClick={() => {
+				if (confirming) {
+					onReset();
+					setConfirming(false);
+				} else {
+					setConfirming(true);
+				}
+			}}
+		>
+			{confirming
+				? "Tap again to clear best, log and tricky notes"
+				: "Reset this song's progress"}
+		</Button>
+	);
 };
 
 const ProgressCard = ({
@@ -155,11 +186,14 @@ const ProgressCard = ({
 	streak,
 	mistakes,
 	onRangeChange,
+	onReset,
 }: ProgressCardProps) => {
 	const sectionBest = progress.sections[range.key];
 	const learned = (sectionBest ?? 0) >= LEARNED_THRESHOLD;
 	const nextUp = learned ? suggestNextRange(ranges, progress) : undefined;
 	const everythingLearned = learned && allRangesLearned(ranges, progress);
+	const hasHistory =
+		progress.plays > 0 || Object.keys(progress.sections).length > 0;
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
@@ -211,6 +245,7 @@ const ProgressCard = ({
 					Every section is learned — replay any of them to keep them fresh.
 				</Text>
 			) : null}
+			{hasHistory ? <ResetProgressButton onReset={onReset} /> : null}
 		</Card>
 	);
 };
@@ -510,6 +545,7 @@ type PracticeSidebarProps = {
 	readonly pieces: readonly Piece[];
 	readonly tricky: TrickyCounts;
 	readonly onClearTricky: () => void;
+	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
@@ -529,6 +565,7 @@ export const PracticeSidebar = ({
 	pieces,
 	tricky,
 	onClearTricky,
+	onResetProgress,
 	onOpenEar,
 	onRangeChange,
 	microphone,
@@ -549,6 +586,7 @@ export const PracticeSidebar = ({
 				streak={streak}
 				mistakes={mistakes}
 				onRangeChange={onRangeChange}
+				onReset={onResetProgress}
 			/>
 			<PracticeLogCard log={log} pieces={pieces} />
 			<TrickyNotesCard

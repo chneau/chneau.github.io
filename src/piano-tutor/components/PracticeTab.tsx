@@ -94,6 +94,7 @@ type PracticeTabProps = {
 	readonly onToggleLoopDrill: () => void;
 	readonly onToggleFollowRestart: () => void;
 	readonly onClearTricky: () => void;
+	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
 	readonly onFinish: (result: PracticeResult) => void;
 	readonly microphone: MicrophoneController;
@@ -400,6 +401,7 @@ export const PracticeTab = ({
 	onToggleLoopDrill,
 	onToggleFollowRestart,
 	onClearTricky,
+	onResetProgress,
 	onOpenEar,
 	onFinish,
 	microphone,
@@ -575,6 +577,7 @@ export const PracticeTab = ({
 				pieces={pieces}
 				tricky={tricky}
 				onClearTricky={onClearTricky}
+				onResetProgress={onResetProgress}
 				onOpenEar={onOpenEar}
 				onRangeChange={onRangeChange}
 				microphone={microphone}

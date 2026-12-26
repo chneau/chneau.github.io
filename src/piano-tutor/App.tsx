@@ -19,12 +19,12 @@ import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
 import type { PracticeMode } from "./practice-engine";
 import { EMPTY_PROGRESS, LEARNED_THRESHOLD } from "./progress";
-import { isTypingTarget } from "./typing-target";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
 import { usePieceSelection } from "./usePieceSelection";
 import { usePracticeRecording } from "./usePracticeRecording";
+import { usePracticeShortcuts } from "./usePracticeShortcuts";
 import { useSectionShortcuts } from "./useSectionShortcuts";
 
 type TabKey = "practice" | "sheet" | "ear";
@@ -177,36 +177,14 @@ const PianoTutorPage = () => {
 		onSelect: handleSectionShortcut,
 	});
 
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
-				return;
-			if (tab !== "practice") return;
-			if (isTypingTarget(event.target)) return;
-			if (document.querySelector("dialog[open], [role='dialog']")) return;
-			if (event.key === "1" || event.key === "2" || event.key === "3") {
-				event.preventDefault();
-				loopDrill.reset();
-				setMode(
-					event.key === "1" ? "wait" : event.key === "2" ? "follow" : "tempo",
-				);
-				return;
-			}
-			const slower = event.key === "-" || event.key === "_";
-			const faster = event.key === "=" || event.key === "+";
-			if (!slower && !faster) return;
-			const index = SPEEDS.indexOf(currentSpeed);
-			const delta = faster ? 1 : -1;
-			const next =
-				SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, index + delta))];
-			if (next === undefined || next === currentSpeed) return;
-			event.preventDefault();
-			loopDrill.reset();
-			setSpeed(next);
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [tab, currentSpeed, loopDrill.reset, setMode, setSpeed]);
+	usePracticeShortcuts({
+		tab,
+		speed: currentSpeed,
+		speeds: SPEEDS,
+		onMode: setMode,
+		onSpeed: setSpeed,
+		onResetLoop: loopDrill.reset,
+	});
 
 	return (
 		<Box className="pt-page">
@@ -308,6 +286,7 @@ const PianoTutorPage = () => {
 										setFollowRestart(!followRestart);
 									}}
 									onClearTricky={() => recording.clearTricky(piece.id)}
+									onResetProgress={() => recording.resetPiece(piece.id)}
 									onOpenEar={() => setTab("ear")}
 									onFinish={(result) => {
 										recording.recordFinish(piece.id, range.key, result);

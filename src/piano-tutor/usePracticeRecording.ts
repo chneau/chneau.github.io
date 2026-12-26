@@ -24,6 +24,7 @@ type PracticeRecording = {
 		result: PracticeResult,
 	) => void;
 	readonly clearTricky: (pieceId: string) => void;
+	readonly resetPiece: (pieceId: string) => void;
 };
 
 export const usePracticeRecording = (
@@ -99,10 +100,29 @@ export const usePracticeRecording = (
 		[applyTricky],
 	);
 
+	const resetPiece = useCallback(
+		(pieceId: string) => {
+			setProgress((previous) => {
+				if (!(pieceId in previous)) return previous;
+				const next = { ...previous };
+				delete next[pieceId];
+				return next;
+			});
+			setLog((previous) => {
+				const next = previous.filter((run) => run.pieceId !== pieceId);
+				return next.length === previous.length ? previous : next;
+			});
+			const before = trickyRef.current;
+			const updated = clearTrickyFor(before, pieceId);
+			if (updated !== before) applyTricky(updated);
+		},
+		[setProgress, setLog, applyTricky],
+	);
+
 	const trickyFor = useCallback(
 		(pieceId: string) => tricky[pieceId] ?? EMPTY_TRICKY,
 		[tricky],
 	);
 
-	return { progress, log, trickyFor, recordFinish, clearTricky };
+	return { progress, log, trickyFor, recordFinish, clearTricky, resetPiece };
 };
