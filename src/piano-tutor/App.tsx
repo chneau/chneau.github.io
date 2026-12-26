@@ -77,6 +77,10 @@ const PianoTutorPage = () => {
 		"piano-tutor:sound",
 		true,
 	);
+	const [metronomeOn, setMetronomeOn] = usePersistentState<boolean>(
+		"piano-tutor:metronome",
+		false,
+	);
 	const [progress, setProgress] = usePersistentState<ProgressMap>(
 		"piano-tutor:progress",
 		{},
@@ -281,7 +285,7 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="practice" pt="md">
 								<PracticeTab
-									key={`${piece.id}|${range.key}|${currentSpeed}|${mode}`}
+									key={`${piece.id}|${range.key}|${currentSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}`}
 									piece={piece}
 									range={range}
 									ranges={ranges}
@@ -289,6 +293,7 @@ const PianoTutorPage = () => {
 									mode={mode}
 									speed={currentSpeed}
 									soundOn={soundOn}
+									metronomeOn={metronomeOn}
 									progress={pieceProgress}
 									log={log}
 									hasNextSection={nextRangeKey !== null}
@@ -302,6 +307,7 @@ const PianoTutorPage = () => {
 										setRangeKey(nextRangeKey);
 									}}
 									onToggleSound={() => setSoundOn(!soundOn)}
+									onToggleMetronome={() => setMetronomeOn(!metronomeOn)}
 									onFinish={(result) =>
 										recordFinish(piece.id, range.key, result)
 									}

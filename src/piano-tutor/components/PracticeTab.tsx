@@ -9,6 +9,7 @@ import {
 } from "@mantine/core";
 import {
 	Lightbulb,
+	Metronome,
 	Pause,
 	Play,
 	RotateCcw,
@@ -56,6 +57,7 @@ type PracticeTabProps = {
 	readonly mode: PracticeMode;
 	readonly speed: number;
 	readonly soundOn: boolean;
+	readonly metronomeOn: boolean;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly hasNextSection: boolean;
@@ -65,6 +67,7 @@ type PracticeTabProps = {
 	readonly onRangeChange: (key: string) => void;
 	readonly onNextSection: () => void;
 	readonly onToggleSound: () => void;
+	readonly onToggleMetronome: () => void;
 	readonly onFinish: (result: PracticeResult) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -75,11 +78,13 @@ type ControlsProps = {
 	readonly mode: PracticeMode;
 	readonly speed: number;
 	readonly soundOn: boolean;
+	readonly metronomeOn: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
 	readonly onSpeedChange: (speed: number) => void;
 	readonly onToggleSound: () => void;
+	readonly onToggleMetronome: () => void;
 };
 
 const PracticeControls = ({
@@ -87,11 +92,13 @@ const PracticeControls = ({
 	mode,
 	speed,
 	soundOn,
+	metronomeOn,
 	session,
 	playRef,
 	onModeChange,
 	onSpeedChange,
 	onToggleSound,
+	onToggleMetronome,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
 	const playLabel = playing
@@ -156,6 +163,26 @@ const PracticeControls = ({
 					aria-label="Speed"
 					onChange={(value) => onSpeedChange(Number(value))}
 				/>
+				{mode === "tempo" ? (
+					<Tooltip
+						label={
+							metronomeOn
+								? "Metronome on — a click every beat"
+								: "Metronome off — click every beat"
+						}
+					>
+						<ActionIcon
+							size={34}
+							variant={metronomeOn ? "light" : "default"}
+							aria-label={
+								metronomeOn ? "Turn metronome off" : "Turn metronome on"
+							}
+							onClick={onToggleMetronome}
+						>
+							<Metronome size={16} />
+						</ActionIcon>
+					</Tooltip>
+				) : null}
 				<Tooltip label={soundOn ? "Sound on" : "Sound off"}>
 					<ActionIcon
 						size={34}
@@ -179,6 +206,7 @@ export const PracticeTab = ({
 	mode,
 	speed,
 	soundOn,
+	metronomeOn,
 	progress,
 	log,
 	hasNextSection,
@@ -188,6 +216,7 @@ export const PracticeTab = ({
 	onRangeChange,
 	onNextSection,
 	onToggleSound,
+	onToggleMetronome,
 	onFinish,
 	microphone,
 	midi,
@@ -202,6 +231,8 @@ export const PracticeTab = ({
 		speed,
 		mode,
 		lengthBeats: slice.lengthBeats,
+		beatsPerBar: piece.beatsPerBar,
+		metronome: metronomeOn,
 		onFinish,
 	});
 	const { snapshot } = session;
@@ -259,11 +290,13 @@ export const PracticeTab = ({
 					mode={mode}
 					speed={speed}
 					soundOn={soundOn}
+					metronomeOn={metronomeOn}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
 					onSpeedChange={onSpeedChange}
 					onToggleSound={onToggleSound}
+					onToggleMetronome={onToggleMetronome}
 				/>
 				<PracticeStage
 					piece={piece}

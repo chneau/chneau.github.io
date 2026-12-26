@@ -40,6 +40,8 @@ export type PracticeEngineConfig = {
 	readonly speed: number;
 	readonly mode: PracticeMode;
 	readonly lengthBeats: number;
+	readonly beatsPerBar: number;
+	readonly metronome: boolean;
 };
 
 export type PracticeEngineCallbacks = {
@@ -86,7 +88,7 @@ export const createPracticeEngine = (
 	config: PracticeEngineConfig,
 	callbacks: PracticeEngineCallbacks,
 ): PracticeEngine => {
-	const { steps, mode, lengthBeats } = config;
+	const { steps, mode, lengthBeats, beatsPerBar, metronome } = config;
 	const secondsPerBeat = 60 / (config.bpm * config.speed);
 	const beatsPerSecond = 1 / secondsPerBeat;
 	const lastStep = steps[steps.length - 1];
@@ -118,6 +120,7 @@ export const createPracticeEngine = (
 	let notice: string | null = null;
 	let noticeTone: NoticeTone = "info";
 	let countInBeat = -COUNT_IN_BEATS;
+	let metronomeBeat = -1;
 	let followRate = beatsPerSecond;
 	let followLastBeat = 0;
 	let followLastHitAt = 0;
@@ -173,6 +176,7 @@ export const createPracticeEngine = (
 		notice = null;
 		noticeTone = "info";
 		countInBeat = -COUNT_IN_BEATS;
+		metronomeBeat = -1;
 		followRate = beatsPerSecond;
 		followLastBeat = 0;
 		followLastHitAt = 0;
@@ -218,6 +222,15 @@ export const createPracticeEngine = (
 			while (countInBeat < 0 && timeBeats >= countInBeat) {
 				playTick(countInBeat === -COUNT_IN_BEATS);
 				countInBeat++;
+			}
+		}
+		if (metronome && (runKind === "demo" || mode === "tempo")) {
+			const beatNow = Math.floor(timeBeats);
+			while (metronomeBeat < beatNow) {
+				metronomeBeat += 1;
+				if (metronomeBeat >= 0) {
+					playTick(metronomeBeat % beatsPerBar === 0);
+				}
 			}
 		}
 

@@ -17,6 +17,8 @@ type SessionOptions = {
 	readonly speed: number;
 	readonly mode: PracticeMode;
 	readonly lengthBeats: number;
+	readonly beatsPerBar: number;
+	readonly metronome: boolean;
 	readonly onFinish: (result: PracticeResult) => void;
 };
 
@@ -68,6 +70,8 @@ export const usePracticeSession = ({
 	speed,
 	mode,
 	lengthBeats,
+	beatsPerBar,
+	metronome,
 	onFinish,
 }: SessionOptions): PracticeSession => {
 	const { subscribe } = useNoteInput();
@@ -87,7 +91,7 @@ export const usePracticeSession = ({
 
 	const [engine] = useState<PracticeEngine>(() =>
 		createPracticeEngine(
-			{ steps, bpm, speed, mode, lengthBeats },
+			{ steps, bpm, speed, mode, lengthBeats, beatsPerBar, metronome },
 			{ onSnapshot: setSnapshot, onVerdict: flashKey, onFinish },
 		),
 	);
