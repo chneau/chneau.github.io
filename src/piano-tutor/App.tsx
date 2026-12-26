@@ -36,6 +36,12 @@ import {
 import type { PracticeMode, PracticeResult } from "./practice-engine";
 import { appendRun, EMPTY_LOG, type PracticeLog } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, recordPractice } from "./progress";
+import {
+	clearTrickyFor,
+	EMPTY_TRICKY,
+	recordTricky,
+	type TrickyMap,
+} from "./tricky";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
 import { useSectionShortcuts } from "./useSectionShortcuts";
@@ -96,6 +102,10 @@ const PianoTutorPage = () => {
 	const [log, setLog] = usePersistentState<PracticeLog>(
 		"piano-tutor:log",
 		EMPTY_LOG,
+	);
+	const [tricky, setTricky] = usePersistentState<TrickyMap>(
+		"piano-tutor:tricky",
+		{},
 	);
 	const [tab, setTab] = useState<TabKey>("practice");
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
@@ -166,9 +176,12 @@ const PianoTutorPage = () => {
 					accuracy: result.accuracy,
 				}),
 			);
+			setTricky((previous) =>
+				recordTricky(previous, targetPieceId, result.tricky),
+			);
 			if (result.accuracy >= 80) playChime();
 		},
-		[setProgress, setLog],
+		[setProgress, setLog, setTricky],
 	);
 
 	const handlePieceChange = (value: string | null) => {
@@ -293,6 +306,7 @@ const PianoTutorPage = () => {
 									progress={pieceProgress}
 									log={log}
 									pieces={pieces}
+									tricky={tricky[piece.id] ?? EMPTY_TRICKY}
 									hasNextSection={nextRangeKey !== null}
 									focusPlayRequest={focusPlayRequest}
 									onModeChange={setMode}
@@ -306,6 +320,9 @@ const PianoTutorPage = () => {
 									onToggleSound={() => setSoundOn(!soundOn)}
 									onToggleMetronome={() => setMetronomeOn(!metronomeOn)}
 									onToggleRepeat={() => setRepeatOn(!repeatOn)}
+									onClearTricky={() =>
+										setTricky((previous) => clearTrickyFor(previous, piece.id))
+									}
 									onFinish={(result) =>
 										recordFinish(piece.id, range.key, result)
 									}

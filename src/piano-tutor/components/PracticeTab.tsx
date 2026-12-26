@@ -29,6 +29,7 @@ import {
 import type { PracticeLog } from "../practice-log";
 import { hintFor } from "../practice-view";
 import type { PieceProgress } from "../progress";
+import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
 import { PracticeSidebar } from "./PracticeSidebar";
@@ -63,6 +64,7 @@ type PracticeTabProps = {
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
+	readonly tricky: TrickyCounts;
 	readonly hasNextSection: boolean;
 	readonly focusPlayRequest: number;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -72,6 +74,7 @@ type PracticeTabProps = {
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
 	readonly onToggleRepeat: () => void;
+	readonly onClearTricky: () => void;
 	readonly onFinish: (result: PracticeResult) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -260,6 +263,7 @@ export const PracticeTab = ({
 	progress,
 	log,
 	pieces,
+	tricky,
 	hasNextSection,
 	focusPlayRequest,
 	onModeChange,
@@ -269,6 +273,7 @@ export const PracticeTab = ({
 	onToggleSound,
 	onToggleMetronome,
 	onToggleRepeat,
+	onClearTricky,
 	onFinish,
 	microphone,
 	midi,
@@ -398,6 +403,8 @@ export const PracticeTab = ({
 				progress={progress}
 				log={log}
 				pieces={pieces}
+				tricky={tricky}
+				onClearTricky={onClearTricky}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}

@@ -32,6 +32,7 @@ export type PracticeResult = {
 	readonly wrong: number;
 	readonly total: number;
 	readonly bestStreak: number;
+	readonly tricky: readonly number[];
 };
 
 export type PracticeEngineConfig = {
@@ -115,6 +116,7 @@ export const createPracticeEngine = (
 	let hits = 0;
 	let misses = 0;
 	let wrong = 0;
+	let tricky: number[] = [];
 	let streak = 0;
 	let bestStreak = 0;
 	let notice: string | null = null;
@@ -171,6 +173,7 @@ export const createPracticeEngine = (
 		hits = 0;
 		misses = 0;
 		wrong = 0;
+		tricky = [];
 		streak = 0;
 		bestStreak = 0;
 		notice = null;
@@ -197,6 +200,7 @@ export const createPracticeEngine = (
 			wrong,
 			total,
 			bestStreak,
+			tricky,
 		});
 	};
 
@@ -258,6 +262,7 @@ export const createPracticeEngine = (
 				if (stepStatuses[resolveCursor] === "pending") {
 					stepStatuses[resolveCursor] = "missed";
 					misses++;
+					tricky.push(...step.midis);
 					streak = 0;
 					notice = `Missed ${step.midis.map(noteName).join(" + ")}`;
 					noticeTone = "warn";
@@ -385,6 +390,7 @@ export const createPracticeEngine = (
 			return "hit";
 		}
 		wrong++;
+		tricky.push(...remainingForStep);
 		streak = 0;
 		notice = `You played ${noteName(midi)} — the note here is ${remainingForStep
 			.map(noteName)
@@ -403,6 +409,7 @@ export const createPracticeEngine = (
 		const matchIndex = remainingForStep.indexOf(midi);
 		if (matchIndex < 0) {
 			wrong++;
+			tricky.push(...remainingForStep);
 			streak = 0;
 			notice = `You played ${noteName(midi)} — the note here is ${remainingForStep
 				.map(noteName)
@@ -481,6 +488,16 @@ export const createPracticeEngine = (
 		}
 		wrong++;
 		streak = 0;
+		for (let index = resolveCursor; index < steps.length; index++) {
+			const step = steps[index];
+			if (!step) break;
+			if (step.beat - timeBeats > TOLERANCE_BEATS) break;
+			if (stepStatuses[index] !== "pending") continue;
+			if (Math.abs(step.beat - timeBeats) > TOLERANCE_BEATS) continue;
+			const expected = pending[index];
+			if (expected) tricky.push(...expected);
+			break;
+		}
 		notice = `Wrong key — ${noteName(midi)} is not due here.`;
 		noticeTone = "warn";
 		callbacks.onVerdict(midi, "wrong");

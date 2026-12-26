@@ -28,6 +28,7 @@ import {
 	type PieceProgress,
 	suggestNextRange,
 } from "../progress";
+import { type TrickyCounts, topTricky } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
 import { MicCheckModal } from "./MicCheckModal";
@@ -405,12 +406,53 @@ const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 	);
 };
 
+const TrickyNotesCard = ({
+	counts,
+	onClear,
+}: {
+	readonly counts: TrickyCounts;
+	readonly onClear: () => void;
+}) => {
+	const entries = topTricky(counts, 5);
+	return (
+		<Card withBorder padding="md">
+			<Group justify="space-between" align="center">
+				<Text fw={600}>Tricky notes</Text>
+				{entries.length > 0 ? (
+					<Button size="xs" variant="subtle" onClick={onClear}>
+						Clear
+					</Button>
+				) : null}
+			</Group>
+			{entries.length === 0 ? (
+				<Text size="xs" c="dimmed" mt={6}>
+					Notes you miss or fumble in practice show up here.
+				</Text>
+			) : (
+				<Group gap={6} mt="xs">
+					{entries.map(({ midi, count }) => (
+						<Badge
+							key={midi}
+							variant="light"
+							color={count >= 3 ? "red" : count >= 2 ? "yellow" : "gray"}
+						>
+							{noteName(midi)} ×{count}
+						</Badge>
+					))}
+				</Group>
+			)}
+		</Card>
+	);
+};
+
 type PracticeSidebarProps = {
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
+	readonly tricky: TrickyCounts;
+	readonly onClearTricky: () => void;
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -426,6 +468,8 @@ export const PracticeSidebar = ({
 	progress,
 	log,
 	pieces,
+	tricky,
+	onClearTricky,
 	onRangeChange,
 	microphone,
 	midi,
@@ -447,6 +491,7 @@ export const PracticeSidebar = ({
 				onRangeChange={onRangeChange}
 			/>
 			<PracticeLogCard log={log} pieces={pieces} />
+			<TrickyNotesCard counts={tricky} onClear={onClearTricky} />
 			<SectionList
 				ranges={ranges}
 				activeKey={range.key}
