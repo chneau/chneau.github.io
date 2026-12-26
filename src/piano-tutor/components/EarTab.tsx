@@ -1,5 +1,12 @@
-import { SimpleGrid } from "@mantine/core";
-import type { Piece } from "../pieces";
+import {
+	Group,
+	SegmentedControl,
+	SimpleGrid,
+	Stack,
+	Text,
+} from "@mantine/core";
+import { useMemo } from "react";
+import { type HandMode, type Piece, pieceForHand } from "../pieces";
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import { EarQuiz } from "./EarQuiz";
@@ -10,20 +17,63 @@ type EarTabProps = {
 	readonly piece: Piece;
 	readonly microphone: MicrophoneController;
 	readonly tricky: TrickyCounts;
+	readonly hand: HandMode;
+	readonly twoHands: boolean;
+	readonly onHandChange: (hand: HandMode) => void;
 };
 
-export const EarTab = ({ piece, microphone, tricky }: EarTabProps) => (
-	<SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
-		<EarQuiz
-			key={`ear-${piece.id}-${piece.revision ?? 0}`}
-			piece={piece}
-			tricky={tricky}
-		/>
-		<EchoQuiz
-			key={`echo-${piece.id}-${piece.revision ?? 0}`}
-			piece={piece}
-			tricky={tricky}
-		/>
-		<TunerCard microphone={microphone} />
-	</SimpleGrid>
-);
+const EAR_HANDS = [
+	{ label: "Both hands", value: "both" },
+	{ label: "Right hand", value: "right" },
+	{ label: "Left hand", value: "left" },
+];
+
+export const EarTab = ({
+	piece,
+	microphone,
+	tricky,
+	hand,
+	twoHands,
+	onHandChange,
+}: EarTabProps) => {
+	const quizPiece = useMemo(
+		() => (hand === "both" ? piece : pieceForHand(piece, hand)),
+		[piece, hand],
+	);
+	const handleHandChange = (value: string) => {
+		if (value === "both" || value === "right" || value === "left") {
+			onHandChange(value);
+		}
+	};
+	return (
+		<Stack gap="sm">
+			{twoHands ? (
+				<Group justify="space-between" align="center" gap="xs" wrap="wrap">
+					<Text size="sm" fw={600}>
+						Listen for one hand
+					</Text>
+					<SegmentedControl
+						size="xs"
+						value={hand}
+						onChange={handleHandChange}
+						data={EAR_HANDS}
+						aria-label="Hands for ear training"
+					/>
+				</Group>
+			) : null}
+			<SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
+				<EarQuiz
+					key={`ear-${piece.id}-${piece.revision ?? 0}-${hand}`}
+					piece={quizPiece}
+					tricky={tricky}
+				/>
+				<EchoQuiz
+					key={`echo-${piece.id}-${piece.revision ?? 0}-${hand}`}
+					piece={quizPiece}
+					tricky={tricky}
+				/>
+				<TunerCard microphone={microphone} />
+			</SimpleGrid>
+		</Stack>
+	);
+};

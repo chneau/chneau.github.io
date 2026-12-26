@@ -406,6 +406,9 @@ const PianoTutorPage = () => {
 									piece={piece}
 									microphone={microphone}
 									tricky={recording.trickyFor(piece.id)}
+									hand={hand}
+									twoHands={twoHands}
+									onHandChange={changeHand}
 								/>
 							</Tabs.Panel>
 						</Tabs>
