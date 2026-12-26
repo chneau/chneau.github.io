@@ -245,9 +245,21 @@ export const createPracticeEngine = (
 	};
 
 	const playAccompaniment = () => {
+		const followLimit =
+			runKind === "practice" && mode === "follow"
+				? stepIndex < steps.length
+					? (steps[stepIndex]?.beat ?? Number.POSITIVE_INFINITY)
+					: Number.POSITIVE_INFINITY
+				: Number.POSITIVE_INFINITY;
 		while (accompanimentIndex < accompaniment.length) {
 			const step = accompaniment[accompanimentIndex];
-			if (!step || timeBeats < step.beat - 1e-3) break;
+			if (
+				!step ||
+				timeBeats < step.beat - 1e-3 ||
+				step.beat > followLimit + 1e-3
+			) {
+				break;
+			}
 			step.midis.forEach((midi, noteIndex) => {
 				const noteDuration = step.durations[noteIndex] ?? step.duration;
 				playTone(midi, Math.max(0.35, noteDuration * secondsPerBeat * 1.05));
