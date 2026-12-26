@@ -60,6 +60,7 @@ const paintStage = (
 	layout: KeyboardLayout,
 	engine: PracticeEngine,
 	reducedMotion: boolean,
+	beatsPerBar: number,
 ) => {
 	const timeBeats = engine.getTimeBeats();
 	const status = engine.getStatus();
@@ -85,6 +86,23 @@ const paintStage = (
 		ctx.moveTo(x, 0);
 		ctx.lineTo(x, height);
 		ctx.stroke();
+	}
+
+	if (beatsPerBar > 0) {
+		ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+		ctx.lineWidth = 1;
+		const firstBeat = Math.max(0, Math.floor(timeBeats) - 1);
+		const lastBeat = Math.ceil(timeBeats + VISIBLE_BEATS) + 1;
+		for (let beat = firstBeat; beat <= lastBeat; beat++) {
+			if (beat > slice.lengthBeats + 1e-6) break;
+			if (((beat % beatsPerBar) + beatsPerBar) % beatsPerBar === 0) continue;
+			const y = hitY - (beat - timeBeats) * pxPerBeat;
+			if (y < 0 || y > hitY - 3) continue;
+			ctx.beginPath();
+			ctx.moveTo(0, y);
+			ctx.lineTo(width, y);
+			ctx.stroke();
+		}
 	}
 
 	ctx.font = `600 11px ${FONT_STACK}`;
@@ -203,10 +221,17 @@ type StageCanvasProps = {
 	readonly slice: PieceSlice;
 	readonly low: number;
 	readonly high: number;
+	readonly beatsPerBar: number;
 	readonly engine: PracticeEngine;
 };
 
-export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
+export const StageCanvas = ({
+	slice,
+	low,
+	high,
+	beatsPerBar,
+	engine,
+}: StageCanvasProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
 
@@ -241,7 +266,16 @@ export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
 		const loop = () => {
 			if (width > 0 && height > 0) {
 				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-				paintStage(ctx, width, height, slice, layout, engine, reducedMotion);
+				paintStage(
+					ctx,
+					width,
+					height,
+					slice,
+					layout,
+					engine,
+					reducedMotion,
+					beatsPerBar,
+				);
 			}
 			raf = requestAnimationFrame(loop);
 		};
@@ -251,7 +285,7 @@ export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
 			observer.disconnect();
 			motionQuery.removeEventListener("change", onMotionChange);
 		};
-	}, [slice, layout, engine]);
+	}, [slice, layout, engine, beatsPerBar]);
 
 	return (
 		<canvas

@@ -420,6 +420,7 @@ export const PracticeStage = ({
 				slice={slice}
 				low={piece.range[0]}
 				high={piece.range[1]}
+				beatsPerBar={piece.beatsPerBar}
 				engine={engine}
 			/>
 			<Keyboard
