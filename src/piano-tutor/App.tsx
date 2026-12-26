@@ -43,7 +43,7 @@ const SPEEDS = [0.5, 0.75, 1, 1.25];
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
 	{
-		title: "Practice",
+		title: "Practice tab",
 		shortcuts: [
 			{ keys: ["Space"], description: "Play or pause" },
 			{ keys: ["L"], description: "Listen to the section" },
@@ -81,7 +81,10 @@ const PianoTutorPage = () => {
 		{},
 	);
 	const [tab, setTab] = useState<TabKey>("practice");
-	const [rangeKey, setRangeKey] = useState<string>("phrase-0");
+	const [rangeKey, setRangeKey] = usePersistentState<string>(
+		"piano-tutor:range",
+		"phrase-0",
+	);
 	const theme = useThemeMode();
 
 	const piece = useMemo(() => pieceById(pieceId), [pieceId]);
@@ -154,7 +157,7 @@ const PianoTutorPage = () => {
 				icon={<Piano size={22} />}
 				title="Piano Tutor"
 				subtitle="Learn songs by playing"
-				shortcuts={tab === "practice" ? SHORTCUT_GROUPS : []}
+				shortcuts={SHORTCUT_GROUPS}
 				theme={{ dark: theme.dark, onToggle: theme.toggle }}
 			/>
 			<main id="main" className="pt-main">

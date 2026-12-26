@@ -696,7 +696,7 @@
 	}
 
 	.pt-canvas {
-		height: clamp(200px, 31vh, 290px);
+		height: clamp(190px, 29vh, 290px);
 	}
 
 	.pt-keyboard {

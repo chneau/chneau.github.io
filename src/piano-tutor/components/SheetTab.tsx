@@ -119,7 +119,7 @@ export const SheetTab = ({
 				<span>
 					<strong>How to read it:</strong> play the bars left to right, top to
 					bottom. <strong>G♯</strong> is the black key between G and A. The
-					small number under a letter is how many beats to hold it.
+					small number beside a letter is how many beats to hold it.
 				</span>
 			</div>
 
