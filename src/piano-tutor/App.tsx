@@ -19,6 +19,7 @@ import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
 import type { PracticeMode } from "./practice-engine";
 import { EMPTY_PROGRESS, LEARNED_THRESHOLD } from "./progress";
+import { isTypingTarget } from "./typing-target";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -41,6 +42,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["]"], description: "Next section" },
 			{ keys: ["A–'"], description: "Play notes from the computer keyboard" },
 			{ keys: ["Z", "X"], description: "Shift the typing octave down / up" },
+			{ keys: ["1", "2", "3"], description: "Wait / Follow / Keep time" },
+			{ keys: ["−", "+"], description: "Slower / faster speed" },
 		],
 	},
 ];
@@ -173,6 +176,37 @@ const PianoTutorPage = () => {
 		activeKey: range.key,
 		onSelect: handleSectionShortcut,
 	});
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
+				return;
+			if (tab !== "practice") return;
+			if (isTypingTarget(event.target)) return;
+			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			if (event.key === "1" || event.key === "2" || event.key === "3") {
+				event.preventDefault();
+				loopDrill.reset();
+				setMode(
+					event.key === "1" ? "wait" : event.key === "2" ? "follow" : "tempo",
+				);
+				return;
+			}
+			const slower = event.key === "-" || event.key === "_";
+			const faster = event.key === "=" || event.key === "+";
+			if (!slower && !faster) return;
+			const index = SPEEDS.indexOf(currentSpeed);
+			const delta = faster ? 1 : -1;
+			const next =
+				SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, index + delta))];
+			if (next === undefined || next === currentSpeed) return;
+			event.preventDefault();
+			loopDrill.reset();
+			setSpeed(next);
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [tab, currentSpeed, loopDrill.reset, setMode, setSpeed]);
 
 	return (
 		<Box className="pt-page">
