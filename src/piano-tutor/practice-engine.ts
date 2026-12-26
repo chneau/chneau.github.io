@@ -89,9 +89,6 @@ export const createPracticeEngine = (
 	const secondsPerBeat = 60 / (config.bpm * config.speed);
 	const beatsPerSecond = 1 / secondsPerBeat;
 	const lastStep = steps[steps.length - 1];
-	const waitFinishBeats = lastStep
-		? lastStep.beat + Math.min(lastStep.duration, 1) + 0.6
-		: 0;
 	const tempoFinishBeats = Math.max(
 		lengthBeats,
 		lastStep
@@ -248,7 +245,7 @@ export const createPracticeEngine = (
 				waiting = true;
 				changed = true;
 			}
-		} else if (timeBeats >= waitFinishBeats) {
+		} else {
 			finish();
 			return;
 		}

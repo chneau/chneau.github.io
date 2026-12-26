@@ -228,7 +228,12 @@ export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
 		observer.observe(canvas);
 		resize();
 
-		const reducedMotion = prefersReducedMotion();
+		let reducedMotion = prefersReducedMotion();
+		const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const onMotionChange = (event: MediaQueryListEvent) => {
+			reducedMotion = event.matches;
+		};
+		motionQuery.addEventListener("change", onMotionChange);
 		let raf = 0;
 		const loop = () => {
 			if (width > 0 && height > 0) {
@@ -241,6 +246,7 @@ export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
 		return () => {
 			cancelAnimationFrame(raf);
 			observer.disconnect();
+			motionQuery.removeEventListener("change", onMotionChange);
 		};
 	}, [slice, layout, engine]);
 

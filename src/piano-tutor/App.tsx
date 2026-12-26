@@ -81,6 +81,7 @@ const PianoTutorPage = () => {
 		{},
 	);
 	const [tab, setTab] = useState<TabKey>("practice");
+	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
 	const [rangeKey, setRangeKey] = usePersistentState<string>(
 		"piano-tutor:range",
 		"phrase-0",
@@ -145,7 +146,13 @@ const PianoTutorPage = () => {
 		playTone(note, 0.7, { soft: true });
 	}, []);
 
+	const handleRangeChange = (key: string) => {
+		if (key !== range.key) setFocusPlayRequest((count) => count + 1);
+		setRangeKey(key);
+	};
+
 	const handlePracticeRange = (key: string) => {
+		setFocusPlayRequest((count) => count + 1);
 		setRangeKey(key);
 		setTab("practice");
 	};
@@ -250,11 +257,14 @@ const PianoTutorPage = () => {
 									soundOn={soundOn}
 									progress={pieceProgress}
 									hasNextSection={nextRangeKey !== null}
+									focusPlayRequest={focusPlayRequest}
 									onModeChange={setMode}
 									onSpeedChange={setSpeed}
-									onRangeChange={setRangeKey}
+									onRangeChange={handleRangeChange}
 									onNextSection={() => {
-										if (nextRangeKey) setRangeKey(nextRangeKey);
+										if (!nextRangeKey) return;
+										setFocusPlayRequest((count) => count + 1);
+										setRangeKey(nextRangeKey);
 									}}
 									onToggleSound={() => setSoundOn(!soundOn)}
 									onFinish={(result) =>

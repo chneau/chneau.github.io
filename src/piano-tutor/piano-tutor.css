@@ -348,24 +348,10 @@
 	}
 }
 
-.pt-overlay {
-	position: absolute;
-	inset: 0;
-	z-index: 8;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: 14px;
-	background: rgba(9, 10, 15, 0.62);
-	backdrop-filter: blur(4px);
-	-webkit-backdrop-filter: blur(4px);
-}
-
 .pt-overlay__card {
-	position: static;
-	inset: auto;
-	margin: 0;
-	width: min(440px, 100%);
+	width: min(440px, calc(100vw - 28px));
+	max-height: calc(100dvh - 32px);
+	overflow: auto;
 	padding: 16px 18px 18px;
 	text-align: center;
 	color: var(--app-text);
@@ -373,6 +359,12 @@
 	border: 1px solid var(--app-border);
 	border-radius: var(--app-radius-md);
 	box-shadow: var(--app-shadow-lg);
+}
+
+.pt-overlay__card::backdrop {
+	background: rgba(9, 10, 15, 0.62);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
 }
 
 .pt-overlay__score {

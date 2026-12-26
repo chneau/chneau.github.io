@@ -15,7 +15,7 @@ import {
 	Volume2,
 	VolumeX,
 } from "lucide-react";
-import { useMemo } from "react";
+import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import type { PhraseRange, Piece, PieceSlice } from "../pieces";
 import {
@@ -56,6 +56,7 @@ type PracticeTabProps = {
 	readonly soundOn: boolean;
 	readonly progress: PieceProgress;
 	readonly hasNextSection: boolean;
+	readonly focusPlayRequest: number;
 	readonly onModeChange: (mode: PracticeMode) => void;
 	readonly onSpeedChange: (speed: number) => void;
 	readonly onRangeChange: (key: string) => void;
@@ -72,6 +73,7 @@ type ControlsProps = {
 	readonly speed: number;
 	readonly soundOn: boolean;
 	readonly session: PracticeSession;
+	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
 	readonly onSpeedChange: (speed: number) => void;
 	readonly onToggleSound: () => void;
@@ -83,6 +85,7 @@ const PracticeControls = ({
 	speed,
 	soundOn,
 	session,
+	playRef,
 	onModeChange,
 	onSpeedChange,
 	onToggleSound,
@@ -96,6 +99,7 @@ const PracticeControls = ({
 	return (
 		<Group gap="xs" wrap="wrap" className="pt-controls">
 			<Button
+				ref={playRef}
 				size="md"
 				leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
 				onClick={session.toggle}
@@ -168,6 +172,7 @@ export const PracticeTab = ({
 	soundOn,
 	progress,
 	hasNextSection,
+	focusPlayRequest,
 	onModeChange,
 	onSpeedChange,
 	onRangeChange,
@@ -190,6 +195,11 @@ export const PracticeTab = ({
 		onFinish,
 	});
 	const { snapshot } = session;
+	const playRef = useRef<HTMLButtonElement | null>(null);
+
+	useEffect(() => {
+		if (focusPlayRequest > 0) playRef.current?.focus();
+	}, [focusPlayRequest]);
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
@@ -239,6 +249,7 @@ export const PracticeTab = ({
 					speed={speed}
 					soundOn={soundOn}
 					session={session}
+					playRef={playRef}
 					onModeChange={onModeChange}
 					onSpeedChange={onSpeedChange}
 					onToggleSound={onToggleSound}

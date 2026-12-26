@@ -15,7 +15,6 @@ type NoteInputValue = {
 
 type LastInput = {
 	readonly midi: number;
-	readonly source: NoteSource;
 	readonly at: number;
 };
 
@@ -27,21 +26,22 @@ export const NoteInputProvider = ({
 	readonly children: ReactNode;
 }) => {
 	const listenersRef = useRef(new Set<(midi: number) => void>());
-	const lastRef = useRef<LastInput | null>(null);
+	const lastRef = useRef<Record<NoteSource, LastInput | null>>({
+		midi: null,
+		microphone: null,
+	});
 	const value = useMemo<NoteInputValue>(
 		() => ({
 			emit: (midi, source) => {
 				const now = performance.now();
-				const last = lastRef.current;
-				if (
-					last &&
-					last.midi === midi &&
-					last.source !== source &&
-					now - last.at < 300
-				) {
+				const other: NoteSource = source === "midi" ? "microphone" : "midi";
+				const otherLast = lastRef.current[other];
+				if (otherLast && otherLast.midi === midi && now - otherLast.at < 300) {
+					lastRef.current[other] = null;
+					lastRef.current[source] = { midi, at: now };
 					return;
 				}
-				lastRef.current = { midi, source, at: now };
+				lastRef.current[source] = { midi, at: now };
 				for (const listener of listenersRef.current) listener(midi);
 			},
 			subscribe: (listener) => {

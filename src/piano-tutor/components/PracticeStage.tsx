@@ -31,23 +31,22 @@ const OverlayDialog = ({
 			document.activeElement instanceof HTMLElement
 				? document.activeElement
 				: null;
-		if (!dialog.open) dialog.show();
+		if (!dialog.open) dialog.showModal();
 		dialog.querySelector<HTMLButtonElement>("button")?.focus();
 		return () => {
 			if (dialog.open) dialog.close();
-			previous?.focus();
+			if (previous?.isConnected) previous.focus();
 		};
 	}, []);
 	return (
-		<div className="pt-overlay">
-			<dialog
-				ref={dialogRef}
-				className="pt-overlay__card"
-				aria-labelledby={titleId}
-			>
-				{children}
-			</dialog>
-		</div>
+		<dialog
+			ref={dialogRef}
+			className="pt-overlay__card"
+			aria-labelledby={titleId}
+			onCancel={(event) => event.preventDefault()}
+		>
+			{children}
+		</dialog>
 	);
 };
 
