@@ -210,7 +210,11 @@ const PrintPage = ({
 			<div className="pt-print-page__head">
 				<span className="pt-print-page__title">{piece.title}</span>
 				<span>
-					{piece.composer} · Bars {firstBar}–{lastBar} · Page {page} of {pages}
+					{piece.composer} ·{" "}
+					{firstBar === lastBar
+						? `Bar ${firstBar}`
+						: `Bars ${firstBar}–${lastBar}`}{" "}
+					· Page {page} of {pages}
 				</span>
 			</div>
 			<div ref={hostRef} className="pt-engrave__host" />

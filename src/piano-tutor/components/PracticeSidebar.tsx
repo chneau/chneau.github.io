@@ -400,8 +400,8 @@ const InputsCard = ({
 			<MidiStatus midi={midi} />
 			<Text size="xs" c="dimmed" mt="sm">
 				The keys below always work by touch or click. Space plays and pauses, L
-				listens, R starts again, 1–3 switch mode, −/+ change speed; type A–' to
-				play notes and Z/X to shift the octave.
+				listens, R starts again, 1–3 switch mode, −/+ change speed, [ / ] change
+				section; type A–' to play notes and Z/X to shift the octave.
 			</Text>
 		</Card>
 	);

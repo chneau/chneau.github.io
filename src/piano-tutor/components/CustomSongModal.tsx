@@ -220,6 +220,9 @@ const parsePastedText = async (text: string): Promise<PastedImport> => {
 	}
 };
 
+const countLabel = (count: number, singular: string, plural: string): string =>
+	`${count} ${count === 1 ? singular : plural}`;
+
 const summarize = (notes: readonly PieceNote[], beatsPerBar: number) => {
 	if (notes.length === 0) return null;
 	const end = notes.reduce(
@@ -412,10 +415,10 @@ export const CustomSongModal = ({
 				)}
 				{summary ? (
 					<Alert color="green" p="xs">
-						{summary.count} notes
-						{summary.bothHands ? " · both hands" : ""} · {summary.bars}{" "}
-						{summary.bars === 1 ? "bar" : "bars"} · {timeLabelOf(time)} time ·
-						keys {summary.range}
+						{countLabel(summary.count, "note", "notes")}
+						{summary.bothHands ? " · both hands" : ""} ·{" "}
+						{countLabel(summary.bars, "bar", "bars")} · {timeLabelOf(time)} time
+						· keys {summary.range}
 					</Alert>
 				) : parsed && !parsed.ok ? (
 					<Alert color="red" p="xs">

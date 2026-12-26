@@ -139,7 +139,7 @@ const PracticeFinishedOverlay = ({
 		</Text>
 		<Group justify="center" gap={6} mt="sm">
 			<Badge variant="light" color="green">
-				{snapshot.hits} / {total} notes
+				{snapshot.hits} / {total} {total === 1 ? "note" : "notes"}
 			</Badge>
 			{snapshot.wrong > 0 ? (
 				<Badge variant="light" color="yellow">

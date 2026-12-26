@@ -297,7 +297,8 @@ const SheetFooter = ({
 	<Text size="xs" c="dimmed" className="pt-sheet__foot">
 		{noteName(usedMidis[0] ?? 60)} to{" "}
 		{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
-		notes · {usesHands(piece) ? "both hands" : "right hand only"}
+		{piece.notes.length === 1 ? "note" : "notes"} ·{" "}
+		{usesHands(piece) ? "both hands" : "right hand only"}
 	</Text>
 );
 
