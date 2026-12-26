@@ -13,10 +13,15 @@ export type SheetFollowOutcome = {
 	readonly verdict: SheetFollowVerdict;
 };
 
-export const initialSheetFollow = (): SheetFollowState => ({
+export const INITIAL_SHEET_FOLLOW: SheetFollowState = {
 	cursor: 0,
 	partial: [],
 	wrong: null,
+};
+
+export const initialSheetFollow = (): SheetFollowState => ({
+	...INITIAL_SHEET_FOLLOW,
+	partial: [],
 });
 
 export const remainingMidis = (

@@ -1,6 +1,7 @@
 import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { Printer } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { useNoteInput } from "../note-input";
 import {
 	beatCountLabel,
@@ -16,14 +17,17 @@ import {
 } from "../pieces";
 import {
 	followPress,
+	INITIAL_SHEET_FOLLOW,
 	initialSheetFollow,
 	noteFollowFlags,
 	type SheetFollowState,
 } from "../sheet-follow";
 import { type TrickyCounts, topTricky } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
-import { Keyboard } from "./Keyboard";
+import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
+
+const FLASH_MS = 260;
 
 type SheetTabProps = {
 	readonly piece: Piece;
@@ -70,21 +74,53 @@ export const SheetTab = ({
 	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
 	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
 	const { subscribe } = useNoteInput();
-	const [follow, setFollow] = useState(false);
+	const [follow, setFollow] = usePersistentState<boolean>(
+		"piano-tutor:sheet-follow",
+		false,
+	);
 	const [followState, setFollowState] =
 		useState<SheetFollowState>(initialSheetFollow);
+	const [flash, setFlash] = useState<KeyFlash | null>(null);
+	const nonceRef = useRef(0);
+	const flashTimerRef = useRef(0);
 	const barRefs = useRef<(HTMLDivElement | null)[]>([]);
 	const activeStep = follow ? steps[followState.cursor] : undefined;
 	const activeBarIndex = activeStep
 		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
 		: null;
 
+	const triggerFlash = useCallback(
+		(midi: number, verdict: KeyFlash["verdict"]) => {
+			nonceRef.current += 1;
+			setFlash({ midi, verdict, nonce: nonceRef.current });
+			window.clearTimeout(flashTimerRef.current);
+			flashTimerRef.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+		},
+		[],
+	);
+
+	useEffect(() => () => window.clearTimeout(flashTimerRef.current), []);
+
+	const followStateRef = useRef<SheetFollowState>(INITIAL_SHEET_FOLLOW);
+	const resetFollow = () => {
+		const fresh = initialSheetFollow();
+		followStateRef.current = fresh;
+		setFollowState(fresh);
+	};
+	const applyFollowNote = useCallback(
+		(midi: number) => {
+			const outcome = followPress(followStateRef.current, midi, steps);
+			followStateRef.current = outcome.state;
+			setFollowState(outcome.state);
+			triggerFlash(midi, outcome.verdict === "wrong" ? "wrong" : "hit");
+		},
+		[steps, triggerFlash],
+	);
+
 	useEffect(() => {
 		if (!follow) return;
-		return subscribe((midi) => {
-			setFollowState((previous) => followPress(previous, midi, steps).state);
-		});
-	}, [follow, subscribe, steps]);
+		return subscribe(applyFollowNote);
+	}, [follow, subscribe, applyFollowNote]);
 
 	useEffect(() => {
 		if (activeBarIndex === null) return;
@@ -96,14 +132,12 @@ export const SheetTab = ({
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);
-		if (follow) {
-			setFollowState((previous) => followPress(previous, midi, steps).state);
-		}
+		if (follow) applyFollowNote(midi);
 	};
 
 	const handleFollowChange = (on: boolean) => {
 		setFollow(on);
-		setFollowState(initialSheetFollow());
+		resetFollow();
 	};
 
 	return (
@@ -151,6 +185,7 @@ export const SheetTab = ({
 					high={piece.range[1]}
 					label={`Keys used in ${piece.title} — tap to hear them`}
 					used={usedMidis}
+					flash={flash}
 					onStrike={handleKeyStrike}
 				/>
 				<Text size="xs" c="dimmed" mt="xs">
@@ -185,7 +220,7 @@ export const SheetTab = ({
 				state={followState}
 				steps={steps}
 				microphone={microphone}
-				onRestart={() => setFollowState(initialSheetFollow())}
+				onRestart={resetFollow}
 				onPlayNote={onStrike}
 			/>
 
