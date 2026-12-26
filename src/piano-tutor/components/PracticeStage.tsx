@@ -339,6 +339,7 @@ type PracticeStageProps = {
 	readonly hidePracticeResult: boolean;
 	readonly loopSpeed: number | null;
 	readonly showSheet: boolean;
+	readonly showLetters: boolean;
 	readonly onNextSection: () => void;
 };
 
@@ -353,6 +354,7 @@ export const PracticeStage = ({
 	hidePracticeResult,
 	loopSpeed,
 	showSheet,
+	showLetters,
 	onNextSection,
 }: PracticeStageProps) => {
 	const { engine, snapshot, flash, toggle, playDemo, strike } = session;
@@ -405,6 +407,7 @@ export const PracticeStage = ({
 						doneCount={sheet.done}
 						wrong={flash?.verdict === "wrong"}
 						tricky={trickySet}
+						showLetters={showLetters}
 					/>
 					{snapshot.countIn > 0 ? (
 						<span className="pt-countin" aria-hidden="true">

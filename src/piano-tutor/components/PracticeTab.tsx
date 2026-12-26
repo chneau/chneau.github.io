@@ -394,6 +394,10 @@ export const PracticeTab = ({
 		"piano-tutor:stage-sheet",
 		true,
 	);
+	const [showLetters] = usePersistentState<boolean>(
+		"piano-tutor:sheet-letters",
+		true,
+	);
 	const session = usePracticeSession({
 		steps: slice.steps,
 		bpm: piece.bpm,
@@ -517,6 +521,7 @@ export const PracticeTab = ({
 					hidePracticeResult={loopDrill}
 					loopSpeed={loopDrill ? speed : null}
 					showSheet={sheetOn}
+					showLetters={showLetters}
 					onNextSection={onNextSection}
 				/>
 				{snapshot.notice ? (

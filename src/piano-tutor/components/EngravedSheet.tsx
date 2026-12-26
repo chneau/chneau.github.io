@@ -185,6 +185,7 @@ type StageSheetProps = {
 	readonly doneCount: number;
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
+	readonly showLetters?: boolean;
 };
 
 export const StageSheet = ({
@@ -194,6 +195,7 @@ export const StageSheet = ({
 	doneCount,
 	wrong = false,
 	tricky,
+	showLetters = true,
 }: StageSheetProps) => (
 	<div className="pt-engrave pt-engrave--stage">
 		<SheetCanvas
@@ -203,6 +205,7 @@ export const StageSheet = ({
 			doneCount={doneCount}
 			wrong={wrong}
 			tricky={tricky}
+			showLetters={showLetters}
 			scrollBlock="nearest"
 		/>
 	</div>
