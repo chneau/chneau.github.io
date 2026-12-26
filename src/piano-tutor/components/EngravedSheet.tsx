@@ -60,8 +60,8 @@ export const EngravedSheet = ({
 			<Text fw={600}>Engraved sheet (drawn live)</Text>
 			<Text size="sm" c="dimmed" mt={4} mb="sm">
 				Generated in your browser from the song’s notes — every notehead carries
-				its letter. Turn on “Follow my playing” above: the ring follows the note
-				your microphone hears and played notes turn green.
+				its letter. Turn on “Follow my playing” above: the highlight follows the
+				note your microphone hears and played notes turn green.
 			</Text>
 			<div className="pt-engrave" ref={wrapRef}>
 				<div
@@ -73,11 +73,12 @@ export const EngravedSheet = ({
 				{spot && sheet ? (
 					<div
 						ref={ringRef}
-						className="pt-engrave__ring"
+						className="pt-engrave__cursor"
 						style={{
 							left: `${(spot.x / sheet.width) * 100}%`,
-							top: `${(spot.y / sheet.height) * 100}%`,
-							width: `${((sheet.ringRadius * 2) / sheet.width) * 100}%`,
+							top: `${(spot.top / sheet.height) * 100}%`,
+							height: `${((spot.bottom - spot.top) / sheet.height) * 100}%`,
+							width: `${(30 / sheet.width) * 100}%`,
 						}}
 						aria-hidden="true"
 					/>

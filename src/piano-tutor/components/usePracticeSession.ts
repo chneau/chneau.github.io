@@ -84,6 +84,11 @@ export const usePracticeSession = ({
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const nonceRef = useRef(0);
 	const flashTimerRef = useRef(0);
+	const onFinishRef = useRef(onFinish);
+
+	useEffect(() => {
+		onFinishRef.current = onFinish;
+	});
 
 	const flashKey = useCallback((note: number, verdict: KeyFlash["verdict"]) => {
 		nonceRef.current += 1;
@@ -104,7 +109,11 @@ export const usePracticeSession = ({
 				metronome,
 				restartOnWrong,
 			},
-			{ onSnapshot: setSnapshot, onVerdict: flashKey, onFinish },
+			{
+				onSnapshot: setSnapshot,
+				onVerdict: flashKey,
+				onFinish: (result) => onFinishRef.current(result),
+			},
 		),
 	);
 

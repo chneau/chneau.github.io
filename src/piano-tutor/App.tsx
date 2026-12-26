@@ -35,6 +35,7 @@ import {
 } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { EMPTY_PROGRESS } from "./progress";
+import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
 import { usePracticeRecording } from "./usePracticeRecording";
@@ -85,10 +86,7 @@ const PianoTutorPage = () => {
 		"piano-tutor:metronome",
 		false,
 	);
-	const [repeatOn, setRepeatOn] = usePersistentState<boolean>(
-		"piano-tutor:repeat",
-		false,
-	);
+
 	const [followRestart, setFollowRestart] = usePersistentState<boolean>(
 		"piano-tutor:follow-restart",
 		true,
@@ -114,6 +112,8 @@ const PianoTutorPage = () => {
 		[pieces, pieceId],
 	);
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
+	const loopDrill = useLoopDrill(currentSpeed);
+	const practiceSpeed = loopDrill.speed;
 	const phrases = useMemo(() => phrasesOf(piece), [piece]);
 	const ranges = useMemo(() => rangesOf(piece), [piece]);
 	const range = useMemo<PhraseRange>(
@@ -157,6 +157,7 @@ const PianoTutorPage = () => {
 		if (!value) return;
 		setPieceId(value);
 		setRangeKey("phrase-0");
+		loopDrill.reset();
 	};
 
 	const handleCustomSave = (song: CustomSong) => {
@@ -183,11 +184,13 @@ const PianoTutorPage = () => {
 	const handleRangeChange = (key: string) => {
 		if (key !== range.key) setFocusPlayRequest((count) => count + 1);
 		setRangeKey(key);
+		loopDrill.reset();
 	};
 
 	const handlePracticeRange = (key: string) => {
 		setFocusPlayRequest((count) => count + 1);
 		setRangeKey(key);
+		loopDrill.reset();
 		setTab("practice");
 	};
 
@@ -196,8 +199,9 @@ const PianoTutorPage = () => {
 		(key: string) => {
 			setFocusPlayRequest((count) => count + 1);
 			setRangeKey(key);
+			loopDrill.reset();
 		},
-		[setRangeKey],
+		[setRangeKey, loopDrill],
 	);
 	useSectionShortcuts({
 		enabled: tab === "practice",
@@ -262,16 +266,18 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="practice" pt="md">
 								<PracticeTab
-									key={`${piece.id}|${range.key}|${currentSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
+									key={`${piece.id}|${range.key}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
 									piece={piece}
 									range={range}
 									ranges={ranges}
 									slice={slice}
 									mode={mode}
-									speed={currentSpeed}
+									speed={practiceSpeed}
+									baseSpeed={currentSpeed}
+									loopDrill={loopDrill.enabled}
+									autoRunToken={loopDrill.autoRunToken}
 									soundOn={soundOn}
 									metronomeOn={metronomeOn}
-									repeatOn={repeatOn}
 									restartOnWrong={followRestart}
 									progress={pieceProgress}
 									log={recording.log}
@@ -279,23 +285,34 @@ const PianoTutorPage = () => {
 									tricky={recording.trickyFor(piece.id)}
 									hasNextSection={nextRangeKey !== null}
 									focusPlayRequest={focusPlayRequest}
-									onModeChange={setMode}
-									onSpeedChange={setSpeed}
+									onModeChange={(next) => {
+										loopDrill.reset();
+										setMode(next);
+									}}
+									onSpeedChange={(next) => {
+										loopDrill.reset();
+										setSpeed(next);
+									}}
 									onRangeChange={handleRangeChange}
 									onNextSection={() => {
 										if (!nextRangeKey) return;
 										setFocusPlayRequest((count) => count + 1);
 										setRangeKey(nextRangeKey);
+										loopDrill.reset();
 									}}
 									onToggleSound={() => setSoundOn(!soundOn)}
 									onToggleMetronome={() => setMetronomeOn(!metronomeOn)}
-									onToggleRepeat={() => setRepeatOn(!repeatOn)}
-									onToggleFollowRestart={() => setFollowRestart(!followRestart)}
+									onToggleLoopDrill={loopDrill.toggle}
+									onToggleFollowRestart={() => {
+										loopDrill.reset();
+										setFollowRestart(!followRestart);
+									}}
 									onClearTricky={() => recording.clearTricky(piece.id)}
 									onOpenEar={() => setTab("ear")}
-									onFinish={(result) =>
-										recording.recordFinish(piece.id, range.key, result)
-									}
+									onFinish={(result) => {
+										recording.recordFinish(piece.id, range.key, result);
+										loopDrill.handlePass(result);
+									}}
 									microphone={microphone}
 									midi={midi}
 								/>

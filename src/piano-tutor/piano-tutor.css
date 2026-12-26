@@ -706,33 +706,23 @@
 	height: auto;
 }
 
-.pt-engrave__ring {
+.pt-engrave__cursor {
 	position: absolute;
-	aspect-ratio: 1;
-	transform: translate(-50%, -50%);
-	border: 3px solid #ff7a00;
-	border-radius: 999px;
-	background: rgba(255, 170, 0, 0.16);
-	box-shadow:
-		0 0 0 3px rgba(255, 122, 0, 0.25),
-		0 0 16px rgba(255, 122, 0, 0.6);
+	transform: translateX(-50%);
+	border: 2px solid rgba(124, 92, 255, 0.6);
+	border-radius: 7px;
+	background: rgba(124, 92, 255, 0.16);
+	box-shadow: 0 0 14px rgba(124, 92, 255, 0.35);
 	pointer-events: none;
-	animation: pt-ring-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes pt-ring-pulse {
-	0%,
-	100% {
-		transform: translate(-50%, -50%) scale(1);
-	}
-	50% {
-		transform: translate(-50%, -50%) scale(1.14);
-	}
+	transition:
+		left 0.18s ease,
+		top 0.18s ease,
+		height 0.18s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.pt-engrave__ring {
-		animation: none;
+	.pt-engrave__cursor {
+		transition: none;
 	}
 }
 

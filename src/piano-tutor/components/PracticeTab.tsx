@@ -1,6 +1,7 @@
 import {
 	ActionIcon,
 	Alert,
+	Badge,
 	Button,
 	Group,
 	SegmentedControl,
@@ -58,6 +59,8 @@ const SPEED_OPTIONS = [
 
 const EMPTY_MIDIS: readonly number[] = [];
 
+let lastAutoRunToken = 0;
+
 type PracticeTabProps = {
 	readonly piece: Piece;
 	readonly range: PhraseRange;
@@ -65,9 +68,11 @@ type PracticeTabProps = {
 	readonly slice: PieceSlice;
 	readonly mode: PracticeMode;
 	readonly speed: number;
+	readonly baseSpeed: number;
+	readonly loopDrill: boolean;
+	readonly autoRunToken: number;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
-	readonly repeatOn: boolean;
 	readonly restartOnWrong: boolean;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
@@ -81,7 +86,7 @@ type PracticeTabProps = {
 	readonly onNextSection: () => void;
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
-	readonly onToggleRepeat: () => void;
+	readonly onToggleLoopDrill: () => void;
 	readonly onToggleFollowRestart: () => void;
 	readonly onClearTricky: () => void;
 	readonly onOpenEar: () => void;
@@ -94,9 +99,10 @@ type ControlsProps = {
 	readonly snapshot: PracticeSnapshot;
 	readonly mode: PracticeMode;
 	readonly speed: number;
+	readonly baseSpeed: number;
+	readonly loopDrill: boolean;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
-	readonly repeatOn: boolean;
 	readonly restartOnWrong: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
@@ -104,7 +110,7 @@ type ControlsProps = {
 	readonly onSpeedChange: (speed: number) => void;
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
-	readonly onToggleRepeat: () => void;
+	readonly onToggleLoopDrill: () => void;
 	readonly onToggleFollowRestart: () => void;
 };
 
@@ -147,15 +153,16 @@ const ToggleButton = ({
 const ControlGroup = ({
 	mode,
 	speed,
+	baseSpeed,
+	loopDrill,
 	soundOn,
 	metronomeOn,
-	repeatOn,
 	restartOnWrong,
 	onModeChange,
 	onSpeedChange,
 	onToggleSound,
 	onToggleMetronome,
-	onToggleRepeat,
+	onToggleLoopDrill,
 	onToggleFollowRestart,
 }: ControlGroupProps) => (
 	<Group
@@ -165,15 +172,20 @@ const ControlGroup = ({
 		style={{ flexWrap: "wrap" }}
 	>
 		<ToggleButton
-			active={repeatOn}
-			labelOff="Repeat off — replay a section by hand"
-			labelOn="Repeat on — the section restarts by itself"
-			ariaOff="Turn repeat on"
-			ariaOn="Turn repeat off"
-			onClick={onToggleRepeat}
+			active={loopDrill}
+			labelOff="Loop drill off — a section restarts by hand"
+			labelOn="Loop drill on — repeats the section and raises the tempo 5% after each clean pass"
+			ariaOff="Turn loop drill on"
+			ariaOn="Turn loop drill off"
+			onClick={onToggleLoopDrill}
 		>
 			<Repeat size={16} />
 		</ToggleButton>
+		{loopDrill ? (
+			<Badge size="sm" variant="light" color="violet">
+				Loop {Math.round(speed * 100)}%
+			</Badge>
+		) : null}
 		{mode === "follow" ? (
 			<ToggleButton
 				active={restartOnWrong}
@@ -200,7 +212,7 @@ const ControlGroup = ({
 		<SegmentedControl
 			size="sm"
 			data={SPEED_OPTIONS}
-			value={String(speed)}
+			value={String(baseSpeed)}
 			aria-label="Speed"
 			onChange={(value) => onSpeedChange(Number(value))}
 		/>
@@ -233,9 +245,10 @@ const PracticeControls = ({
 	snapshot,
 	mode,
 	speed,
+	baseSpeed,
+	loopDrill,
 	soundOn,
 	metronomeOn,
-	repeatOn,
 	restartOnWrong,
 	session,
 	playRef,
@@ -243,7 +256,7 @@ const PracticeControls = ({
 	onSpeedChange,
 	onToggleSound,
 	onToggleMetronome,
-	onToggleRepeat,
+	onToggleLoopDrill,
 	onToggleFollowRestart,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
@@ -284,15 +297,16 @@ const PracticeControls = ({
 			<ControlGroup
 				mode={mode}
 				speed={speed}
+				baseSpeed={baseSpeed}
+				loopDrill={loopDrill}
 				soundOn={soundOn}
 				metronomeOn={metronomeOn}
-				repeatOn={repeatOn}
 				restartOnWrong={restartOnWrong}
 				onModeChange={onModeChange}
 				onSpeedChange={onSpeedChange}
 				onToggleSound={onToggleSound}
 				onToggleMetronome={onToggleMetronome}
-				onToggleRepeat={onToggleRepeat}
+				onToggleLoopDrill={onToggleLoopDrill}
 				onToggleFollowRestart={onToggleFollowRestart}
 			/>
 		</Group>
@@ -306,9 +320,11 @@ export const PracticeTab = ({
 	slice,
 	mode,
 	speed,
+	baseSpeed,
+	loopDrill,
+	autoRunToken,
 	soundOn,
 	metronomeOn,
-	repeatOn,
 	restartOnWrong,
 	progress,
 	log,
@@ -322,7 +338,7 @@ export const PracticeTab = ({
 	onNextSection,
 	onToggleSound,
 	onToggleMetronome,
-	onToggleRepeat,
+	onToggleLoopDrill,
 	onToggleFollowRestart,
 	onClearTricky,
 	onOpenEar,
@@ -358,7 +374,7 @@ export const PracticeTab = ({
 
 	useEffect(() => {
 		if (
-			!repeatOn ||
+			!loopDrill ||
 			snapshot.status !== "finished" ||
 			snapshot.runKind !== "practice"
 		) {
@@ -366,7 +382,13 @@ export const PracticeTab = ({
 		}
 		const timer = window.setTimeout(() => session.restart(), 1100);
 		return () => window.clearTimeout(timer);
-	}, [repeatOn, snapshot.status, snapshot.runKind, session.restart]);
+	}, [loopDrill, snapshot.status, snapshot.runKind, session.restart]);
+
+	useEffect(() => {
+		if (autoRunToken === 0 || autoRunToken === lastAutoRunToken) return;
+		lastAutoRunToken = autoRunToken;
+		session.toggle();
+	}, [autoRunToken, session.toggle]);
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
@@ -415,9 +437,10 @@ export const PracticeTab = ({
 					snapshot={snapshot}
 					mode={mode}
 					speed={speed}
+					baseSpeed={baseSpeed}
+					loopDrill={loopDrill}
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
-					repeatOn={repeatOn}
 					restartOnWrong={restartOnWrong}
 					session={session}
 					playRef={playRef}
@@ -425,7 +448,7 @@ export const PracticeTab = ({
 					onSpeedChange={onSpeedChange}
 					onToggleSound={onToggleSound}
 					onToggleMetronome={onToggleMetronome}
-					onToggleRepeat={onToggleRepeat}
+					onToggleLoopDrill={onToggleLoopDrill}
 					onToggleFollowRestart={onToggleFollowRestart}
 				/>
 				<PracticeStage
@@ -436,7 +459,7 @@ export const PracticeTab = ({
 					expected={expected}
 					tricky={tricky}
 					hasNextSection={hasNextSection}
-					hidePracticeResult={repeatOn}
+					hidePracticeResult={loopDrill}
 					onNextSection={onNextSection}
 				/>
 				{snapshot.notice ? (

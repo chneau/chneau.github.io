@@ -22,6 +22,8 @@ import {
 export type EngraveSpot = {
 	readonly x: number;
 	readonly y: number;
+	readonly top: number;
+	readonly bottom: number;
 };
 
 export type EngraveResult = {
@@ -29,7 +31,6 @@ export type EngraveResult = {
 	readonly height: number;
 	readonly spots: readonly EngraveSpot[];
 	readonly labels: readonly (Element | null)[];
-	readonly ringRadius: number;
 };
 
 const STANDARD_VALUES = [4, 3, 2, 1.5, 1, 0.5] as const;
@@ -174,12 +175,6 @@ const keySetFor = (piece: Piece): { name: string; classes: Set<number> } => {
 	};
 };
 
-const diatonicOf = (midi: number): number => {
-	const octave = octaveOf(midi);
-	const step = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pitchClass(midi)] ?? 0;
-	return octave * 7 + step;
-};
-
 const vexKeyOf = (midi: number): string =>
 	`${LETTER_OF_PC[pitchClass(midi)] ?? "c"}${SHARP_CLASSES.has(pitchClass(midi)) ? "#" : ""}/${octaveOf(midi)}`;
 
@@ -193,43 +188,45 @@ const accidentalOf = (
 	return sharpPc !== undefined && keyClasses.has(sharpPc) ? "n" : null;
 };
 
-const WHITE_KEY_LABEL = "#1c6fd6";
-const BLACK_KEY_LABEL = "#d9730d";
-
-const isSharpLabel = (text: string): boolean => text.includes("♯");
+const WHITE_KEY_LABEL = "#2563eb";
+const BLACK_KEY_LABEL = "#dd7509";
+const GRAY_LABEL = "#9aa1ae";
 
 const appendLabel = (
 	svg: Element,
 	text: string,
 	x: number,
 	y: number,
-	level: number,
 	gray: boolean,
 ): Element => {
-	const node = document.createElementNS(SVG_NS, "text");
-	const below = level < 34;
-	const labelY = y + (below ? 15 : -15);
-	node.setAttribute("x", x.toFixed(1));
-	node.setAttribute("y", labelY.toFixed(1));
-	node.setAttribute("text-anchor", "middle");
-	node.setAttribute("dominant-baseline", "central");
-	node.setAttribute("font-family", FONT);
-	node.setAttribute("font-weight", "700");
-	node.setAttribute("font-size", "11.5");
-	node.setAttribute("stroke", "#fffefa");
-	node.setAttribute("stroke-width", "3.2");
-	node.setAttribute("stroke-linejoin", "round");
-	node.setAttribute("paint-order", "stroke");
-	const color = gray
-		? "#6d7482"
-		: isSharpLabel(text)
+	const fill = gray
+		? GRAY_LABEL
+		: text.includes("♯")
 			? BLACK_KEY_LABEL
 			: WHITE_KEY_LABEL;
-	node.setAttribute("fill", color);
-	node.setAttribute("data-base", color);
-	node.textContent = text;
-	svg.appendChild(node);
-	return node;
+	const group = document.createElementNS(SVG_NS, "g");
+	const pill = document.createElementNS(SVG_NS, "rect");
+	pill.setAttribute("x", (x - 11).toFixed(1));
+	pill.setAttribute("y", (y - 8.5).toFixed(1));
+	pill.setAttribute("width", "22");
+	pill.setAttribute("height", "17");
+	pill.setAttribute("rx", "4.5");
+	pill.setAttribute("fill", fill);
+	pill.setAttribute("data-base", fill);
+	const label = document.createElementNS(SVG_NS, "text");
+	label.setAttribute("x", x.toFixed(1));
+	label.setAttribute("y", (y + 0.5).toFixed(1));
+	label.setAttribute("text-anchor", "middle");
+	label.setAttribute("dominant-baseline", "central");
+	label.setAttribute("font-family", FONT);
+	label.setAttribute("font-weight", "700");
+	label.setAttribute("font-size", "10.5");
+	label.setAttribute("fill", "#ffffff");
+	label.textContent = text;
+	group.appendChild(pill);
+	group.appendChild(label);
+	svg.appendChild(group);
+	return pill;
 };
 
 const appendHeader = (svg: Element, piece: Piece): void => {
@@ -364,6 +361,13 @@ export const renderEngravedSheet = (
 		for (const tie of ties) tie.setContext(ctx).draw();
 		const svgElement = svg;
 		if (!svgElement) continue;
+		let lowestNoteY = y + 4 * LINE_DISTANCE + 4;
+		for (const { note, event } of drawn) {
+			if (event.kind !== "note" || note.isRest()) continue;
+			const noteY = note.getYs()[0];
+			if (noteY !== undefined && noteY > lowestNoteY) lowestNoteY = noteY;
+		}
+		const labelRow = lowestNoteY + 16;
 		for (const { note, event } of drawn) {
 			if (event.kind !== "note" || note.isRest()) continue;
 			const begin = note.getNoteHeadBeginX();
@@ -376,14 +380,18 @@ export const renderEngravedSheet = (
 				svgElement,
 				pitchLetter(event.midi),
 				centerX,
-				centerY,
-				diatonicOf(event.midi),
+				labelRow,
 				event.continuation,
 			);
 			if (!event.continuation) {
 				const key = event.stepBeat.toFixed(3);
 				if (!spotMap.has(key)) {
-					spotMap.set(key, { x: centerX, y: centerY });
+					spotMap.set(key, {
+						x: centerX,
+						y: centerY,
+						top: y - 16,
+						bottom: labelRow + 18,
+					});
 					labelMap.set(key, label);
 				}
 			}
@@ -391,10 +399,11 @@ export const renderEngravedSheet = (
 	}
 
 	const spots = steps.map(
-		(step) => spotMap.get(step.beat.toFixed(3)) ?? { x: 0, y: 0 },
+		(step) =>
+			spotMap.get(step.beat.toFixed(3)) ?? { x: 0, y: 0, top: 0, bottom: 0 },
 	);
 	const labels = steps.map(
 		(step) => labelMap.get(step.beat.toFixed(3)) ?? null,
 	);
-	return { width, height, spots, labels, ringRadius: 16 };
+	return { width, height, spots, labels };
 };
