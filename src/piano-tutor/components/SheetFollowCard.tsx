@@ -1,5 +1,5 @@
 import { Alert, Button, Card, Group, Switch, Text } from "@mantine/core";
-import { RotateCcw, Volume2 } from "lucide-react";
+import { Play, RotateCcw, Volume2 } from "lucide-react";
 import type { PracticeStep } from "../pieces";
 import {
 	followPrompt,
@@ -16,6 +16,7 @@ type SheetFollowCardProps = {
 	readonly microphone: MicrophoneController;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
+	readonly onOpenPractice?: () => void;
 };
 
 export const SheetFollowCard = ({
@@ -26,6 +27,7 @@ export const SheetFollowCard = ({
 	microphone,
 	onRestart,
 	onPlayNote,
+	onOpenPractice,
 }: SheetFollowCardProps) => {
 	const nextMidi = remainingMidis(state, steps)[0];
 	const done = steps.length > 0 && state.cursor >= steps.length;
@@ -37,7 +39,7 @@ export const SheetFollowCard = ({
 				checked={follow}
 				onChange={(event) => onFollowChange(event.currentTarget.checked)}
 				label="Follow my playing"
-				description="Play on your piano — the microphone, a MIDI keyboard or the keys below light each note as you go, on the letter list and on the engraved sheet."
+				description="Play on your piano — the microphone, a MIDI keyboard, the keys below or typing A–' light each note as you go, on the letter list and on the engraved sheet."
 			/>
 			<Switch
 				mt="xs"
@@ -84,6 +86,16 @@ export const SheetFollowCard = ({
 							Start from the top
 						</Button>
 					</Group>
+					{done && onOpenPractice ? (
+						<Button
+							size="xs"
+							mt="sm"
+							leftSection={<Play size={14} />}
+							onClick={onOpenPractice}
+						>
+							Practise in the stage view
+						</Button>
+					) : null}
 				</>
 			) : null}
 		</Card>

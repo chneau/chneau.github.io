@@ -113,6 +113,7 @@ export const SheetTab = ({
 		: null;
 	const highlightIndex =
 		follow && followState.cursor < steps.length ? followState.cursor : null;
+	const followDone = steps.length > 0 && followState.cursor >= steps.length;
 
 	const triggerFlash = useCallback(
 		(midi: number, verdict: KeyFlash["verdict"]) => {
@@ -260,6 +261,9 @@ export const SheetTab = ({
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}
+				onOpenPractice={
+					followDone ? () => onPracticeRange(range.key) : undefined
+				}
 			/>
 
 			<EngravedSheet
