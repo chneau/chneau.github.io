@@ -1,0 +1,163 @@
+import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
+import { Printer } from "lucide-react";
+import { useMemo } from "react";
+import {
+	beatCountLabel,
+	noteName,
+	octaveOf,
+	type PhraseRange,
+	type Piece,
+	type PieceNote,
+	pitchLetter,
+	uniqueMidis,
+	usedKeyLetters,
+} from "../pieces";
+import { Keyboard } from "./Keyboard";
+
+type SheetTabProps = {
+	readonly piece: Piece;
+	readonly range: PhraseRange;
+	readonly ranges: readonly PhraseRange[];
+	readonly onPracticeRange: (key: string) => void;
+	readonly onStrike: (midi: number) => void;
+};
+
+type BarNotes = {
+	readonly bar: number;
+	readonly notes: readonly PieceNote[];
+};
+
+const barsOf = (piece: Piece): readonly BarNotes[] => {
+	const bars: BarNotes[] = [];
+	for (let bar = 1; bar <= piece.bars; bar++) {
+		const start = (bar - 1) * piece.beatsPerBar;
+		const end = start + piece.beatsPerBar;
+		const notes = piece.notes
+			.filter((note) => note.start >= start - 1e-6 && note.start < end - 1e-6)
+			.sort(
+				(left, right) => left.start - right.start || left.midi - right.midi,
+			);
+		bars.push({ bar, notes });
+	}
+	return bars;
+};
+
+export const SheetTab = ({
+	piece,
+	range,
+	ranges,
+	onPracticeRange,
+	onStrike,
+}: SheetTabProps) => {
+	const bars = useMemo(() => barsOf(piece), [piece]);
+	const usedMidis = useMemo(() => uniqueMidis(piece.notes), [piece]);
+	const letters = useMemo(() => usedKeyLetters(piece.notes), [piece]);
+
+	return (
+		<Stack gap="md" className="pt-sheet">
+			<div className="pt-sheet__head">
+				<div>
+					<Title order={2} className="pt-sheet__title">
+						{piece.title} — letter sheet
+					</Title>
+					<Text size="sm" c="dimmed">
+						{piece.composer} · {piece.origin} · {piece.bpm} BPM · {piece.bars}{" "}
+						bars
+					</Text>
+				</div>
+				<Button
+					className="pt-no-print"
+					variant="light"
+					leftSection={<Printer size={16} />}
+					onClick={() => window.print()}
+				>
+					Print this sheet
+				</Button>
+			</div>
+
+			<Card withBorder padding="md" className="pt-no-print">
+				<Group justify="space-between" gap="xs" mb="xs">
+					<Text fw={600}>The keys this piece uses</Text>
+					<Badge variant="light" color="violet">
+						{letters.join(" · ")}
+					</Badge>
+				</Group>
+				<Keyboard
+					low={piece.range[0]}
+					high={piece.range[1]}
+					label={`Keys used in ${piece.title} — tap to hear them`}
+					used={usedMidis}
+					onStrike={onStrike}
+				/>
+				<Text size="xs" c="dimmed" mt="xs">
+					Tap any key to hear it — the keys this piece uses are tinted.
+				</Text>
+			</Card>
+
+			<Card withBorder padding="md" className="pt-no-print">
+				<Text fw={600} mb="xs">
+					Jump to a section
+				</Text>
+				<Group gap="xs">
+					{ranges.map((entry) => (
+						<Button
+							key={entry.key}
+							size="xs"
+							variant={entry.key === range.key ? "filled" : "light"}
+							onClick={() => onPracticeRange(entry.key)}
+						>
+							{entry.label}
+						</Button>
+					))}
+				</Group>
+				<Text size="xs" c="dimmed" mt="xs">
+					Pressing a section opens it in the practice view.
+				</Text>
+			</Card>
+
+			<div className="pt-sheet__legend">
+				<span>
+					<strong>How to read it:</strong> play the bars left to right, top to
+					bottom. <strong>G♯</strong> is the black key between G and A. The
+					small number under a letter is how many beats to hold it.
+				</span>
+			</div>
+
+			<div className="pt-sheet__bars">
+				{bars.map(({ bar, notes }) => {
+					const inRange = bar >= range.startBar && bar <= range.endBar;
+					return (
+						<div
+							key={bar}
+							className={`pt-sheet__bar${inRange ? " is-in-range" : ""}`}
+						>
+							<span className="pt-sheet__barnum">Bar {bar}</span>
+							<span className="pt-sheet__notes">
+								{notes.length === 0 ? (
+									<span className="pt-sheet__rest">hold</span>
+								) : (
+									notes.map((note) => (
+										<span
+											key={`${note.start}-${note.midi}`}
+											className="pt-sheet__note"
+										>
+											<strong>{pitchLetter(note.midi)}</strong>
+											<small>{octaveOf(note.midi)}</small>
+											<em>{beatCountLabel(note.duration)}</em>
+										</span>
+									))
+								)}
+							</span>
+						</div>
+					);
+				})}
+			</div>
+
+			<Text size="xs" c="dimmed" className="pt-sheet__foot">
+				{noteName(usedMidis[0] ?? 60)} to{" "}
+				{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
+				notes · right hand only
+			</Text>
+		</Stack>
+	);
+};

@@ -1,0 +1,430 @@
+import { playTick, playTone } from "./audio";
+import { noteName, type PracticeStep } from "./pieces";
+
+export type PracticeMode = "wait" | "tempo";
+export type RunKind = "practice" | "demo";
+export type StepStatus = "pending" | "hit" | "missed" | "auto";
+export type EngineStatus = "idle" | "playing" | "paused" | "finished";
+export type KeyVerdict = "hit" | "wrong" | "auto";
+export type NoticeTone = "good" | "warn" | "info";
+
+export type PracticeSnapshot = {
+	readonly status: EngineStatus;
+	readonly runKind: RunKind;
+	readonly mode: PracticeMode;
+	readonly stepIndex: number;
+	readonly stepStatuses: readonly StepStatus[];
+	readonly hits: number;
+	readonly misses: number;
+	readonly wrong: number;
+	readonly streak: number;
+	readonly bestStreak: number;
+	readonly waiting: boolean;
+	readonly notice: string | null;
+	readonly noticeTone: NoticeTone;
+};
+
+export type PracticeResult = {
+	readonly runKind: RunKind;
+	readonly accuracy: number;
+	readonly hits: number;
+	readonly misses: number;
+	readonly wrong: number;
+	readonly total: number;
+	readonly bestStreak: number;
+};
+
+export type PracticeEngineConfig = {
+	readonly steps: readonly PracticeStep[];
+	readonly bpm: number;
+	readonly speed: number;
+	readonly mode: PracticeMode;
+	readonly lengthBeats: number;
+};
+
+export type PracticeEngineCallbacks = {
+	readonly onSnapshot: (snapshot: PracticeSnapshot) => void;
+	readonly onVerdict: (midi: number, verdict: KeyVerdict) => void;
+	readonly onFinish: (result: PracticeResult) => void;
+};
+
+export type PracticeEngine = {
+	readonly start: () => void;
+	readonly listen: () => void;
+	readonly toggle: () => void;
+	readonly restart: () => void;
+	readonly press: (midi: number) => KeyVerdict | undefined;
+	readonly dispose: () => void;
+	readonly getTimeBeats: () => number;
+	readonly getStatus: () => EngineStatus;
+	readonly getMode: () => PracticeMode;
+	readonly getRunKind: () => RunKind;
+	readonly getStepIndex: () => number;
+	readonly isWaiting: () => boolean;
+	readonly getStepStatuses: () => readonly StepStatus[];
+	readonly getSnapshot: () => PracticeSnapshot;
+};
+
+const TOLERANCE_BEATS = 0.38;
+const COUNT_IN_BEATS = 4;
+
+export const accuracyOf = (snapshot: {
+	readonly hits: number;
+	readonly misses: number;
+	readonly wrong: number;
+}): number => {
+	const attempts = snapshot.hits + snapshot.misses + snapshot.wrong;
+	if (attempts === 0) return 100;
+	return Math.min(
+		100,
+		Math.max(0, Math.round((100 * snapshot.hits) / attempts)),
+	);
+};
+
+export const createPracticeEngine = (
+	config: PracticeEngineConfig,
+	callbacks: PracticeEngineCallbacks,
+): PracticeEngine => {
+	const { steps, mode, lengthBeats } = config;
+	const secondsPerBeat = 60 / (config.bpm * config.speed);
+	const beatsPerSecond = 1 / secondsPerBeat;
+	const lastStep = steps[steps.length - 1];
+	const waitFinishBeats = lastStep
+		? lastStep.beat + Math.min(lastStep.duration, 1) + 0.6
+		: 0;
+	const tempoFinishBeats = Math.max(
+		lengthBeats,
+		lastStep
+			? lastStep.beat + Math.max(lastStep.duration, TOLERANCE_BEATS) + 1
+			: 0,
+	);
+
+	let status: EngineStatus = "idle";
+	let runKind: RunKind = "practice";
+	let timeBeats = 0;
+	let lastFrame = 0;
+	let raf = 0;
+	let waiting = false;
+	let stepIndex = 0;
+	let resolveCursor = 0;
+	let stepStatuses: StepStatus[] = steps.map(() => "pending");
+	let pending: number[][] = steps.map((step) => [...step.midis]);
+	let hits = 0;
+	let misses = 0;
+	let wrong = 0;
+	let streak = 0;
+	let bestStreak = 0;
+	let notice: string | null = null;
+	let noticeTone: NoticeTone = "info";
+	let countInBeat = -COUNT_IN_BEATS;
+	let disposed = false;
+
+	const displayIndex = (): number => {
+		if (status === "finished") return steps.length;
+		if (runKind === "practice" && mode === "tempo") return resolveCursor;
+		return stepIndex;
+	};
+
+	const snapshot = (): PracticeSnapshot => ({
+		status,
+		runKind,
+		mode,
+		stepIndex: displayIndex(),
+		stepStatuses: [...stepStatuses],
+		hits,
+		misses,
+		wrong,
+		streak,
+		bestStreak,
+		waiting:
+			status === "playing" &&
+			runKind === "practice" &&
+			mode === "wait" &&
+			waiting,
+		notice,
+		noticeTone,
+	});
+
+	const emit = () => {
+		callbacks.onSnapshot(snapshot());
+	};
+
+	const cancelLoop = () => {
+		if (raf) {
+			cancelAnimationFrame(raf);
+			raf = 0;
+		}
+	};
+
+	const resetRun = () => {
+		stepStatuses = steps.map(() => "pending");
+		pending = steps.map((step) => [...step.midis]);
+		stepIndex = 0;
+		resolveCursor = 0;
+		waiting = false;
+		hits = 0;
+		misses = 0;
+		wrong = 0;
+		streak = 0;
+		bestStreak = 0;
+		notice = null;
+		noticeTone = "info";
+		countInBeat = -COUNT_IN_BEATS;
+	};
+
+	const finish = () => {
+		cancelLoop();
+		status = "finished";
+		waiting = false;
+		const total = steps.length;
+		const accuracy = total === 0 ? 100 : accuracyOf({ hits, misses, wrong });
+		emit();
+		callbacks.onFinish({
+			runKind,
+			accuracy,
+			hits,
+			misses,
+			wrong,
+			total,
+			bestStreak,
+		});
+	};
+
+	const tick = (now: number) => {
+		raf = 0;
+		if (status !== "playing" || disposed) return;
+		const deltaSeconds = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
+		lastFrame = now;
+		timeBeats += deltaSeconds * beatsPerSecond;
+		let changed = false;
+
+		if (runKind === "demo" || mode === "tempo") {
+			while (countInBeat < 0 && timeBeats >= countInBeat) {
+				playTick(countInBeat === -COUNT_IN_BEATS);
+				countInBeat++;
+			}
+		}
+
+		if (runKind === "demo") {
+			while (stepIndex < steps.length) {
+				const step = steps[stepIndex];
+				if (!step || timeBeats < step.beat) break;
+				stepStatuses[stepIndex] = "auto";
+				for (const midi of step.midis) {
+					playTone(midi, Math.max(0.3, step.duration * secondsPerBeat * 0.95));
+					callbacks.onVerdict(midi, "auto");
+				}
+				stepIndex++;
+				changed = true;
+			}
+			if (timeBeats >= tempoFinishBeats) {
+				finish();
+				return;
+			}
+		} else if (mode === "tempo") {
+			while (resolveCursor < steps.length) {
+				const step = steps[resolveCursor];
+				if (!step) break;
+				if (timeBeats <= step.beat + TOLERANCE_BEATS) break;
+				if (stepStatuses[resolveCursor] === "pending") {
+					stepStatuses[resolveCursor] = "missed";
+					misses++;
+					streak = 0;
+					notice = `Missed ${step.midis.map(noteName).join(" + ")}`;
+					noticeTone = "warn";
+				}
+				resolveCursor++;
+				changed = true;
+			}
+			if (timeBeats >= tempoFinishBeats) {
+				finish();
+				return;
+			}
+		} else if (stepIndex < steps.length) {
+			const next = steps[stepIndex];
+			if (next && !waiting && timeBeats >= next.beat) {
+				timeBeats = next.beat;
+				waiting = true;
+				changed = true;
+			}
+		} else if (timeBeats >= waitFinishBeats) {
+			finish();
+			return;
+		}
+
+		if (changed) emit();
+		if (!disposed) raf = requestAnimationFrame(tick);
+	};
+
+	const begin = (nextRunKind: RunKind) => {
+		if (disposed) return;
+		cancelLoop();
+		runKind = nextRunKind;
+		resetRun();
+		status = "playing";
+		if (runKind === "demo" || mode === "tempo") {
+			timeBeats = -COUNT_IN_BEATS;
+		} else {
+			timeBeats = 0;
+			const first = steps[0];
+			if (first && first.beat <= 1e-6) {
+				timeBeats = first.beat;
+				waiting = true;
+			}
+		}
+		lastFrame = performance.now();
+		emit();
+		raf = requestAnimationFrame(tick);
+	};
+
+	const start = () => begin("practice");
+	const listen = () => begin("demo");
+
+	const pause = () => {
+		if (status !== "playing") return;
+		cancelLoop();
+		status = "paused";
+		emit();
+	};
+
+	const resume = () => {
+		if (status !== "paused") return;
+		status = "playing";
+		lastFrame = performance.now();
+		emit();
+		raf = requestAnimationFrame(tick);
+	};
+
+	const toggle = () => {
+		if (status === "paused") {
+			resume();
+			return;
+		}
+		if (status === "playing") {
+			pause();
+			return;
+		}
+		start();
+	};
+
+	const restart = () => {
+		if (runKind === "demo" && status !== "idle") {
+			listen();
+			return;
+		}
+		start();
+	};
+
+	const pressWait = (midi: number): KeyVerdict | undefined => {
+		if (stepIndex >= steps.length) return undefined;
+		const step = steps[stepIndex];
+		const remainingForStep = pending[stepIndex];
+		if (!step || !remainingForStep) return undefined;
+		const matchIndex = remainingForStep.indexOf(midi);
+		if (matchIndex >= 0) {
+			remainingForStep.splice(matchIndex, 1);
+			callbacks.onVerdict(midi, "hit");
+			if (remainingForStep.length === 0) {
+				stepStatuses[stepIndex] = "hit";
+				hits++;
+				streak++;
+				if (streak > bestStreak) bestStreak = streak;
+				notice = null;
+				noticeTone = "info";
+				stepIndex++;
+				waiting = false;
+				if (timeBeats < step.beat) timeBeats = step.beat;
+			}
+			emit();
+			return "hit";
+		}
+		wrong++;
+		streak = 0;
+		notice = `You played ${noteName(midi)} — the note here is ${remainingForStep
+			.map(noteName)
+			.join(" + ")}.`;
+		noticeTone = "warn";
+		callbacks.onVerdict(midi, "wrong");
+		emit();
+		return "wrong";
+	};
+
+	const pressTempo = (midi: number): KeyVerdict | undefined => {
+		let bestStep = -1;
+		let bestDistance = Number.POSITIVE_INFINITY;
+		for (let index = resolveCursor; index < steps.length; index++) {
+			const step = steps[index];
+			if (!step) break;
+			if (step.beat - timeBeats > TOLERANCE_BEATS) break;
+			if (stepStatuses[index] !== "pending") continue;
+			const distance = Math.abs(step.beat - timeBeats);
+			if (distance > TOLERANCE_BEATS || distance >= bestDistance) continue;
+			const remainingForStep = pending[index];
+			if (remainingForStep?.includes(midi)) {
+				bestStep = index;
+				bestDistance = distance;
+			}
+		}
+		if (bestStep >= 0) {
+			const remainingForStep = pending[bestStep];
+			if (remainingForStep) {
+				remainingForStep.splice(remainingForStep.indexOf(midi), 1);
+			}
+			callbacks.onVerdict(midi, "hit");
+			if (remainingForStep && remainingForStep.length === 0) {
+				stepStatuses[bestStep] = "hit";
+				hits++;
+				streak++;
+				if (streak > bestStreak) bestStreak = streak;
+				notice = null;
+				noticeTone = "info";
+			}
+			while (
+				resolveCursor < steps.length &&
+				stepStatuses[resolveCursor] !== "pending"
+			) {
+				resolveCursor++;
+			}
+			emit();
+			return "hit";
+		}
+		wrong++;
+		streak = 0;
+		notice = `Wrong key — ${noteName(midi)} is not due here.`;
+		noticeTone = "warn";
+		callbacks.onVerdict(midi, "wrong");
+		emit();
+		return "wrong";
+	};
+
+	const press = (midi: number): KeyVerdict | undefined => {
+		if (status !== "playing" || runKind !== "practice") return undefined;
+		return mode === "wait" ? pressWait(midi) : pressTempo(midi);
+	};
+
+	const dispose = () => {
+		disposed = true;
+		cancelLoop();
+	};
+
+	return {
+		start,
+		listen,
+		toggle,
+		restart,
+		press,
+		dispose,
+		getTimeBeats: () => timeBeats,
+		getStatus: () => status,
+		getMode: () => mode,
+		getRunKind: () => runKind,
+		getStepIndex: () => displayIndex(),
+		isWaiting: () =>
+			status === "playing" &&
+			runKind === "practice" &&
+			mode === "wait" &&
+			waiting,
+		getStepStatuses: () => stepStatuses,
+		getSnapshot: snapshot,
+	};
+};

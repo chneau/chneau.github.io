@@ -1,25 +1,148 @@
 import {
 	Badge,
 	Box,
-	Card,
 	Group,
 	Select,
 	Stack,
+	Tabs,
 	Text,
 	Title,
 } from "@mantine/core";
-import { Music, Piano } from "lucide-react";
-import { AppNav, Footer, SkipLink, useThemeMode } from "../shared";
+import { BookOpen, Ear, Lightbulb, Music, Piano, Play } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	AppNav,
+	Footer,
+	type ShortcutGroup,
+	SkipLink,
+	useThemeMode,
+} from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
-import { PIECES, pieceById } from "./pieces";
+import { playChime, playTone, primeAudio, setSoundEnabled } from "./audio";
+import { EarTab } from "./components/EarTab";
+import { PracticeTab } from "./components/PracticeTab";
+import { SheetTab } from "./components/SheetTab";
+import {
+	type PhraseRange,
+	PIECES,
+	phrasesOf,
+	pieceById,
+	rangesOf,
+	sliceOf,
+	wholeRange,
+} from "./pieces";
+import type { PracticeMode, PracticeResult } from "./practice-engine";
+import { EMPTY_PROGRESS, type ProgressMap, recordPractice } from "./progress";
+import { useMicrophone } from "./useMicrophone";
+import { useMidiInput } from "./useMidiInput";
+
+type TabKey = "practice" | "sheet" | "ear";
+
+const SPEEDS = [0.5, 0.75, 1, 1.25];
+
+const SHORTCUT_GROUPS: ShortcutGroup[] = [
+	{
+		title: "Practice",
+		shortcuts: [
+			{ keys: ["Space"], description: "Play or pause" },
+			{ keys: ["L"], description: "Listen to the section" },
+			{ keys: ["R"], description: "Start again" },
+		],
+	},
+];
+
+const isTabKey = (value: string | null): value is TabKey =>
+	value === "practice" || value === "sheet" || value === "ear";
 
 export const App = () => {
 	const [pieceId, setPieceId] = usePersistentState<string>(
 		"piano-tutor:piece",
 		PIECES[0].id,
 	);
-	const piece = pieceById(pieceId);
+	const [mode, setMode] = usePersistentState<PracticeMode>(
+		"piano-tutor:mode",
+		"wait",
+	);
+	const [speed, setSpeed] = usePersistentState<number>("piano-tutor:speed", 1);
+	const [soundOn, setSoundOn] = usePersistentState<boolean>(
+		"piano-tutor:sound",
+		true,
+	);
+	const [progress, setProgress] = usePersistentState<ProgressMap>(
+		"piano-tutor:progress",
+		{},
+	);
+	const [tab, setTab] = useState<TabKey>("practice");
+	const [rangeKey, setRangeKey] = useState<string>("phrase-0");
 	const theme = useThemeMode();
+
+	const piece = useMemo(() => pieceById(pieceId), [pieceId]);
+	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
+	const phrases = useMemo(() => phrasesOf(piece), [piece]);
+	const ranges = useMemo(() => rangesOf(piece), [piece]);
+	const range = useMemo<PhraseRange>(
+		() =>
+			ranges.find((entry) => entry.key === rangeKey) ??
+			ranges[0] ??
+			wholeRange(piece),
+		[ranges, rangeKey, piece],
+	);
+	const slice = useMemo(() => sliceOf(piece, range), [piece, range]);
+	const nextRangeKey = useMemo(() => {
+		const index = phrases.findIndex((entry) => entry.key === range.key);
+		const next = index >= 0 ? phrases[index + 1] : undefined;
+		return next?.key ?? null;
+	}, [phrases, range]);
+	const pieceProgress = progress[piece.id] ?? EMPTY_PROGRESS;
+
+	useEffect(() => {
+		setSoundEnabled(soundOn);
+	}, [soundOn]);
+
+	const listenersRef = useRef(new Set<(midi: number) => void>());
+	const emitInput = useCallback((note: number) => {
+		for (const listener of listenersRef.current) listener(note);
+	}, []);
+	const subscribeInput = useCallback((listener: (midi: number) => void) => {
+		listenersRef.current.add(listener);
+		return () => {
+			listenersRef.current.delete(listener);
+		};
+	}, []);
+	const microphone = useMicrophone();
+	const midi = useMidiInput(emitInput);
+
+	useEffect(
+		() => microphone.subscribe(emitInput),
+		[microphone.subscribe, emitInput],
+	);
+
+	const recordFinish = useCallback(
+		(targetPieceId: string, targetRangeKey: string, result: PracticeResult) => {
+			if (result.runKind !== "practice") return;
+			setProgress((previous) =>
+				recordPractice(previous, targetPieceId, targetRangeKey, result),
+			);
+			if (result.accuracy >= 80) playChime();
+		},
+		[setProgress],
+	);
+
+	const handlePieceChange = (value: string | null) => {
+		if (!value) return;
+		setPieceId(value);
+		setRangeKey("phrase-0");
+	};
+
+	const handleStrike = useCallback((note: number) => {
+		primeAudio();
+		playTone(note, 0.7, { soft: true });
+	}, []);
+
+	const handlePracticeRange = (key: string) => {
+		setRangeKey(key);
+		setTab("practice");
+	};
 
 	return (
 		<Box className="pt-page">
@@ -28,6 +151,7 @@ export const App = () => {
 				icon={<Piano size={22} />}
 				title="Piano Tutor"
 				subtitle="Learn songs by playing"
+				shortcuts={SHORTCUT_GROUPS}
 				theme={{ dark: theme.dark, onToggle: theme.toggle }}
 			/>
 			<main id="main" className="pt-main">
@@ -38,39 +162,127 @@ export const App = () => {
 					py="md"
 				>
 					<Stack gap="md">
-						<Group justify="space-between" align="flex-end" gap="md">
-							<Box>
-								<Title order={1}>{piece.title}</Title>
-								<Text c="dimmed">
+						<header className="pt-hero pt-no-print">
+							<div>
+								<Group gap="xs" align="center">
+									<Title order={1} className="pt-hero__title">
+										{piece.title}
+									</Title>
+									<Badge variant="light" color="violet">
+										{piece.difficulty}
+									</Badge>
+									{pieceProgress.bestAccuracy > 0 ? (
+										<Badge variant="light" color="green">
+											Best {pieceProgress.bestAccuracy}%
+										</Badge>
+									) : null}
+								</Group>
+								<Text c="dimmed" size="sm" className="pt-hero__sub">
 									{piece.composer} · {piece.origin}
 								</Text>
-							</Box>
-							<Select
-								aria-label="Song"
-								leftSection={<Music size={16} />}
-								data={PIECES.map((entry) => ({
-									value: entry.id,
-									label: `${entry.title} — ${entry.composer}`,
-								}))}
-								value={piece.id}
-								onChange={(value) => {
-									if (value) setPieceId(value);
-								}}
-								allowDeselect={false}
-								w={{ base: "100%", xs: 320 }}
-							/>
-						</Group>
-						<Card withBorder padding="lg">
-							<Stack gap="xs" align="center">
-								<Badge variant="light">{piece.difficulty}</Badge>
-								<Text>Practice area coming up…</Text>
-							</Stack>
-						</Card>
+								<Text size="sm" className="pt-hero__blurb">
+									{piece.blurb}
+								</Text>
+								<Group gap="xs" mt="xs" className="pt-hero__badges">
+									<Badge variant="default">{piece.bpm} BPM</Badge>
+									<Badge variant="default">{piece.bars} bars</Badge>
+									<Badge variant="default">{piece.notes.length} notes</Badge>
+									<Badge variant="default">{phrases.length} sections</Badge>
+								</Group>
+								<Text size="xs" c="dimmed" mt="xs" className="pt-hero__tip">
+									<Lightbulb size={13} aria-hidden="true" />
+									<span>
+										<strong>Tip:</strong> {piece.tip}
+									</span>
+								</Text>
+							</div>
+							<div className="pt-hero__pick">
+								<Select
+									aria-label="Choose a song"
+									placeholder="Choose a song"
+									leftSection={<Music size={16} />}
+									allowDeselect={false}
+									data={PIECES.map((entry) => ({
+										value: entry.id,
+										label: `${entry.title} — ${entry.composer}`,
+									}))}
+									value={piece.id}
+									onChange={handlePieceChange}
+								/>
+							</div>
+						</header>
+
+						<Tabs
+							value={tab}
+							onChange={(value) => {
+								if (isTabKey(value)) setTab(value);
+							}}
+							keepMounted={false}
+							className="pt-tabs"
+						>
+							<Tabs.List className="pt-no-print">
+								<Tabs.Tab value="practice" leftSection={<Play size={13} />}>
+									Practice
+								</Tabs.Tab>
+								<Tabs.Tab value="sheet" leftSection={<BookOpen size={13} />}>
+									Cheat sheet
+								</Tabs.Tab>
+								<Tabs.Tab value="ear" leftSection={<Ear size={13} />}>
+									By ear
+								</Tabs.Tab>
+							</Tabs.List>
+
+							<Tabs.Panel value="practice" pt="md">
+								<PracticeTab
+									key={`${piece.id}|${range.key}|${currentSpeed}|${mode}`}
+									piece={piece}
+									range={range}
+									ranges={ranges}
+									slice={slice}
+									mode={mode}
+									speed={currentSpeed}
+									soundOn={soundOn}
+									progress={pieceProgress}
+									hasNextSection={nextRangeKey !== null}
+									onModeChange={setMode}
+									onSpeedChange={setSpeed}
+									onRangeChange={setRangeKey}
+									onNextSection={() => {
+										if (nextRangeKey) setRangeKey(nextRangeKey);
+									}}
+									onToggleSound={() => setSoundOn(!soundOn)}
+									onFinish={(result) =>
+										recordFinish(piece.id, range.key, result)
+									}
+									subscribeInput={subscribeInput}
+									microphone={microphone}
+									midi={midi}
+								/>
+							</Tabs.Panel>
+
+							<Tabs.Panel value="sheet" pt="md">
+								<SheetTab
+									piece={piece}
+									range={range}
+									ranges={ranges}
+									onPracticeRange={handlePracticeRange}
+									onStrike={handleStrike}
+								/>
+							</Tabs.Panel>
+
+							<Tabs.Panel value="ear" pt="md">
+								<EarTab
+									piece={piece}
+									subscribeInput={subscribeInput}
+									microphone={microphone}
+								/>
+							</Tabs.Panel>
+						</Tabs>
 					</Stack>
 				</Box>
 			</main>
 			<Footer
-				left="Piano Tutor · 2026"
+				left="Piano Tutor · audio and microphone stay on your device"
 				right={
 					<a
 						href="https://github.com/chneau/chneau.github.io"

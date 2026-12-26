@@ -1,0 +1,211 @@
+import {
+	type MutableRefObject,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { isOwnEcho } from "./audio";
+import { frequencyToMidi } from "./pieces";
+import { detectPitch } from "./pitch";
+
+export type MicrophoneStatus = "off" | "requesting" | "listening" | "error";
+
+export type MicrophonePitch = {
+	readonly midi: number;
+	readonly nearestMidi: number;
+	readonly cents: number;
+	readonly frequency: number;
+	readonly clarity: number;
+	readonly level: number;
+};
+
+export type MicrophoneController = {
+	readonly status: MicrophoneStatus;
+	readonly error: string | null;
+	readonly pitchRef: MutableRefObject<MicrophonePitch | null>;
+	readonly start: () => void;
+	readonly stop: () => void;
+	readonly toggle: () => void;
+	readonly subscribe: (listener: (midi: number) => void) => () => void;
+};
+
+const describeMicError = (reason: unknown): string => {
+	if (reason instanceof DOMException) {
+		if (reason.name === "NotAllowedError" || reason.name === "SecurityError") {
+			return "Microphone access was refused. Allow the microphone in your browser's site settings, then try again — or use the on-screen keys and your own piano.";
+		}
+		if (
+			reason.name === "NotFoundError" ||
+			reason.name === "OverconstrainedError"
+		) {
+			return "No microphone was found on this device.";
+		}
+		if (reason.name === "NotReadableError") {
+			return "The microphone is busy in another app. Close it there, then try again.";
+		}
+	}
+	return "The microphone could not be started.";
+};
+
+export const useMicrophone = (): MicrophoneController => {
+	const [status, setStatus] = useState<MicrophoneStatus>("off");
+	const [error, setError] = useState<string | null>(null);
+	const pitchRef = useRef<MicrophonePitch | null>(null);
+	const listenersRef = useRef(new Set<(midi: number) => void>());
+	const streamRef = useRef<MediaStream | null>(null);
+	const contextRef = useRef<AudioContext | null>(null);
+	const analyserRef = useRef<AnalyserNode | null>(null);
+	const timerRef = useRef(0);
+
+	const teardown = useCallback(() => {
+		if (timerRef.current) {
+			window.clearInterval(timerRef.current);
+			timerRef.current = 0;
+		}
+		analyserRef.current = null;
+		const stream = streamRef.current;
+		streamRef.current = null;
+		if (stream) {
+			for (const track of stream.getTracks()) track.stop();
+		}
+		const audioContext = contextRef.current;
+		contextRef.current = null;
+		if (audioContext) {
+			void audioContext.close().catch(() => undefined);
+		}
+		pitchRef.current = null;
+	}, []);
+
+	const start = useCallback(() => {
+		if (streamRef.current) return;
+		setError(null);
+		const media =
+			typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
+		if (!media || typeof media.getUserMedia !== "function") {
+			setStatus("error");
+			setError(
+				"This browser cannot use the microphone. Tap the keys or connect a MIDI keyboard instead.",
+			);
+			return;
+		}
+		setStatus("requesting");
+		media
+			.getUserMedia({
+				audio: {
+					echoCancellation: false,
+					noiseSuppression: false,
+					autoGainControl: false,
+				},
+			})
+			.then((stream) => {
+				streamRef.current = stream;
+				const audioContext = new AudioContext();
+				contextRef.current = audioContext;
+				if (audioContext.state === "suspended") {
+					void audioContext.resume();
+				}
+				const source = audioContext.createMediaStreamSource(stream);
+				const analyser = audioContext.createAnalyser();
+				analyser.fftSize = 2048;
+				analyser.smoothingTimeConstant = 0;
+				source.connect(analyser);
+				analyserRef.current = analyser;
+				const buffer = new Float32Array(analyser.fftSize);
+
+				let activeMidi: number | null = null;
+				let pendingMidi: number | null = null;
+				let stable = 0;
+				let misses = 0;
+				let lastEmitAt = 0;
+				let previousLevel = 0;
+
+				timerRef.current = window.setInterval(() => {
+					const current = analyserRef.current;
+					if (!current) return;
+					current.getFloatTimeDomainData(buffer);
+					const reading = detectPitch(buffer, audioContext.sampleRate);
+					const now = performance.now();
+					let candidate: number | null = null;
+					if (reading && reading.clarity > 0.55) {
+						const midi = frequencyToMidi(reading.frequency);
+						const nearest = Math.round(midi);
+						pitchRef.current = {
+							midi,
+							nearestMidi: nearest,
+							cents: Math.round((midi - nearest) * 100),
+							frequency: reading.frequency,
+							clarity: reading.clarity,
+							level: reading.level,
+						};
+						candidate = nearest;
+						misses = 0;
+					} else {
+						misses++;
+						if (misses >= 6) {
+							pitchRef.current = null;
+							activeMidi = null;
+							pendingMidi = null;
+							stable = 0;
+						}
+					}
+					if (candidate === null || !reading) {
+						previousLevel = reading?.level ?? 0;
+						return;
+					}
+					if (pendingMidi === candidate) {
+						stable++;
+					} else {
+						pendingMidi = candidate;
+						stable = 1;
+					}
+					const level = reading.level;
+					const reattack =
+						activeMidi === candidate &&
+						level > 0.025 &&
+						level > previousLevel * 1.8 &&
+						now - lastEmitAt > 220;
+					previousLevel = level;
+					if (stable >= 3 && (activeMidi !== candidate || reattack)) {
+						activeMidi = candidate;
+						lastEmitAt = now;
+						if (isOwnEcho(candidate)) return;
+						for (const listener of listenersRef.current) listener(candidate);
+					}
+				}, 55);
+				setStatus("listening");
+			})
+			.catch((reason: unknown) => {
+				teardown();
+				setStatus("error");
+				setError(describeMicError(reason));
+			});
+	}, [teardown]);
+
+	const stop = useCallback(() => {
+		teardown();
+		setStatus("off");
+		setError(null);
+	}, [teardown]);
+
+	const toggle = useCallback(() => {
+		if (streamRef.current) stop();
+		else start();
+	}, [start, stop]);
+
+	const subscribe = useCallback((listener: (midi: number) => void) => {
+		listenersRef.current.add(listener);
+		return () => {
+			listenersRef.current.delete(listener);
+		};
+	}, []);
+
+	useEffect(
+		() => () => {
+			teardown();
+		},
+		[teardown],
+	);
+
+	return { status, error, pitchRef, start, stop, toggle, subscribe };
+};

@@ -1,0 +1,250 @@
+import { useEffect, useMemo, useRef } from "react";
+import {
+	type KeyboardLayout,
+	keyboardLayout,
+	type PieceSlice,
+	pitchLetter,
+} from "../pieces";
+import type { PracticeEngine, StepStatus } from "../practice-engine";
+
+const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const VISIBLE_BEATS = 6;
+const HIT_MARGIN = 14;
+
+type NotePaint = {
+	readonly fill: string;
+	readonly ink: string;
+	readonly glow: number;
+	readonly alpha: number;
+};
+
+const notePaint = (
+	status: StepStatus,
+	black: boolean,
+	emphasize: boolean,
+	pulse: number,
+): NotePaint => {
+	if (status === "hit" || status === "auto") {
+		return {
+			fill: "#46cf95",
+			ink: "#062017",
+			glow: 0,
+			alpha: status === "auto" ? 0.86 : 1,
+		};
+	}
+	if (status === "missed") {
+		return { fill: "#ff6b7a", ink: "#2a070c", glow: 0, alpha: 0.9 };
+	}
+	if (emphasize) {
+		return {
+			fill: "#ffd166",
+			ink: "#221804",
+			glow: 14 + 8 * pulse,
+			alpha: 1,
+		};
+	}
+	return {
+		fill: black ? "#8fc4ff" : "#c9b9ff",
+		ink: "#14121c",
+		glow: 0,
+		alpha: 1,
+	};
+};
+
+const paintStage = (
+	ctx: CanvasRenderingContext2D,
+	width: number,
+	height: number,
+	slice: PieceSlice,
+	layout: KeyboardLayout,
+	engine: PracticeEngine,
+) => {
+	const timeBeats = engine.getTimeBeats();
+	const status = engine.getStatus();
+	const mode = engine.getMode();
+	const runKind = engine.getRunKind();
+	const stepIndex = engine.getStepIndex();
+	const statuses = engine.getStepStatuses();
+	const waiting = engine.isWaiting();
+	const hitY = height - HIT_MARGIN;
+	const pxPerBeat = hitY / VISIBLE_BEATS;
+
+	const background = ctx.createLinearGradient(0, 0, 0, height);
+	background.addColorStop(0, "#14151c");
+	background.addColorStop(1, "#1c1f28");
+	ctx.fillStyle = background;
+	ctx.fillRect(0, 0, width, height);
+
+	for (const key of layout.white) {
+		const x = Math.round(key.x * width) + 0.5;
+		ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(x, 0);
+		ctx.lineTo(x, height);
+		ctx.stroke();
+	}
+
+	ctx.font = `600 11px ${FONT_STACK}`;
+	ctx.textAlign = "left";
+	ctx.textBaseline = "alphabetic";
+	for (const line of slice.barLines) {
+		const y = hitY - (line.beat - timeBeats) * pxPerBeat;
+		if (y < 16 || y > hitY - 3) continue;
+		ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+		ctx.beginPath();
+		ctx.moveTo(0, y);
+		ctx.lineTo(width, y);
+		ctx.stroke();
+		ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+		ctx.fillText(`Bar ${line.bar}`, 8, y - 5);
+	}
+
+	const glow = ctx.createLinearGradient(0, hitY - 72, 0, hitY);
+	glow.addColorStop(0, "rgba(255, 209, 102, 0)");
+	glow.addColorStop(1, "rgba(255, 209, 102, 0.16)");
+	ctx.fillStyle = glow;
+	ctx.fillRect(0, hitY - 72, width, 72);
+	ctx.fillStyle = "#ffd166";
+	ctx.fillRect(0, hitY - 1, width, 2.5);
+
+	const expectedIndex = status === "finished" ? -1 : stepIndex;
+	const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 170);
+
+	for (let index = 0; index < slice.steps.length; index++) {
+		const step = slice.steps[index];
+		if (!step) continue;
+		const stepStatus: StepStatus = statuses[index] ?? "pending";
+		const yBottom = hitY - (step.beat - timeBeats) * pxPerBeat;
+		const blockHeight = Math.max(12, step.duration * pxPerBeat);
+		const yTop = yBottom - blockHeight;
+		if (yBottom < -8 || yTop > height + 8) continue;
+		const approaching = step.beat - timeBeats;
+		const emphasize =
+			index === expectedIndex &&
+			status !== "finished" &&
+			(status === "idle" ||
+				status === "paused" ||
+				(status === "playing" &&
+					((mode === "wait" && runKind === "practice" && waiting) ||
+						(mode === "tempo" && approaching <= 0.9 && approaching >= -0.4))) ||
+				(runKind === "demo" && approaching <= 0.9 && approaching >= -0.1));
+		for (const midi of step.midis) {
+			const lane = layout.lanes.get(midi);
+			if (!lane) continue;
+			const x = lane.x * width + 1.5;
+			const blockWidth = lane.width * width - 3;
+			const radius = Math.min(9, blockWidth * 0.3, blockHeight * 0.35);
+			const paint = notePaint(
+				stepStatus,
+				lane.width < (1 / layout.white.length) * 0.75,
+				emphasize,
+				pulse,
+			);
+			ctx.save();
+			ctx.globalAlpha = paint.alpha;
+			ctx.fillStyle = paint.fill;
+			if (paint.glow > 0) {
+				ctx.shadowColor = `rgba(255, 209, 102, ${0.35 + 0.35 * pulse})`;
+				ctx.shadowBlur = paint.glow;
+			}
+			ctx.beginPath();
+			ctx.roundRect(x, yTop, blockWidth, blockHeight, radius);
+			ctx.fill();
+			ctx.restore();
+
+			if (blockWidth >= 13 && blockHeight >= 12 && yBottom > 12) {
+				const fontSize = Math.max(
+					9,
+					Math.min(15, blockWidth * 0.52, blockHeight * 0.6),
+				);
+				const labelY = Math.min(
+					height - 10,
+					Math.max(10, yTop + blockHeight / 2),
+				);
+				ctx.fillStyle = paint.ink;
+				ctx.font = `700 ${fontSize}px ${FONT_STACK}`;
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText(pitchLetter(midi), x + blockWidth / 2, labelY);
+			}
+		}
+	}
+
+	if (status === "playing" && timeBeats < 0) {
+		const remaining = Math.ceil(-timeBeats);
+		ctx.save();
+		ctx.fillStyle = "rgba(8, 9, 13, 0.45)";
+		ctx.fillRect(0, 0, width, height);
+		ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+		ctx.font = `700 76px ${FONT_STACK}`;
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillText(String(remaining), width / 2, height / 2 - 14);
+		ctx.font = `500 14px ${FONT_STACK}`;
+		ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
+		ctx.fillText(
+			runKind === "demo" ? "Listen — starting now" : "Get ready — count-in",
+			width / 2,
+			height / 2 + 48,
+		);
+		ctx.restore();
+	}
+};
+
+type StageCanvasProps = {
+	readonly slice: PieceSlice;
+	readonly low: number;
+	readonly high: number;
+	readonly engine: PracticeEngine;
+};
+
+export const StageCanvas = ({ slice, low, high, engine }: StageCanvasProps) => {
+	const canvasRef = useRef<HTMLCanvasElement | null>(null);
+	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
+
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		let width = 0;
+		let height = 0;
+		let dpr = 1;
+
+		const resize = () => {
+			const rect = canvas.getBoundingClientRect();
+			dpr = Math.min(2, window.devicePixelRatio || 1);
+			width = rect.width;
+			height = rect.height;
+			canvas.width = Math.max(1, Math.round(width * dpr));
+			canvas.height = Math.max(1, Math.round(height * dpr));
+		};
+		const observer = new ResizeObserver(resize);
+		observer.observe(canvas);
+		resize();
+
+		let raf = 0;
+		const loop = () => {
+			if (width > 0 && height > 0) {
+				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				paintStage(ctx, width, height, slice, layout, engine);
+			}
+			raf = requestAnimationFrame(loop);
+		};
+		raf = requestAnimationFrame(loop);
+		return () => {
+			cancelAnimationFrame(raf);
+			observer.disconnect();
+		};
+	}, [slice, layout, engine]);
+
+	return (
+		<canvas
+			ref={canvasRef}
+			className="pt-canvas"
+			role="img"
+			aria-label="Falling notes for the current section"
+		/>
+	);
+};
