@@ -91,7 +91,11 @@ const PianoTutorPage = () => {
 		"piano-tutor:follow-restart",
 		true,
 	);
-	const [tab, setTab] = useState<TabKey>("practice");
+	const [storedTab, setTab] = usePersistentState<string>(
+		"piano-tutor:tab",
+		"practice",
+	);
+	const tab: TabKey = isTabKey(storedTab) ? storedTab : "practice";
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
 	const [rangeKey, setRangeKey] = usePersistentState<string>(
 		"piano-tutor:range",

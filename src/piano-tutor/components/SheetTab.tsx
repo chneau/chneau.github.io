@@ -169,7 +169,7 @@ export const SheetTab = ({
 			<div className="pt-sheet__head">
 				<div>
 					<Title order={2} className="pt-sheet__title">
-						{piece.title} — letter sheet
+						{piece.title} — sheet music
 					</Title>
 					<Text size="sm" c="dimmed">
 						{piece.composer} · {piece.origin} · {piece.bpm} BPM · {piece.bars}{" "}

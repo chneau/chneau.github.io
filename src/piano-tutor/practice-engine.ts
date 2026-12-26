@@ -79,7 +79,6 @@ export type PracticeEngine = {
 };
 
 const TOLERANCE_BEATS = 0.38;
-const COUNT_IN_BEATS = 4;
 const FOLLOW_GRACE_BEATS = 1.5;
 const TIMING_TIGHT_BEATS = 0.12;
 
@@ -102,6 +101,7 @@ export const createPracticeEngine = (
 ): PracticeEngine => {
 	const { steps, mode, lengthBeats, beatsPerBar, metronome, restartOnWrong } =
 		config;
+	const countInBeats = Math.max(1, beatsPerBar);
 	const secondsPerBeat = 60 / (config.bpm * config.speed);
 	const beatsPerSecond = 1 / secondsPerBeat;
 	const lastStep = steps[steps.length - 1];
@@ -136,7 +136,7 @@ export const createPracticeEngine = (
 	let bestStreak = 0;
 	let notice: string | null = null;
 	let noticeTone: NoticeTone = "info";
-	let countInBeat = -COUNT_IN_BEATS;
+	let countInBeat = -countInBeats;
 	let metronomeBeat = -1;
 	let followRate = beatsPerSecond;
 	let followLastBeat = 0;
@@ -203,7 +203,7 @@ export const createPracticeEngine = (
 		bestStreak = 0;
 		notice = null;
 		noticeTone = "info";
-		countInBeat = -COUNT_IN_BEATS;
+		countInBeat = -countInBeats;
 		metronomeBeat = -1;
 		followRate = beatsPerSecond;
 		followLastBeat = 0;
@@ -250,7 +250,7 @@ export const createPracticeEngine = (
 
 		if (runKind === "demo" || mode === "tempo") {
 			while (countInBeat < 0 && timeBeats >= countInBeat) {
-				playTick(countInBeat === -COUNT_IN_BEATS);
+				playTick(countInBeat === -countInBeats);
 				countInBeat++;
 				changed = true;
 			}
@@ -338,7 +338,7 @@ export const createPracticeEngine = (
 		resetRun();
 		status = "playing";
 		if (runKind === "demo" || mode === "tempo") {
-			timeBeats = -COUNT_IN_BEATS;
+			timeBeats = -countInBeats;
 		} else {
 			timeBeats = 0;
 			followRate = beatsPerSecond;

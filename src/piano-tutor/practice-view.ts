@@ -21,7 +21,7 @@ export const hintFor = (
 	restartOnWrong = false,
 ): string => {
 	if (snapshot.status === "idle") {
-		return "Press Play, then play the glowing key — on your piano, on the keys below, or with the microphone. Typing works too: A–' plays, Z/X shift octave.";
+		return "Press Play, then play the glowing key — on your piano (switch Microphone on under Play with), on the keys below, or by typing A–' (Z/X shifts octave).";
 	}
 	if (snapshot.status === "paused") return "Press Play to carry on from here.";
 	if (snapshot.status === "finished") {
