@@ -12,6 +12,8 @@ import {
 	BookOpen,
 	Lightbulb,
 	Metronome,
+	Mic,
+	MicOff,
 	Pause,
 	Play,
 	Repeat,
@@ -107,10 +109,12 @@ type ControlsProps = {
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
+	readonly micOn: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
 	readonly onSpeedChange: (speed: number) => void;
+	readonly onToggleMic: () => void;
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
 	readonly onToggleLoopDrill: () => void;
@@ -163,8 +167,10 @@ const ControlGroup = ({
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
+	micOn,
 	onModeChange,
 	onSpeedChange,
+	onToggleMic,
 	onToggleSound,
 	onToggleMetronome,
 	onToggleLoopDrill,
@@ -245,6 +251,16 @@ const ControlGroup = ({
 			</ToggleButton>
 		) : null}
 		<ToggleButton
+			active={micOn}
+			labelOff="Microphone off — tap to listen to your piano"
+			labelOn="Microphone on — listening to your piano"
+			ariaOff="Turn microphone on"
+			ariaOn="Turn microphone off"
+			onClick={onToggleMic}
+		>
+			{micOn ? <Mic size={16} /> : <MicOff size={16} />}
+		</ToggleButton>
+		<ToggleButton
 			active={soundOn}
 			labelOff="Sound off"
 			labelOn="Sound on"
@@ -267,10 +283,12 @@ const PracticeControls = ({
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
+	micOn,
 	session,
 	playRef,
 	onModeChange,
 	onSpeedChange,
+	onToggleMic,
 	onToggleSound,
 	onToggleMetronome,
 	onToggleLoopDrill,
@@ -321,8 +339,10 @@ const PracticeControls = ({
 				soundOn={soundOn}
 				metronomeOn={metronomeOn}
 				restartOnWrong={restartOnWrong}
+				micOn={micOn}
 				onModeChange={onModeChange}
 				onSpeedChange={onSpeedChange}
+				onToggleMic={onToggleMic}
 				onToggleSound={onToggleSound}
 				onToggleMetronome={onToggleMetronome}
 				onToggleLoopDrill={onToggleLoopDrill}
@@ -474,10 +494,12 @@ export const PracticeTab = ({
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
 					restartOnWrong={restartOnWrong}
+					micOn={microphone.status === "listening"}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
 					onSpeedChange={onSpeedChange}
+					onToggleMic={microphone.toggle}
 					onToggleSound={onToggleSound}
 					onToggleMetronome={onToggleMetronome}
 					onToggleLoopDrill={onToggleLoopDrill}
