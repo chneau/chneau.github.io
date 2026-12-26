@@ -1,0 +1,11 @@
+.pt-page {
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
+	background: var(--app-bg);
+}
+
+.pt-main {
+	flex: 1;
+	min-height: 0;
+}

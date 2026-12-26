@@ -58,7 +58,7 @@ export const APP_META = [
 		entry: "./src/root/index.tsx",
 		title: "chneau.github.io",
 		description:
-			"Personal hub and web apps by chneau — CV, birthday tracker, Scottish rail replay, Unreal and Unity save editors, and pub price maps.",
+			"Personal hub and web apps by chneau — CV, birthday tracker, Scottish rail replay, a piano tutor, Unreal and Unity save editors, and pub price maps.",
 		themeColor: "#1677ff",
 		backgroundColor: "#09090b",
 		manifestName: "chneau.github.io",
@@ -291,6 +291,35 @@ export const APP_META = [
 			hotkey: "5",
 			description:
 				"See what every pub charges for the same drink or dish — searchable map, cheapest-to-dearest rankings and price distribution charts.",
+		},
+	},
+	{
+		slug: "piano-tutor",
+		path: "/piano-tutor/",
+		entry: "./src/piano-tutor/index.tsx",
+		title: "Piano Tutor | Learn songs by playing",
+		description:
+			"Learn piano songs key by key — falling notes, letter names, microphone and MIDI listening, ear training and a tuner, all in your browser.",
+		themeColor: "#7c5cff",
+		backgroundColor: "#0e0e11",
+		manifestName: "Piano Tutor",
+		manifestShortName: "Piano Tutor",
+		emoji: "🎹",
+		lucideIcon: "Piano",
+		defineBuildDate: true,
+		metaType: "website",
+		alternateLocales: [],
+		jsonLd: [],
+		copies: [],
+		sitemap: { changefreq: "monthly", priority: 0.7 },
+		dashboard: {
+			title: "Piano Tutor",
+			tag: "Learn piano",
+			tagColor: "violet",
+			category: "Play",
+			hotkey: "p",
+			description:
+				"Learn piano songs key by key — falling notes, letter names, microphone listening, ear training and a tuner.",
 		},
 	},
 	{

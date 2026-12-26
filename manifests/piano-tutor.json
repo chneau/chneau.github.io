@@ -1,0 +1,39 @@
+{
+	"id": "/piano-tutor/",
+	"name": "Piano Tutor",
+	"short_name": "Piano Tutor",
+	"description": "Learn piano songs key by key — falling notes, letter names, microphone and MIDI listening, ear training and a tuner, all in your browser.",
+	"start_url": "/piano-tutor/",
+	"scope": "/piano-tutor/",
+	"display": "standalone",
+	"display_override": ["standalone", "minimal-ui"],
+	"background_color": "#0e0e11",
+	"theme_color": "#7c5cff",
+	"lang": "en",
+	"icons": [
+		{
+			"src": "/icons/piano-tutor-32.png",
+			"sizes": "32x32",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/piano-tutor-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/piano-tutor-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/piano-tutor-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	]
+}
