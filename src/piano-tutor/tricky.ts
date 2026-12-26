@@ -38,3 +38,29 @@ export const topTricky = (
 		.filter((entry) => Number.isFinite(entry.midi) && entry.count > 0)
 		.sort((left, right) => right.count - left.count || left.midi - right.midi)
 		.slice(0, limit);
+
+export const focusNotes = (
+	candidates: readonly number[],
+	counts: TrickyCounts,
+): readonly number[] =>
+	candidates
+		.filter((midi) => (counts[String(midi)] ?? 0) > 0)
+		.sort(
+			(left, right) =>
+				(counts[String(right)] ?? 0) - (counts[String(left)] ?? 0),
+		);
+
+export const pickPracticeNote = (
+	candidates: readonly number[],
+	counts: TrickyCounts,
+): number | undefined => {
+	if (candidates.length === 0) return undefined;
+	const weights = candidates.map((midi) => 1 + (counts[String(midi)] ?? 0) * 2);
+	const total = weights.reduce((sum, weight) => sum + weight, 0);
+	let roll = Math.random() * total;
+	for (let index = 0; index < candidates.length; index++) {
+		roll -= weights[index] ?? 0;
+		if (roll < 0) return candidates[index];
+	}
+	return candidates[candidates.length - 1];
+};

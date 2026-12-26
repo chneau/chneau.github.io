@@ -342,7 +342,11 @@ const PianoTutorPage = () => {
 							</Tabs.Panel>
 
 							<Tabs.Panel value="ear" pt="md">
-								<EarTab piece={piece} microphone={microphone} />
+								<EarTab
+									piece={piece}
+									microphone={microphone}
+									tricky={tricky[piece.id] ?? EMPTY_TRICKY}
+								/>
 							</Tabs.Panel>
 						</Tabs>
 					</Stack>

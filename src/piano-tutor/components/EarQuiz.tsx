@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playTone, primeAudio } from "../audio";
 import { useNoteInput } from "../note-input";
 import { noteName, type Piece, uniqueMidis } from "../pieces";
+import { focusNotes, pickPracticeNote, type TrickyCounts } from "../tricky";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 
 type Quiz = {
@@ -37,7 +38,13 @@ const primaryLabelFor = (quiz: Quiz | null): string => {
 	return quiz.answered ? "Next note" : "Hear it again";
 };
 
-export const EarQuiz = ({ piece }: { readonly piece: Piece }) => {
+export const EarQuiz = ({
+	piece,
+	tricky,
+}: {
+	readonly piece: Piece;
+	readonly tricky: TrickyCounts;
+}) => {
 	const { subscribe } = useNoteInput();
 	const candidates = useMemo(
 		() =>
@@ -45,6 +52,10 @@ export const EarQuiz = ({ piece }: { readonly piece: Piece }) => {
 				(midi) => midi >= piece.range[0] && midi <= piece.range[1],
 			),
 		[piece],
+	);
+	const focus = useMemo(
+		() => focusNotes(candidates, tricky),
+		[candidates, tricky],
 	);
 	const [quiz, setQuiz] = useState<Quiz | null>(null);
 	const [stats, setStats] = useState<EarStats>({
@@ -73,12 +84,11 @@ export const EarQuiz = ({ piece }: { readonly piece: Piece }) => {
 			candidates.length > 1 && quiz
 				? candidates.filter((midi) => midi !== quiz.target)
 				: candidates;
-		const target =
-			pool[Math.floor(Math.random() * pool.length)] ?? candidates[0] ?? 60;
+		const target = pickPracticeNote(pool, tricky) ?? candidates[0] ?? 60;
 		primeAudio();
 		playTone(target, 1.2);
 		setQuiz({ target, attempts: 0, answered: false, lastGuess: null });
-	}, [candidates, quiz]);
+	}, [candidates, quiz, tricky]);
 
 	const replayNote = useCallback(() => {
 		if (!quiz) return;
@@ -155,6 +165,12 @@ export const EarQuiz = ({ piece }: { readonly piece: Piece }) => {
 					Answered {stats.answered} · First try {stats.firstTry} · Streak{" "}
 					{stats.streak}
 				</Text>
+				{focus.length > 0 ? (
+					<Text size="xs" c="dimmed" mt={2}>
+						Extra practice on your tricky notes:{" "}
+						{focus.slice(0, 3).map(noteName).join(", ")}.
+					</Text>
+				) : null}
 				<Group gap="xs" mt="sm">
 					<Button
 						leftSection={<Volume2 size={16} />}
