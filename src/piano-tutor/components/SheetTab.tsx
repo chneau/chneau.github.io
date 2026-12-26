@@ -15,6 +15,7 @@ import {
 	uniqueMidis,
 	usedKeyLetters,
 } from "../pieces";
+import { SHEET_ART } from "../sheet-art";
 import {
 	followPress,
 	initialSheetFollow,
@@ -24,6 +25,7 @@ import {
 import { type TrickyCounts, topTricky } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import { Keyboard, type KeyFlash } from "./Keyboard";
+import { SheetArtSection } from "./SheetArtSection";
 import { SheetFollowCard } from "./SheetFollowCard";
 
 const FLASH_MS = 260;
@@ -103,6 +105,9 @@ export const SheetTab = ({
 	const activeBarIndex = activeStep
 		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
 		: null;
+	const art = SHEET_ART[piece.id];
+	const highlightIndex =
+		follow && followState.cursor < steps.length ? followState.cursor : null;
 
 	const triggerFlash = useCallback(
 		(midi: number, verdict: KeyFlash["verdict"]) => {
@@ -243,6 +248,14 @@ export const SheetTab = ({
 				onRestart={resetFollow}
 				onPlayNote={onStrike}
 			/>
+
+			{art ? (
+				<SheetArtSection
+					art={art}
+					highlightIndex={highlightIndex}
+					title={piece.title}
+				/>
+			) : null}
 
 			<div className="pt-sheet__legend">
 				<span>

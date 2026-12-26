@@ -37,7 +37,7 @@ export const SheetFollowCard = ({
 				checked={follow}
 				onChange={(event) => onFollowChange(event.currentTarget.checked)}
 				label="Follow my playing"
-				description="Play on your piano — the microphone, a MIDI keyboard or the keys below light each note as you go."
+				description="Play on your piano — the microphone, a MIDI keyboard or the keys below light each note as you go, on the letter list and on the picture."
 			/>
 			<Switch
 				mt="xs"
