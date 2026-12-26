@@ -15,7 +15,7 @@ import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
-import type { CustomSong } from "./custom-song";
+import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
 import type { HandMode, Piece } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
@@ -216,11 +216,13 @@ const PianoTutorPage = () => {
 
 	const handleCustomSave = (song: CustomSong) => {
 		saveCustom(song);
+		recording.resetPiece(CUSTOM_PIECE_ID);
 		loopDrill.reset();
 	};
 
 	const handleCustomRemove = () => {
 		removeCustom();
+		recording.resetPiece(CUSTOM_PIECE_ID);
 		loopDrill.reset();
 	};
 
@@ -326,7 +328,7 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="practice" pt="md">
 								<PracticeTab
-									key={`${piece.id}|${range.key}|${hand}|${otherHandOn ? "duo" : "solo"}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
+									key={`${piece.id}|${piece.revision ?? 0}|${range.key}|${hand}|${otherHandOn ? "duo" : "solo"}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
 									piece={practicePiece}
 									hand={hand}
 									twoHands={twoHands}
@@ -391,7 +393,7 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="sheet" pt="md">
 								<SheetTab
-									key={piece.id}
+									key={`${piece.id}|${piece.revision ?? 0}`}
 									piece={piece}
 									range={range}
 									ranges={ranges}

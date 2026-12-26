@@ -25,6 +25,7 @@ import {
 	sliceOf,
 	wholeRange,
 } from "./pieces";
+import { clearSheetFollowForPiece } from "./sheet-follow";
 
 const fallbackPiece = PIECES[0] as Piece;
 
@@ -164,8 +165,10 @@ export const usePieceSelection = (): PieceSelection => {
 
 	const saveCustom = useCallback(
 		(song: CustomSong) => {
-			saveCustomSong(song);
-			setCustomSong(song);
+			const saved: CustomSong = { ...song, revision: Date.now() };
+			clearSheetFollowForPiece(CUSTOM_PIECE_ID);
+			saveCustomSong(saved);
+			setCustomSong(saved);
 			setPieceId(CUSTOM_PIECE_ID);
 			rememberRange(CUSTOM_PIECE_ID, "phrase-0");
 		},
@@ -173,6 +176,7 @@ export const usePieceSelection = (): PieceSelection => {
 	);
 
 	const removeCustom = useCallback(() => {
+		clearSheetFollowForPiece(CUSTOM_PIECE_ID);
 		clearCustomSong();
 		setCustomSong(null);
 		if (pieceId === CUSTOM_PIECE_ID) {

@@ -5,6 +5,7 @@ export type CustomSong = {
 	readonly bpm: number;
 	readonly beatsPerBar: number;
 	readonly meter?: string;
+	readonly revision?: number;
 	readonly notes: readonly PieceNote[];
 };
 
@@ -203,6 +204,7 @@ export const buildCustomPiece = (song: CustomSong): Piece => {
 		bpm: song.bpm,
 		beatsPerBar: song.beatsPerBar,
 		...(song.meter ? { meter: song.meter } : {}),
+		...(song.revision !== undefined ? { revision: song.revision } : {}),
 		bars: Math.max(1, Math.ceil(totalBeats / song.beatsPerBar)),
 		range: [Math.min(...midis), Math.max(...midis)],
 		difficulty: "Easy",
@@ -219,6 +221,7 @@ type StoredSong = {
 	bpm?: unknown;
 	beatsPerBar?: unknown;
 	meter?: unknown;
+	revision?: unknown;
 	notes?: unknown;
 };
 
@@ -258,6 +261,7 @@ export const loadCustomSong = (): CustomSong | null => {
 			typeof parsed.bpm !== "number" ||
 			typeof parsed.beatsPerBar !== "number" ||
 			(parsed.meter !== undefined && typeof parsed.meter !== "string") ||
+			(parsed.revision !== undefined && typeof parsed.revision !== "number") ||
 			!Array.isArray(parsed.notes) ||
 			parsed.notes.length === 0
 		) {
@@ -277,6 +281,9 @@ export const loadCustomSong = (): CustomSong | null => {
 			bpm: parsed.bpm,
 			beatsPerBar: parsed.beatsPerBar,
 			...(typeof parsed.meter === "string" ? { meter: parsed.meter } : {}),
+			...(typeof parsed.revision === "number"
+				? { revision: parsed.revision }
+				: {}),
 			notes,
 		};
 	} catch {
@@ -293,6 +300,7 @@ export const saveCustomSong = (song: CustomSong): void => {
 				bpm: song.bpm,
 				beatsPerBar: song.beatsPerBar,
 				...(song.meter ? { meter: song.meter } : {}),
+				...(song.revision !== undefined ? { revision: song.revision } : {}),
 				notes: song.notes.map((note) =>
 					note.hand
 						? [note.midi, note.start, note.duration, note.hand]

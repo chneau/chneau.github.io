@@ -15,6 +15,7 @@ export type PieceDifficulty = "First notes" | "Easy" | "Getting there";
 
 export type Piece = {
 	readonly id: string;
+	readonly revision?: number;
 	readonly title: string;
 	readonly composer: string;
 	readonly origin: string;

@@ -1,3 +1,8 @@
+import {
+	readPersisted,
+	removePersisted,
+	writePersisted,
+} from "../shared/hooks/usePersistentState";
 import { noteName, type PracticeStep } from "./pieces";
 
 export type SheetFollowState = {
@@ -23,6 +28,26 @@ export const initialSheetFollow = (): SheetFollowState => ({
 	...INITIAL_SHEET_FOLLOW,
 	partial: [],
 });
+
+const FOLLOW_MAP_KEY = "piano-tutor:sheet-follow-per-piece";
+const LEGACY_FOLLOW_KEY = "piano-tutor:sheet-follow-progress";
+
+export const clearSheetFollowForPiece = (pieceId: string): void => {
+	const stored = readPersisted<Record<string, unknown>>(FOLLOW_MAP_KEY, {});
+	if (pieceId in stored) {
+		writePersisted(
+			FOLLOW_MAP_KEY,
+			Object.fromEntries(
+				Object.entries(stored).filter(([key]) => key !== pieceId),
+			),
+		);
+	}
+	const legacy = readPersisted<{ readonly pieceId?: string }>(
+		LEGACY_FOLLOW_KEY,
+		{},
+	);
+	if (legacy.pieceId === pieceId) removePersisted(LEGACY_FOLLOW_KEY);
+};
 
 export const remainingMidis = (
 	state: SheetFollowState,
