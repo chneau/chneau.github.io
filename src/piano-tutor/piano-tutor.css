@@ -221,6 +221,17 @@
 	-webkit-user-select: none;
 }
 
+.pt-mobile-sections {
+	display: none;
+	margin-bottom: 8px;
+}
+
+@media (max-width: 999px) {
+	.pt-mobile-sections {
+		display: block;
+	}
+}
+
 .pt-keyboard__scroll {
 	width: 100%;
 	height: 100%;

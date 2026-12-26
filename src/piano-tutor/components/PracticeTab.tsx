@@ -5,6 +5,7 @@ import {
 	Button,
 	Group,
 	SegmentedControl,
+	Select,
 	Text,
 	Tooltip,
 } from "@mantine/core";
@@ -52,7 +53,7 @@ import {
 } from "../practice-engine";
 import type { PracticeLog } from "../practice-log";
 import { hintFor } from "../practice-view";
-import type { PieceProgress } from "../progress";
+import { LEARNED_THRESHOLD, type PieceProgress } from "../progress";
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
@@ -224,6 +225,39 @@ const PracticeHint = ({
 		</Text>
 	);
 };
+
+const MobileSectionPicker = ({
+	ranges,
+	range,
+	progress,
+	onRangeChange,
+}: {
+	readonly ranges: readonly PhraseRange[];
+	readonly range: PhraseRange;
+	readonly progress: PieceProgress;
+	readonly onRangeChange: (key: string) => void;
+}) => (
+	<Select
+		aria-label="Practice section"
+		className="pt-mobile-sections pt-no-print"
+		size="xs"
+		allowDeselect={false}
+		value={range.key}
+		onChange={(value) => {
+			if (value) onRangeChange(value);
+		}}
+		data={ranges.map((entry) => {
+			const best = progress.sections[entry.key] ?? 0;
+			if (best >= LEARNED_THRESHOLD) {
+				return { value: entry.key, label: `${entry.label} · ${best}% ✓` };
+			}
+			return {
+				value: entry.key,
+				label: best > 0 ? `${entry.label} · ${best}%` : entry.label,
+			};
+		})}
+	/>
+);
 
 type ToggleButtonProps = {
 	readonly active: boolean;
@@ -677,6 +711,12 @@ export const PracticeTab = ({
 						</ol>
 					</Alert>
 				)}
+				<MobileSectionPicker
+					ranges={ranges}
+					range={range}
+					progress={progress}
+					onRangeChange={onRangeChange}
+				/>
 				<PracticeControls
 					snapshot={snapshot}
 					mode={mode}
