@@ -818,6 +818,12 @@
 	position: relative;
 }
 
+.pt-sheet__engraved--long .pt-engrave {
+	max-height: 80vh;
+	overflow: auto;
+	scrollbar-width: thin;
+}
+
 .pt-print-sheet {
 	display: none;
 }

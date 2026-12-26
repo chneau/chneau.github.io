@@ -118,12 +118,37 @@ const SheetCanvas = ({
 		if (!sheet || highlightIndex === null) return;
 		const current = sheet.spots[highlightIndex];
 		if (!current || (current.x === 0 && current.top === 0)) return;
+		const container = cursorRef.current?.closest(
+			".pt-engrave",
+		) as HTMLElement | null;
 		if (scrollBlock === "center") {
-			cursorRef.current?.scrollIntoView({
-				block: "center",
-				inline: "center",
-				behavior: "smooth",
-			});
+			if (
+				container &&
+				container.scrollHeight > container.clientHeight + 1 &&
+				sheet.height > 0
+			) {
+				const scale = container.scrollHeight / sheet.height;
+				const center = ((current.top + current.bottom) / 2) * scale;
+				const max = container.scrollHeight - container.clientHeight;
+				container.scrollTo({
+					top: Math.max(0, Math.min(max, center - container.clientHeight / 2)),
+					behavior: "smooth",
+				});
+				return;
+			}
+			if (container && sheet.height > 0) {
+				const rect = container.getBoundingClientRect();
+				const scale = container.scrollHeight / sheet.height;
+				const cursorTop = window.scrollY + rect.top + current.top * scale;
+				const cursorBottom = window.scrollY + rect.top + current.bottom * scale;
+				const height = cursorBottom - cursorTop;
+				const targetTop =
+					cursorTop - Math.max(90, (window.innerHeight - height) / 2);
+				window.scrollTo({
+					top: Math.max(0, targetTop),
+					behavior: "smooth",
+				});
+			}
 			return;
 		}
 		let target = current;
@@ -131,9 +156,6 @@ const SheetCanvas = ({
 		if (next && !(next.x === 0 && next.top === 0) && next.top !== current.top) {
 			target = next;
 		}
-		const container = cursorRef.current?.closest(
-			".pt-engrave",
-		) as HTMLElement | null;
 		if (!container || sheet.height <= 0) return;
 		const scale = container.scrollHeight / sheet.height;
 		const max = Math.max(0, container.scrollHeight - container.clientHeight);
@@ -277,7 +299,11 @@ export const EngravedSheet = ({
 	onRestartFollow,
 }: EngravedSheetProps) => (
 	<>
-		<Card withBorder padding="md" className="pt-sheet__engraved">
+		<Card
+			withBorder
+			padding="md"
+			className={`pt-sheet__engraved${piece.bars > 24 ? " pt-sheet__engraved--long" : ""}`}
+		>
 			<Group
 				justify="space-between"
 				align="center"
