@@ -18,6 +18,14 @@ type SheetCanvasProps = {
 	readonly scrollBlock: "center" | "nearest";
 };
 
+const applyDoneColors = (result: EngraveResult, done: number): void => {
+	result.labels.forEach((label, index) => {
+		if (!label) return;
+		const base = label.getAttribute("data-base") ?? "#2563eb";
+		label.setAttribute("fill", index < done ? "#16a34a" : base);
+	});
+};
+
 const SheetCanvas = ({
 	piece,
 	section,
@@ -32,6 +40,8 @@ const SheetCanvas = ({
 	const cursorRef = useRef<HTMLDivElement | null>(null);
 	const [width, setWidth] = useState(0);
 	const [sheet, setSheet] = useState<EngraveResult | null>(null);
+	const sheetRef = useRef<EngraveResult | null>(null);
+	const doneRef = useRef(doneCount);
 
 	useEffect(() => {
 		const element = hostRef.current;
@@ -62,13 +72,15 @@ const SheetCanvas = ({
 			tricky,
 			onPickStep,
 		);
-		result.labels.forEach((label, index) => {
-			if (!label) return;
-			const base = label.getAttribute("data-base") ?? "#2563eb";
-			label.setAttribute("fill", index < doneCount ? "#16a34a" : base);
-		});
+		applyDoneColors(result, doneRef.current);
+		sheetRef.current = result;
 		setSheet(result);
-	}, [piece, width, doneCount, firstBar, lastBar, tricky, onPickStep]);
+	}, [piece, width, firstBar, lastBar, tricky, onPickStep]);
+
+	useEffect(() => {
+		doneRef.current = doneCount;
+		if (sheetRef.current) applyDoneColors(sheetRef.current, doneCount);
+	}, [doneCount]);
 
 	const spot =
 		sheet && highlightIndex !== null ? sheet.spots[highlightIndex] : undefined;
