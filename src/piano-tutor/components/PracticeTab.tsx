@@ -9,6 +9,7 @@ import {
 	Tooltip,
 } from "@mantine/core";
 import {
+	BookOpen,
 	Lightbulb,
 	Metronome,
 	Pause,
@@ -101,6 +102,7 @@ type ControlsProps = {
 	readonly speed: number;
 	readonly baseSpeed: number;
 	readonly loopDrill: boolean;
+	readonly showSheet: boolean;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
@@ -111,6 +113,7 @@ type ControlsProps = {
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
 	readonly onToggleLoopDrill: () => void;
+	readonly onToggleSheet: () => void;
 	readonly onToggleFollowRestart: () => void;
 };
 
@@ -155,6 +158,7 @@ const ControlGroup = ({
 	speed,
 	baseSpeed,
 	loopDrill,
+	showSheet,
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
@@ -163,6 +167,7 @@ const ControlGroup = ({
 	onToggleSound,
 	onToggleMetronome,
 	onToggleLoopDrill,
+	onToggleSheet,
 	onToggleFollowRestart,
 }: ControlGroupProps) => (
 	<Group
@@ -186,6 +191,16 @@ const ControlGroup = ({
 				Loop {Math.round(speed * 100)}%
 			</Badge>
 		) : null}
+		<ToggleButton
+			active={showSheet}
+			labelOff="Sheet strip off — show the live staff above the roll"
+			labelOn="Sheet strip on — hide the live staff above the roll"
+			ariaOff="Show sheet strip"
+			ariaOn="Hide sheet strip"
+			onClick={onToggleSheet}
+		>
+			<BookOpen size={16} />
+		</ToggleButton>
 		{mode === "follow" ? (
 			<ToggleButton
 				active={restartOnWrong}
@@ -247,6 +262,7 @@ const PracticeControls = ({
 	speed,
 	baseSpeed,
 	loopDrill,
+	showSheet,
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
@@ -257,6 +273,7 @@ const PracticeControls = ({
 	onToggleSound,
 	onToggleMetronome,
 	onToggleLoopDrill,
+	onToggleSheet,
 	onToggleFollowRestart,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
@@ -299,6 +316,7 @@ const PracticeControls = ({
 				speed={speed}
 				baseSpeed={baseSpeed}
 				loopDrill={loopDrill}
+				showSheet={showSheet}
 				soundOn={soundOn}
 				metronomeOn={metronomeOn}
 				restartOnWrong={restartOnWrong}
@@ -307,6 +325,7 @@ const PracticeControls = ({
 				onToggleSound={onToggleSound}
 				onToggleMetronome={onToggleMetronome}
 				onToggleLoopDrill={onToggleLoopDrill}
+				onToggleSheet={onToggleSheet}
 				onToggleFollowRestart={onToggleFollowRestart}
 			/>
 		</Group>
@@ -349,6 +368,10 @@ export const PracticeTab = ({
 	const [introDone, setIntroDone] = usePersistentState<boolean>(
 		"piano-tutor:intro-done",
 		false,
+	);
+	const [sheetOn, setSheetOn] = usePersistentState<boolean>(
+		"piano-tutor:stage-sheet",
+		true,
 	);
 	const session = usePracticeSession({
 		steps: slice.steps,
@@ -439,6 +462,7 @@ export const PracticeTab = ({
 					speed={speed}
 					baseSpeed={baseSpeed}
 					loopDrill={loopDrill}
+					showSheet={sheetOn}
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
 					restartOnWrong={restartOnWrong}
@@ -449,6 +473,7 @@ export const PracticeTab = ({
 					onToggleSound={onToggleSound}
 					onToggleMetronome={onToggleMetronome}
 					onToggleLoopDrill={onToggleLoopDrill}
+					onToggleSheet={() => setSheetOn(!sheetOn)}
 					onToggleFollowRestart={onToggleFollowRestart}
 				/>
 				<PracticeStage
@@ -460,6 +485,7 @@ export const PracticeTab = ({
 					tricky={tricky}
 					hasNextSection={hasNextSection}
 					hidePracticeResult={loopDrill}
+					showSheet={sheetOn}
 					onNextSection={onNextSection}
 				/>
 				{snapshot.notice ? (

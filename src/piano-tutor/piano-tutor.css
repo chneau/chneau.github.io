@@ -700,6 +700,13 @@
 	background: #fffefa;
 }
 
+.pt-engrave--stage {
+	max-height: 232px;
+	overflow: auto;
+	margin-top: 10px;
+	scrollbar-width: thin;
+}
+
 .pt-engrave__host svg {
 	display: block;
 	max-width: 100%;

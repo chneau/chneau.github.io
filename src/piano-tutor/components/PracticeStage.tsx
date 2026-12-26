@@ -1,8 +1,9 @@
 import { Badge, Button, Group, Text } from "@mantine/core";
 import { Play } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
 	beatCountLabel,
+	groupSteps,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -19,6 +20,7 @@ import {
 } from "../practice-engine";
 import { activeStepOf, captionFor } from "../practice-view";
 import type { TrickyCounts } from "../tricky";
+import { StageSheet } from "./EngravedSheet";
 import { Keyboard } from "./Keyboard";
 import { StageCanvas } from "./StageCanvas";
 import type { PracticeSession } from "./usePracticeSession";
@@ -300,6 +302,7 @@ type PracticeStageProps = {
 	readonly tricky: TrickyCounts;
 	readonly hasNextSection: boolean;
 	readonly hidePracticeResult: boolean;
+	readonly showSheet: boolean;
 	readonly onNextSection: () => void;
 };
 
@@ -312,6 +315,7 @@ export const PracticeStage = ({
 	tricky,
 	hasNextSection,
 	hidePracticeResult,
+	showSheet,
 	onNextSection,
 }: PracticeStageProps) => {
 	const { engine, snapshot, flash, toggle, playDemo, strike } = session;
@@ -319,6 +323,33 @@ export const PracticeStage = ({
 	const activeStep = activeStepOf(slice.steps, snapshot);
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? 0 : accuracyOf(snapshot);
+
+	const sectionStart = useMemo(() => {
+		const first = slice.steps[0];
+		if (!first) return 0;
+		const absolute = slice.originBeat + first.beat;
+		return groupSteps(piece.notes).filter(
+			(step) => step.beat < absolute - 0.001,
+		).length;
+	}, [piece.notes, slice]);
+	const sheetLive = showSheet && snapshot.runKind === "practice";
+	const sheetDone = sheetLive
+		? snapshot.status === "finished"
+			? sectionStart + slice.steps.length
+			: sectionStart + Math.min(snapshot.stepIndex, slice.steps.length)
+		: 0;
+	const sheetHighlight =
+		sheetLive && snapshot.status !== "finished"
+			? sectionStart +
+				Math.min(snapshot.stepIndex, Math.max(0, slice.steps.length - 1))
+			: null;
+	const section = useMemo(
+		() => ({
+			firstBar: slice.range.startBar,
+			lastBar: slice.range.endBar,
+		}),
+		[slice.range.startBar, slice.range.endBar],
+	);
 
 	return (
 		<div className="pt-stagewrap">
@@ -331,6 +362,14 @@ export const PracticeStage = ({
 				engine={engine}
 				total={total}
 			/>
+			{showSheet ? (
+				<StageSheet
+					piece={piece}
+					section={section}
+					highlightIndex={sheetHighlight}
+					doneCount={sheetDone}
+				/>
+			) : null}
 			<StageCanvas
 				slice={slice}
 				low={piece.range[0]}

@@ -26,6 +26,11 @@ export type EngraveSpot = {
 	readonly bottom: number;
 };
 
+export type EngraveSection = {
+	readonly firstBar: number;
+	readonly lastBar: number;
+};
+
 export type EngraveResult = {
 	readonly width: number;
 	readonly height: number;
@@ -229,7 +234,7 @@ const appendLabel = (
 	return pill;
 };
 
-const appendHeader = (svg: Element, piece: Piece): void => {
+const appendHeader = (svg: Element, piece: Piece, barsLabel: string): void => {
 	const node = document.createElementNS(SVG_NS, "text");
 	node.setAttribute("x", "14");
 	node.setAttribute("y", "14");
@@ -237,7 +242,7 @@ const appendHeader = (svg: Element, piece: Piece): void => {
 	node.setAttribute("font-weight", "600");
 	node.setAttribute("font-size", "10.5");
 	node.setAttribute("fill", SOFT);
-	node.textContent = `♩ = ${piece.bpm}  ·  ${piece.beatsPerBar}/4  ·  ${piece.bars} bars`;
+	node.textContent = `♩ = ${piece.bpm}  ·  ${piece.beatsPerBar}/4  ·  ${barsLabel}`;
 	svg.appendChild(node);
 };
 
@@ -245,11 +250,20 @@ export const renderEngravedSheet = (
 	container: HTMLDivElement,
 	piece: Piece,
 	width: number,
+	section?: EngraveSection,
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 3;
 	const marginX = 14;
-	const barCount = Math.max(1, piece.bars);
+	const firstBarIndex = Math.min(
+		Math.max(1, section?.firstBar ?? 1),
+		Math.max(1, piece.bars),
+	);
+	const lastBarIndex = Math.min(
+		piece.bars,
+		Math.max(firstBarIndex, section?.lastBar ?? piece.bars),
+	);
+	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
 	const topPad = 26;
 	const systemPitch = Math.round(LINE_DISTANCE * 10.6);
@@ -266,10 +280,16 @@ export const renderEngravedSheet = (
 	const labelMap = new Map<string, Element>();
 	const chains = new Map<number, { note: StaveNote; system: number }>();
 
-	if (svg) appendHeader(svg, piece);
+	if (svg) {
+		appendHeader(
+			svg,
+			piece,
+			section ? `bars ${firstBarIndex}–${lastBarIndex}` : `${piece.bars} bars`,
+		);
+	}
 
 	for (let systemIndex = 0; systemIndex < systemCount; systemIndex++) {
-		const firstBar = systemIndex * barsPerSystem + 1;
+		const firstBar = firstBarIndex + systemIndex * barsPerSystem;
 		const barsInSystem = Math.min(
 			barsPerSystem,
 			barCount - systemIndex * barsPerSystem,
@@ -296,7 +316,7 @@ export const renderEngravedSheet = (
 				}
 				if (showTime) stave.addTimeSignature(`${bpb}/4`);
 			}
-			if (bar === barCount) stave.setEndBarType(BarlineType.END);
+			if (bar === lastBarIndex) stave.setEndBarType(BarlineType.END);
 			stave.setContext(ctx).draw();
 			const barEvents = events[bar - 1] ?? [];
 			const notesInBar: Array<{ note: StaveNote; event: EngraveEvent }> = [];
