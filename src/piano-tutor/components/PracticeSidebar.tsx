@@ -13,12 +13,14 @@ import {
 import { ArrowRight, Check, Mic, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
-import { noteName, type PhraseRange } from "../pieces";
+import { noteName, type PhraseRange, type Piece, rangesOf } from "../pieces";
 import {
 	dayStreak,
 	type PracticeLog,
 	recentDays,
+	recentRuns,
 	runsOnDay,
+	whenLabel,
 } from "../practice-log";
 import {
 	allRangesLearned,
@@ -316,13 +318,15 @@ const InputsCard = ({
 
 type PracticeLogCardProps = {
 	readonly log: PracticeLog;
+	readonly pieces: readonly Piece[];
 };
 
-const PracticeLogCard = ({ log }: PracticeLogCardProps) => {
+const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 	const now = Date.now();
 	const todayRuns = runsOnDay(log, now);
 	const streak = dayStreak(log, now);
 	const days = recentDays(log, now, 7);
+	const recent = recentRuns(log, 4);
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
@@ -361,6 +365,35 @@ const PracticeLogCard = ({ log }: PracticeLogCardProps) => {
 					<strong>{log.length}</strong>
 				</div>
 			</div>
+			{recent.length > 0 ? (
+				<ul className="pt-log__runs" aria-label="Recent practice runs">
+					{recent.map((run) => {
+						const piece = pieces.find((entry) => entry.id === run.pieceId);
+						const rangeEntry = piece
+							? rangesOf(piece).find((entry) => entry.key === run.rangeKey)
+							: undefined;
+						return (
+							<li
+								key={`${run.at}-${run.pieceId}-${run.rangeKey}`}
+								className="pt-log__run"
+							>
+								<span className="pt-log__run-label">
+									{piece?.title ?? run.pieceId} ·{" "}
+									{rangeEntry?.label ?? run.rangeKey}
+									<span className="pt-log__run-when">
+										{whenLabel(run.at, now)}
+									</span>
+								</span>
+								<span
+									className={`pt-log__run-score${run.accuracy >= LEARNED_THRESHOLD ? " pt-log__run-score--good" : ""}`}
+								>
+									{run.accuracy}%
+								</span>
+							</li>
+						);
+					})}
+				</ul>
+			) : null}
 			<Text size="xs" c="dimmed" mt="xs">
 				{log.length === 0
 					? "Finish a section once to start your log."
@@ -377,6 +410,7 @@ type PracticeSidebarProps = {
 	readonly range: PhraseRange;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
+	readonly pieces: readonly Piece[];
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -391,6 +425,7 @@ export const PracticeSidebar = ({
 	range,
 	progress,
 	log,
+	pieces,
 	onRangeChange,
 	microphone,
 	midi,
@@ -411,7 +446,7 @@ export const PracticeSidebar = ({
 				mistakes={mistakes}
 				onRangeChange={onRangeChange}
 			/>
-			<PracticeLogCard log={log} />
+			<PracticeLogCard log={log} pieces={pieces} />
 			<SectionList
 				ranges={ranges}
 				activeKey={range.key}

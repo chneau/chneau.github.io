@@ -60,6 +60,7 @@ type PracticeTabProps = {
 	readonly metronomeOn: boolean;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
+	readonly pieces: readonly Piece[];
 	readonly hasNextSection: boolean;
 	readonly focusPlayRequest: number;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -209,6 +210,7 @@ export const PracticeTab = ({
 	metronomeOn,
 	progress,
 	log,
+	pieces,
 	hasNextSection,
 	focusPlayRequest,
 	onModeChange,
@@ -326,6 +328,7 @@ export const PracticeTab = ({
 				range={range}
 				progress={progress}
 				log={log}
+				pieces={pieces}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}

@@ -37,12 +37,31 @@ export const runsOnDay = (log: PracticeLog, now: number): number => {
 	return log.filter((run) => dayKey(run.at) === key).length;
 };
 
+export const recentRuns = (
+	log: PracticeLog,
+	count: number,
+): readonly PracticeRun[] => log.slice(-count).reverse();
+
+export const whenLabel = (at: number, now: number): string => {
+	const date = new Date(at);
+	const time = date.toLocaleTimeString(undefined, {
+		hour: "2-digit",
+		minute: "2-digit",
+	});
+	if (dayKey(at) === dayKey(now)) return `Today ${time}`;
+	return `${date.toLocaleDateString(undefined, {
+		day: "numeric",
+		month: "short",
+	})} ${time}`;
+};
+
 export const dayStreak = (log: PracticeLog, now: number): number => {
 	const practiced = new Set(log.map((run) => dayKey(run.at)));
 	if (practiced.size === 0) return 0;
 	const cursor = new Date(now);
 	cursor.setHours(12, 0, 0, 0);
-	if (!practiced.has(dayKey(cursor.getTime()))) cursor.setDate(cursor.getDate() - 1);
+	if (!practiced.has(dayKey(cursor.getTime())))
+		cursor.setDate(cursor.getDate() - 1);
 	let streak = 0;
 	while (practiced.has(dayKey(cursor.getTime()))) {
 		streak += 1;

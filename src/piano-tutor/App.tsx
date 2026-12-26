@@ -296,6 +296,7 @@ const PianoTutorPage = () => {
 									metronomeOn={metronomeOn}
 									progress={pieceProgress}
 									log={log}
+									pieces={pieces}
 									hasNextSection={nextRangeKey !== null}
 									focusPlayRequest={focusPlayRequest}
 									onModeChange={setMode}
