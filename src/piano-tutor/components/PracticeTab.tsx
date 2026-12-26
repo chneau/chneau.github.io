@@ -14,10 +14,17 @@ import {
 	Play,
 	Repeat,
 	RotateCcw,
+	Undo2,
 	Volume2,
 	VolumeX,
 } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useRef } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useMemo,
+	useRef,
+} from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import type { PhraseRange, Piece, PieceSlice } from "../pieces";
 import {
@@ -61,6 +68,7 @@ type PracticeTabProps = {
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly repeatOn: boolean;
+	readonly restartOnWrong: boolean;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
@@ -74,6 +82,7 @@ type PracticeTabProps = {
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
 	readonly onToggleRepeat: () => void;
+	readonly onToggleFollowRestart: () => void;
 	readonly onClearTricky: () => void;
 	readonly onOpenEar: () => void;
 	readonly onFinish: (result: PracticeResult) => void;
@@ -88,6 +97,7 @@ type ControlsProps = {
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly repeatOn: boolean;
+	readonly restartOnWrong: boolean;
 	readonly session: PracticeSession;
 	readonly playRef: RefObject<HTMLButtonElement | null>;
 	readonly onModeChange: (mode: PracticeMode) => void;
@@ -95,6 +105,7 @@ type ControlsProps = {
 	readonly onToggleSound: () => void;
 	readonly onToggleMetronome: () => void;
 	readonly onToggleRepeat: () => void;
+	readonly onToggleFollowRestart: () => void;
 };
 
 type ControlGroupProps = Omit<
@@ -102,17 +113,50 @@ type ControlGroupProps = Omit<
 	"snapshot" | "session" | "playRef"
 >;
 
+type ToggleButtonProps = {
+	readonly active: boolean;
+	readonly labelOff: string;
+	readonly labelOn: string;
+	readonly ariaOff: string;
+	readonly ariaOn: string;
+	readonly onClick: () => void;
+	readonly children: ReactNode;
+};
+
+const ToggleButton = ({
+	active,
+	labelOff,
+	labelOn,
+	ariaOff,
+	ariaOn,
+	onClick,
+	children,
+}: ToggleButtonProps) => (
+	<Tooltip label={active ? labelOn : labelOff}>
+		<ActionIcon
+			size={34}
+			variant={active ? "light" : "default"}
+			aria-label={active ? ariaOn : ariaOff}
+			onClick={onClick}
+		>
+			{children}
+		</ActionIcon>
+	</Tooltip>
+);
+
 const ControlGroup = ({
 	mode,
 	speed,
 	soundOn,
 	metronomeOn,
 	repeatOn,
+	restartOnWrong,
 	onModeChange,
 	onSpeedChange,
 	onToggleSound,
 	onToggleMetronome,
 	onToggleRepeat,
+	onToggleFollowRestart,
 }: ControlGroupProps) => (
 	<Group
 		gap="xs"
@@ -120,22 +164,28 @@ const ControlGroup = ({
 		ml={{ base: 0, sm: "auto" }}
 		style={{ flexWrap: "wrap" }}
 	>
-		<Tooltip
-			label={
-				repeatOn
-					? "Repeat on — the section restarts by itself"
-					: "Repeat off — replay a section by hand"
-			}
+		<ToggleButton
+			active={repeatOn}
+			labelOff="Repeat off — replay a section by hand"
+			labelOn="Repeat on — the section restarts by itself"
+			ariaOff="Turn repeat on"
+			ariaOn="Turn repeat off"
+			onClick={onToggleRepeat}
 		>
-			<ActionIcon
-				size={34}
-				variant={repeatOn ? "light" : "default"}
-				aria-label={repeatOn ? "Turn repeat off" : "Turn repeat on"}
-				onClick={onToggleRepeat}
+			<Repeat size={16} />
+		</ToggleButton>
+		{mode === "follow" ? (
+			<ToggleButton
+				active={restartOnWrong}
+				labelOff="Restart on a wrong note: off"
+				labelOn="Restart on a wrong note: on"
+				ariaOff="Turn restart-on-slip on"
+				ariaOn="Turn restart-on-slip off"
+				onClick={onToggleFollowRestart}
 			>
-				<Repeat size={16} />
-			</ActionIcon>
-		</Tooltip>
+				<Undo2 size={16} />
+			</ToggleButton>
+		) : null}
 		<SegmentedControl
 			size="sm"
 			data={MODE_OPTIONS}
@@ -155,33 +205,27 @@ const ControlGroup = ({
 			onChange={(value) => onSpeedChange(Number(value))}
 		/>
 		{mode === "tempo" ? (
-			<Tooltip
-				label={
-					metronomeOn
-						? "Metronome on — a click every beat"
-						: "Metronome off — click every beat"
-				}
+			<ToggleButton
+				active={metronomeOn}
+				labelOff="Metronome off — click every beat"
+				labelOn="Metronome on — a click every beat"
+				ariaOff="Turn metronome on"
+				ariaOn="Turn metronome off"
+				onClick={onToggleMetronome}
 			>
-				<ActionIcon
-					size={34}
-					variant={metronomeOn ? "light" : "default"}
-					aria-label={metronomeOn ? "Turn metronome off" : "Turn metronome on"}
-					onClick={onToggleMetronome}
-				>
-					<Metronome size={16} />
-				</ActionIcon>
-			</Tooltip>
+				<Metronome size={16} />
+			</ToggleButton>
 		) : null}
-		<Tooltip label={soundOn ? "Sound on" : "Sound off"}>
-			<ActionIcon
-				size={34}
-				variant={soundOn ? "light" : "default"}
-				aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
-				onClick={onToggleSound}
-			>
-				{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
-			</ActionIcon>
-		</Tooltip>
+		<ToggleButton
+			active={soundOn}
+			labelOff="Sound off"
+			labelOn="Sound on"
+			ariaOff="Turn sound on"
+			ariaOn="Turn sound off"
+			onClick={onToggleSound}
+		>
+			{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+		</ToggleButton>
 	</Group>
 );
 
@@ -192,6 +236,7 @@ const PracticeControls = ({
 	soundOn,
 	metronomeOn,
 	repeatOn,
+	restartOnWrong,
 	session,
 	playRef,
 	onModeChange,
@@ -199,6 +244,7 @@ const PracticeControls = ({
 	onToggleSound,
 	onToggleMetronome,
 	onToggleRepeat,
+	onToggleFollowRestart,
 }: ControlsProps) => {
 	const playing = snapshot.status === "playing";
 	const playLabel = playing
@@ -241,11 +287,13 @@ const PracticeControls = ({
 				soundOn={soundOn}
 				metronomeOn={metronomeOn}
 				repeatOn={repeatOn}
+				restartOnWrong={restartOnWrong}
 				onModeChange={onModeChange}
 				onSpeedChange={onSpeedChange}
 				onToggleSound={onToggleSound}
 				onToggleMetronome={onToggleMetronome}
 				onToggleRepeat={onToggleRepeat}
+				onToggleFollowRestart={onToggleFollowRestart}
 			/>
 		</Group>
 	);
@@ -261,6 +309,7 @@ export const PracticeTab = ({
 	soundOn,
 	metronomeOn,
 	repeatOn,
+	restartOnWrong,
 	progress,
 	log,
 	pieces,
@@ -274,6 +323,7 @@ export const PracticeTab = ({
 	onToggleSound,
 	onToggleMetronome,
 	onToggleRepeat,
+	onToggleFollowRestart,
 	onClearTricky,
 	onOpenEar,
 	onFinish,
@@ -292,6 +342,7 @@ export const PracticeTab = ({
 		lengthBeats: slice.lengthBeats,
 		beatsPerBar: piece.beatsPerBar,
 		metronome: metronomeOn,
+		restartOnWrong,
 		onFinish,
 	});
 	const { snapshot } = session;
@@ -367,6 +418,7 @@ export const PracticeTab = ({
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
 					repeatOn={repeatOn}
+					restartOnWrong={restartOnWrong}
 					session={session}
 					playRef={playRef}
 					onModeChange={onModeChange}
@@ -374,6 +426,7 @@ export const PracticeTab = ({
 					onToggleSound={onToggleSound}
 					onToggleMetronome={onToggleMetronome}
 					onToggleRepeat={onToggleRepeat}
+					onToggleFollowRestart={onToggleFollowRestart}
 				/>
 				<PracticeStage
 					piece={piece}
@@ -396,7 +449,7 @@ export const PracticeTab = ({
 					</Text>
 				) : (
 					<Text className="pt-hint" size="sm">
-						{hintFor(snapshot, range)}
+						{hintFor(snapshot, range, mode === "follow" && restartOnWrong)}
 					</Text>
 				)}
 			</div>

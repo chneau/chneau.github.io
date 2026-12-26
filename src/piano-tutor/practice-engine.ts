@@ -43,6 +43,7 @@ export type PracticeEngineConfig = {
 	readonly lengthBeats: number;
 	readonly beatsPerBar: number;
 	readonly metronome: boolean;
+	readonly restartOnWrong: boolean;
 };
 
 export type PracticeEngineCallbacks = {
@@ -89,7 +90,8 @@ export const createPracticeEngine = (
 	config: PracticeEngineConfig,
 	callbacks: PracticeEngineCallbacks,
 ): PracticeEngine => {
-	const { steps, mode, lengthBeats, beatsPerBar, metronome } = config;
+	const { steps, mode, lengthBeats, beatsPerBar, metronome, restartOnWrong } =
+		config;
 	const secondsPerBeat = 60 / (config.bpm * config.speed);
 	const beatsPerSecond = 1 / secondsPerBeat;
 	const lastStep = steps[steps.length - 1];
@@ -408,6 +410,19 @@ export const createPracticeEngine = (
 		if (!step || !remainingForStep) return undefined;
 		const matchIndex = remainingForStep.indexOf(midi);
 		if (matchIndex < 0) {
+			if (restartOnWrong) {
+				const expected = [...remainingForStep];
+				resetRun();
+				tricky.push(...expected);
+				const first = steps[0];
+				timeBeats = first ? first.beat : 0;
+				waiting = first ? first.beat <= 1e-6 : false;
+				notice = `You played ${noteName(midi)} — back to the start.`;
+				noticeTone = "warn";
+				callbacks.onVerdict(midi, "wrong");
+				emit();
+				return "wrong";
+			}
 			wrong++;
 			tricky.push(...remainingForStep);
 			streak = 0;

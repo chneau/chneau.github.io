@@ -89,6 +89,10 @@ const PianoTutorPage = () => {
 		"piano-tutor:repeat",
 		false,
 	);
+	const [followRestart, setFollowRestart] = usePersistentState<boolean>(
+		"piano-tutor:follow-restart",
+		true,
+	);
 	const [tab, setTab] = useState<TabKey>("practice");
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
 	const [rangeKey, setRangeKey] = usePersistentState<string>(
@@ -258,7 +262,7 @@ const PianoTutorPage = () => {
 
 							<Tabs.Panel value="practice" pt="md">
 								<PracticeTab
-									key={`${piece.id}|${range.key}|${currentSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}`}
+									key={`${piece.id}|${range.key}|${currentSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
 									piece={piece}
 									range={range}
 									ranges={ranges}
@@ -268,6 +272,7 @@ const PianoTutorPage = () => {
 									soundOn={soundOn}
 									metronomeOn={metronomeOn}
 									repeatOn={repeatOn}
+									restartOnWrong={followRestart}
 									progress={pieceProgress}
 									log={recording.log}
 									pieces={pieces}
@@ -285,6 +290,7 @@ const PianoTutorPage = () => {
 									onToggleSound={() => setSoundOn(!soundOn)}
 									onToggleMetronome={() => setMetronomeOn(!metronomeOn)}
 									onToggleRepeat={() => setRepeatOn(!repeatOn)}
+									onToggleFollowRestart={() => setFollowRestart(!followRestart)}
 									onClearTricky={() => recording.clearTricky(piece.id)}
 									onOpenEar={() => setTab("ear")}
 									onFinish={(result) =>

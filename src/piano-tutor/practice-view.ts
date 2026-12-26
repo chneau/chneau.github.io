@@ -18,6 +18,7 @@ export const captionFor = (snapshot: PracticeSnapshot): string => {
 export const hintFor = (
 	snapshot: PracticeSnapshot,
 	range: PhraseRange,
+	restartOnWrong = false,
 ): string => {
 	if (snapshot.status === "idle") {
 		return "Press Play, then play the glowing key — on your piano, on the keys below, or with the microphone.";
@@ -35,8 +36,11 @@ export const hintFor = (
 			: "Watch the next note come down — it will wait at the line.";
 	}
 	if (snapshot.mode === "follow") {
-		return snapshot.waiting
-			? "The roll stopped — play the glowing key to carry on."
+		if (snapshot.waiting) {
+			return "The roll stopped — play the glowing key to carry on.";
+		}
+		return restartOnWrong
+			? "Play at your own pace — a wrong note takes you back to the start."
 			: "Play at your own pace: the roll moves with your notes and eases off if you pause.";
 	}
 	return "Follow the falling notes and play each one as it crosses the line.";
