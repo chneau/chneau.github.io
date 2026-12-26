@@ -683,6 +683,10 @@
 		display: none;
 	}
 
+	.pt-intro {
+		order: 5;
+	}
+
 	.pt-hero__title {
 		font-size: 1.5rem;
 	}

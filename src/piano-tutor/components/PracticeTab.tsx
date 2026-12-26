@@ -244,6 +244,10 @@ export const PracticeTab = ({
 		if (focusPlayRequest > 0) playRef.current?.focus();
 	}, [focusPlayRequest]);
 
+	useEffect(() => {
+		if (snapshot.status === "playing" && !introDone) setIntroDone(true);
+	}, [snapshot.status, introDone, setIntroDone]);
+
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
 		const step = slice.steps[snapshot.stepIndex];
