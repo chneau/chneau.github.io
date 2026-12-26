@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@mantine/hooks";
 import {
 	type PointerEvent as ReactPointerEvent,
 	useEffect,
@@ -57,6 +58,12 @@ export const Keyboard = ({
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
 	const expectedSet = useMemo(() => new Set(expected ?? []), [expected]);
 	const usedSet = useMemo(() => new Set(used ?? []), [used]);
+	const narrow = useMediaQuery("(max-width: 640px)") ?? false;
+	const scrollRef = useRef<HTMLDivElement | null>(null);
+	const focusKey =
+		expected && expected.length > 0
+			? expected.join(",")
+			: (used?.join(",") ?? "");
 	const baseC = low - (((low % 12) + 12) % 12);
 	const [shift, setShift] = useState(0);
 	const shiftedBase = baseC + shift * 12;
@@ -108,6 +115,29 @@ export const Keyboard = ({
 			onStrike?.(midi);
 		};
 
+	useEffect(() => {
+		const scroller = scrollRef.current;
+		if (
+			!scroller ||
+			scroller.scrollWidth <= scroller.clientWidth + 1 ||
+			focusKey.length === 0
+		) {
+			return;
+		}
+		const positions: number[] = [];
+		for (const token of focusKey.split(",")) {
+			const lane = layout.lanes.get(Number(token));
+			if (lane) {
+				positions.push((lane.x + lane.width / 2) * scroller.scrollWidth);
+			}
+		}
+		if (positions.length === 0) return;
+		const center = (Math.min(...positions) + Math.max(...positions)) / 2;
+		const max = scroller.scrollWidth - scroller.clientWidth;
+		const left = Math.max(0, Math.min(max, center - scroller.clientWidth / 2));
+		scroller.scrollTo({ left, behavior: "smooth" });
+	}, [focusKey, layout, narrow]);
+
 	const renderKey = (key: (typeof layout.white)[number]) => {
 		const classes = ["pt-key", key.black ? "pt-key--black" : "pt-key--white"];
 		if (expectedSet.has(key.midi)) classes.push("pt-key--expected");
@@ -139,8 +169,17 @@ export const Keyboard = ({
 
 	return (
 		<fieldset className="pt-keyboard" aria-label={label}>
-			{layout.white.map(renderKey)}
-			{layout.black.map(renderKey)}
+			<div className="pt-keyboard__scroll" ref={scrollRef}>
+				<div
+					className="pt-keyboard__keys"
+					style={
+						narrow ? { minWidth: `${layout.white.length * 20}px` } : undefined
+					}
+				>
+					{layout.white.map(renderKey)}
+					{layout.black.map(renderKey)}
+				</div>
+			</div>
 		</fieldset>
 	);
 };

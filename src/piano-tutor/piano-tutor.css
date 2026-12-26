@@ -221,6 +221,23 @@
 	-webkit-user-select: none;
 }
 
+.pt-keyboard__scroll {
+	width: 100%;
+	height: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: thin;
+	-webkit-overflow-scrolling: touch;
+}
+
+.pt-keyboard__keys {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-width: 100%;
+}
+
 .pt-stagewrap .pt-keyboard {
 	border: 0;
 	border-top: 1px solid #08090d;
