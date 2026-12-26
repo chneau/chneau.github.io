@@ -1,14 +1,5 @@
-import {
-	Badge,
-	Box,
-	Group,
-	Select,
-	Stack,
-	Tabs,
-	Text,
-	Title,
-} from "@mantine/core";
-import { BookOpen, Ear, Lightbulb, Music, Piano, Play } from "lucide-react";
+import { Badge, Box, Group, Stack, Tabs, Text, Title } from "@mantine/core";
+import { BookOpen, Ear, Lightbulb, Piano, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	AppNav,
@@ -22,22 +13,27 @@ import { playChime, playTone, primeAudio, setSoundEnabled } from "./audio";
 import { EarTab } from "./components/EarTab";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
+import { SongPicker } from "./components/SongPicker";
+import {
+	buildCustomPiece,
+	CUSTOM_PIECE_ID,
+	type CustomSong,
+	clearCustomSong,
+	loadCustomSong,
+	saveCustomSong,
+} from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
 import {
 	type PhraseRange,
 	PIECES,
+	type Piece,
 	phrasesOf,
-	pieceById,
 	rangesOf,
 	sliceOf,
 	wholeRange,
 } from "./pieces";
 import type { PracticeMode, PracticeResult } from "./practice-engine";
-import {
-	appendRun,
-	EMPTY_LOG,
-	type PracticeLog,
-} from "./practice-log";
+import { appendRun, EMPTY_LOG, type PracticeLog } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, recordPractice } from "./progress";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -95,9 +91,20 @@ const PianoTutorPage = () => {
 		"piano-tutor:range",
 		"phrase-0",
 	);
+	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
+		loadCustomSong(),
+	);
 	const theme = useThemeMode();
 
-	const piece = useMemo(() => pieceById(pieceId), [pieceId]);
+	const pieces = useMemo(
+		() =>
+			customSong ? [...PIECES, buildCustomPiece(customSong)] : [...PIECES],
+		[customSong],
+	);
+	const piece = useMemo(
+		() => pieces.find((entry) => entry.id === pieceId) ?? (PIECES[0] as Piece),
+		[pieces, pieceId],
+	);
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
 	const phrases = useMemo(() => phrasesOf(piece), [piece]);
 	const ranges = useMemo(() => rangesOf(piece), [piece]);
@@ -156,6 +163,22 @@ const PianoTutorPage = () => {
 		if (!value) return;
 		setPieceId(value);
 		setRangeKey("phrase-0");
+	};
+
+	const handleCustomSave = (song: CustomSong) => {
+		saveCustomSong(song);
+		setCustomSong(song);
+		setPieceId(CUSTOM_PIECE_ID);
+		setRangeKey("phrase-0");
+	};
+
+	const handleCustomRemove = () => {
+		clearCustomSong();
+		setCustomSong(null);
+		if (pieceId === CUSTOM_PIECE_ID) {
+			setPieceId(PIECES[0].id);
+			setRangeKey("phrase-0");
+		}
 	};
 
 	const handleStrike = useCallback((note: number) => {
@@ -226,20 +249,14 @@ const PianoTutorPage = () => {
 									</span>
 								</Text>
 							</div>
-							<div className="pt-hero__pick">
-								<Select
-									aria-label="Choose a song"
-									placeholder="Choose a song"
-									leftSection={<Music size={16} />}
-									allowDeselect={false}
-									data={PIECES.map((entry) => ({
-										value: entry.id,
-										label: `${entry.title} — ${entry.composer}`,
-									}))}
-									value={piece.id}
-									onChange={handlePieceChange}
-								/>
-							</div>
+							<SongPicker
+								pieces={pieces}
+								piece={piece}
+								customSong={customSong}
+								onPieceChange={handlePieceChange}
+								onCustomSave={handleCustomSave}
+								onCustomRemove={handleCustomRemove}
+							/>
 						</header>
 
 						<Tabs

@@ -1,0 +1,242 @@
+import type { Piece, PieceNote } from "./pieces";
+
+export type CustomSong = {
+	readonly title: string;
+	readonly bpm: number;
+	readonly beatsPerBar: number;
+	readonly notes: readonly PieceNote[];
+};
+
+export type MelodyParseResult =
+	| { readonly ok: true; readonly notes: readonly PieceNote[] }
+	| { readonly ok: false; readonly error: string };
+
+export const CUSTOM_SONG_KEY = "piano-tutor:custom-song";
+export const CUSTOM_PIECE_ID = "custom";
+export const MELODY_EXAMPLE =
+	"E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:0.5 D4:2";
+
+const LETTER_SEMITONES: Record<string, number> = {
+	C: 0,
+	D: 2,
+	E: 4,
+	F: 5,
+	G: 7,
+	A: 9,
+	B: 11,
+};
+
+const MAX_NOTES = 400;
+const MAX_DURATION = 8;
+const MIN_DURATION = 0.25;
+const TOKEN_PATTERN = /^([A-Ga-g])([#b♯♭]?)([0-9]?)(?::([0-9.]+))?$/;
+
+const parseDuration = (raw: string | undefined): number | null => {
+	if (raw === undefined) return 1;
+	const value = Number(raw);
+	if (!Number.isFinite(value) || value < MIN_DURATION || value > MAX_DURATION) {
+		return null;
+	}
+	return Math.round(value * 4) / 4;
+};
+
+const parsePitch = (token: string): number | null => {
+	const match = TOKEN_PATTERN.exec(token);
+	if (!match) return null;
+	const letter = (match[1] ?? "").toUpperCase();
+	const accidental = match[2] ?? "";
+	const octave =
+		match[3] === undefined || match[3] === "" ? 4 : Number(match[3]);
+	const semitone = LETTER_SEMITONES[letter];
+	if (semitone === undefined) return null;
+	const shift =
+		accidental === "#" || accidental === "♯"
+			? 1
+			: accidental === "b" || accidental === "♭"
+				? -1
+				: 0;
+	const midi = (octave + 1) * 12 + semitone + shift;
+	if (midi < 21 || midi > 108) return null;
+	return midi;
+};
+
+const normalizeTokens = (text: string): string[] =>
+	text
+		.replace(/[,;]/g, " ")
+		.replace(/\|/g, " | ")
+		.trim()
+		.split(/\s+/)
+		.filter((token) => token.length > 0);
+
+const tokenError = (token: string): MelodyParseResult => ({
+	ok: false,
+	error: `I don't understand "${token}". Use notes like C4, F#4 or Bb3, R for a rest, - to hold the note before, and | for a bar line.`,
+});
+
+type Draft = {
+	readonly midi: number;
+	start: number;
+	duration: number;
+};
+
+const applyHold = (draft: Draft[]): MelodyParseResult | null => {
+	const last = draft[draft.length - 1];
+	if (!last) {
+		return { ok: false, error: 'Hold "-" works right after a note.' };
+	}
+	if (last.duration + 1 > MAX_DURATION) {
+		return {
+			ok: false,
+			error: `A note can hold at most ${MAX_DURATION} beats.`,
+		};
+	}
+	last.duration += 1;
+	return null;
+};
+
+const applyPitch = (
+	token: string,
+	draft: Draft[],
+	cursor: { beat: number },
+): MelodyParseResult | null => {
+	const midi = parsePitch(token);
+	if (midi === null) return tokenError(token);
+	const match = TOKEN_PATTERN.exec(token);
+	const duration = parseDuration(match?.[4]);
+	if (duration === null) {
+		return {
+			ok: false,
+			error: `Each note lasts between ${MIN_DURATION} and ${MAX_DURATION} beats (e.g. C4:2).`,
+		};
+	}
+	draft.push({ midi, start: cursor.beat, duration });
+	cursor.beat += duration;
+	return null;
+};
+
+export const parseMelody = (text: string): MelodyParseResult => {
+	const tokens = normalizeTokens(text);
+	if (tokens.length === 0) {
+		return {
+			ok: false,
+			error: "Paste some notes first, for example: E4 E4 F4 G4.",
+		};
+	}
+	const draft: Draft[] = [];
+	const cursor = { beat: 0 };
+	for (const token of tokens) {
+		if (token === "|") continue;
+		if (token === "-") {
+			const error = applyHold(draft);
+			if (error) return error;
+			continue;
+		}
+		if (token === "R" || token === "r" || token === "rest" || token === "0") {
+			cursor.beat += 1;
+			continue;
+		}
+		const error = applyPitch(token, draft, cursor);
+		if (error) return error;
+		if (draft.length > MAX_NOTES) {
+			return { ok: false, error: `Keep it under ${MAX_NOTES} notes.` };
+		}
+	}
+	if (draft.length === 0) {
+		return { ok: false, error: "No notes found — add notes like C4, D4, E4." };
+	}
+	return {
+		ok: true,
+		notes: draft.map(({ midi, start, duration }) => ({
+			midi,
+			start,
+			duration,
+		})),
+	};
+};
+
+export const buildCustomPiece = (song: CustomSong): Piece => {
+	const last = song.notes[song.notes.length - 1];
+	const totalBeats = last ? Math.ceil(last.start + last.duration) : 4;
+	const midis = song.notes.map((note) => note.midi);
+	return {
+		id: CUSTOM_PIECE_ID,
+		title: song.title,
+		composer: "Your song",
+		origin: "Custom melody",
+		bpm: song.bpm,
+		beatsPerBar: song.beatsPerBar,
+		bars: Math.max(1, Math.ceil(totalBeats / song.beatsPerBar)),
+		range: [Math.min(...midis), Math.max(...midis)],
+		difficulty: "Easy",
+		blurb: "Your own melody — edit it any time.",
+		tip: "Press Listen to hear it, then play it in Follow me mode.",
+		notes: song.notes,
+	};
+};
+
+type StoredSong = {
+	title?: unknown;
+	bpm?: unknown;
+	beatsPerBar?: unknown;
+	notes?: unknown;
+};
+
+const isStoredNote = (value: unknown): value is [number, number, number] =>
+	Array.isArray(value) &&
+	value.length === 3 &&
+	value.every((entry) => typeof entry === "number" && Number.isFinite(entry));
+
+export const loadCustomSong = (): CustomSong | null => {
+	if (typeof localStorage === "undefined") return null;
+	try {
+		const raw = localStorage.getItem(CUSTOM_SONG_KEY);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as StoredSong;
+		if (
+			typeof parsed.title !== "string" ||
+			typeof parsed.bpm !== "number" ||
+			typeof parsed.beatsPerBar !== "number" ||
+			!Array.isArray(parsed.notes) ||
+			parsed.notes.length === 0 ||
+			!parsed.notes.every(isStoredNote)
+		) {
+			return null;
+		}
+		return {
+			title: parsed.title,
+			bpm: parsed.bpm,
+			beatsPerBar: parsed.beatsPerBar,
+			notes: parsed.notes.map(([midi, start, duration]) => ({
+				midi,
+				start,
+				duration,
+			})),
+		};
+	} catch {
+		return null;
+	}
+};
+
+export const saveCustomSong = (song: CustomSong): void => {
+	try {
+		localStorage.setItem(
+			CUSTOM_SONG_KEY,
+			JSON.stringify({
+				title: song.title,
+				bpm: song.bpm,
+				beatsPerBar: song.beatsPerBar,
+				notes: song.notes.map((note) => [note.midi, note.start, note.duration]),
+			}),
+		);
+	} catch {
+		// storage can be unavailable; the song still lives for this session
+	}
+};
+
+export const clearCustomSong = (): void => {
+	try {
+		localStorage.removeItem(CUSTOM_SONG_KEY);
+	} catch {
+		// ignore unavailable storage
+	}
+};

@@ -792,3 +792,8 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 10px;
 }
+
+.pt-customsong__input textarea {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	letter-spacing: 0.01em;
+}
