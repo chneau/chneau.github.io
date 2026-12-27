@@ -37,6 +37,7 @@ import {
 } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { playTone, primeAudio } from "../audio";
+import { loadMicCalibration } from "../mic-calibration";
 import {
 	type HandMode,
 	type PhraseRange,
@@ -65,6 +66,7 @@ import {
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
+import { MicCheckModal } from "./MicCheckModal";
 import { PracticeSidebar } from "./PracticeSidebar";
 import { PracticeStage } from "./PracticeStage";
 import { type PracticeSession, usePracticeSession } from "./usePracticeSession";
@@ -741,6 +743,12 @@ export const PracticeTab = ({
 		return step ? step.midis : EMPTY_MIDIS;
 	}, [slice, snapshot.status, snapshot.stepIndex]);
 
+	const [micCheckOpen, setMicCheckOpen] = useState(false);
+	const handleToolbarMicToggle = () => {
+		const turningOn = microphone.status !== "listening";
+		microphone.toggle();
+		if (turningOn && loadMicCalibration() === null) setMicCheckOpen(true);
+	};
 	const hearNote = () => {
 		if (expected.length === 0) return;
 		primeAudio();
@@ -836,7 +844,7 @@ export const PracticeTab = ({
 					playRef={playRef}
 					onModeChange={onModeChange}
 					onSpeedChange={onSpeedChange}
-					onToggleMic={microphone.toggle}
+					onToggleMic={handleToolbarMicToggle}
 					onToggleSound={onToggleSound}
 					onToggleLetters={() => setShowLetters(!showLetters)}
 					onHear={hearNote}
@@ -896,6 +904,12 @@ export const PracticeTab = ({
 				streak={snapshot.streak}
 				mistakes={snapshot.wrong + snapshot.misses}
 			/>
+			{micCheckOpen ? (
+				<MicCheckModal
+					microphone={microphone}
+					onClose={() => setMicCheckOpen(false)}
+				/>
+			) : null}
 		</div>
 	);
 };

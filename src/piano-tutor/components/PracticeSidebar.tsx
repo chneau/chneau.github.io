@@ -417,9 +417,7 @@ const InputsCard = ({
 	readonly midi: MidiController;
 }) => {
 	const [checkOpen, setCheckOpen] = useState(false);
-	const [calibrated, setCalibrated] = useState(
-		() => loadMicCalibration() !== null,
-	);
+	const calibrated = loadMicCalibration() !== null;
 	const handleMicToggle = () => {
 		const turningOn = microphone.status !== "listening";
 		microphone.toggle();
@@ -459,10 +457,7 @@ const InputsCard = ({
 			</Button>
 			{checkOpen ? (
 				<MicCheckModal
-					onClose={() => {
-						setCheckOpen(false);
-						setCalibrated(loadMicCalibration() !== null);
-					}}
+					onClose={() => setCheckOpen(false)}
 					microphone={microphone}
 				/>
 			) : null}
