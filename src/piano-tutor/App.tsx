@@ -206,6 +206,10 @@ const PianoTutorPage = () => {
 		setSoundEnabled(soundOn);
 	}, [soundOn]);
 
+	useEffect(() => {
+		document.title = `${piece.title} — Piano Tutor`;
+	}, [piece.title]);
+
 	const microphone = useMicrophone();
 	const midi = useMidiInput(
 		useCallback((note: number) => noteInput.emit(note, "midi"), [noteInput]),
