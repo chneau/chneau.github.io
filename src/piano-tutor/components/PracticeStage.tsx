@@ -297,7 +297,9 @@ const NowStrip = ({
 	return (
 		<div className="pt-now">
 			<div className="pt-now__left">
-				<span className="pt-now__caption">{captionFor(snapshot)}</span>
+				<span className="pt-now__caption" role="status" aria-live="polite">
+					{captionFor(snapshot)}
+				</span>
 				{leadMidi !== undefined ? (
 					<span className="pt-now__note">
 						{pitchLetter(leadMidi)}
