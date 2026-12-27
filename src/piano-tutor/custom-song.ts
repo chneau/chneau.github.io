@@ -195,12 +195,20 @@ export const buildCustomPiece = (song: CustomSong): Piece => {
 		0,
 	);
 	const midis = sorted.map((note) => note.midi);
-	const twoHands = sorted.some((note) => note.hand !== undefined);
+	const hasLeft = sorted.some((note) => note.hand === "left");
+	const hasNonLeft = sorted.some((note) => note.hand !== "left");
+	const twoHands = hasLeft && hasNonLeft;
+	const singleHand =
+		!twoHands && sorted.some((note) => note.hand !== undefined);
 	return {
 		id: CUSTOM_PIECE_ID,
 		title: song.title,
 		composer: "Your song",
-		origin: twoHands ? "Imported · both hands" : "Custom melody",
+		origin: twoHands
+			? "Imported · both hands"
+			: singleHand
+				? `Imported · ${hasLeft ? "left" : "right"} hand`
+				: "Custom melody",
 		bpm: song.bpm,
 		beatsPerBar: song.beatsPerBar,
 		...(song.meter ? { meter: song.meter } : {}),
@@ -210,7 +218,9 @@ export const buildCustomPiece = (song: CustomSong): Piece => {
 		difficulty: "Easy",
 		blurb: twoHands
 			? "Your imported song with both hands — edit or replace it any time."
-			: "Your own melody — edit it any time.",
+			: singleHand
+				? "Your imported song — edit or replace it any time."
+				: "Your own melody — edit it any time.",
 		tip: "Press Listen to hear it, then play it in Follow me mode.",
 		notes: sorted,
 	};

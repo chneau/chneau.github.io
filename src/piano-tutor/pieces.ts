@@ -503,9 +503,6 @@ export const groupSteps = (
 	});
 };
 
-export const usesHands = (piece: Piece): boolean =>
-	piece.notes.some((note) => note.hand !== undefined);
-
 export const otherHandOf = (
 	hand: HandMode,
 ): Exclude<HandMode, "both"> | null =>

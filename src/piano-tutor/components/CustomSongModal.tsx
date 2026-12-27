@@ -232,7 +232,9 @@ const summarize = (notes: readonly PieceNote[], beatsPerBar: number) => {
 	const midis = notes.map((note) => note.midi);
 	return {
 		count: notes.length,
-		bothHands: notes.some((note) => note.hand !== undefined),
+		bothHands:
+			notes.some((note) => note.hand === "left") &&
+			notes.some((note) => note.hand !== "left"),
 		bars: Math.max(1, Math.ceil(end / beatsPerBar)),
 		range: `${noteName(Math.min(...midis))}–${noteName(Math.max(...midis))}`,
 	};

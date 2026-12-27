@@ -6,6 +6,7 @@ import {
 	beatCountLabel,
 	groupSteps,
 	type HandMode,
+	hasBothHands,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -15,7 +16,6 @@ import {
 	pitchLetter,
 	uniqueMidis,
 	usedKeyLetters,
-	usesHands,
 } from "../pieces";
 import {
 	type PieceProgress,
@@ -310,6 +310,13 @@ const SheetLegend = ({
 	</div>
 );
 
+const handsTextOf = (piece: Piece): string => {
+	const hasLeft = piece.notes.some((note) => note.hand === "left");
+	const hasNonLeft = piece.notes.some((note) => note.hand !== "left");
+	if (hasLeft && hasNonLeft) return "both hands";
+	return hasLeft ? "left hand only" : "right hand only";
+};
+
 const SheetFooter = ({
 	usedMidis,
 	piece,
@@ -320,8 +327,7 @@ const SheetFooter = ({
 	<Text size="xs" c="dimmed" className="pt-sheet__foot">
 		{noteName(usedMidis[0] ?? 60)} to{" "}
 		{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
-		{piece.notes.length === 1 ? "note" : "notes"} ·{" "}
-		{usesHands(piece) ? "both hands" : "right hand only"}
+		{piece.notes.length === 1 ? "note" : "notes"} · {handsTextOf(piece)}
 	</Text>
 );
 
@@ -526,7 +532,7 @@ export const SheetTab = ({
 			/>
 
 			<SheetLegend
-				twoHands={usesHands(piece)}
+				twoHands={hasBothHands(piece)}
 				hasTricky={trickyNotes.length > 0}
 			/>
 
