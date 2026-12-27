@@ -78,6 +78,7 @@ const barsOf = (piece: Piece): readonly BarNotes[] => {
 };
 
 type SheetBarsProps = {
+	readonly piece: Piece;
 	readonly bars: readonly BarNotes[];
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
@@ -92,6 +93,7 @@ type SheetBarsProps = {
 };
 
 const SheetBars = ({
+	piece,
 	bars,
 	range,
 	ranges,
@@ -108,9 +110,17 @@ const SheetBars = ({
 		{bars.map(({ bar, notes }) => {
 			const inRange = bar >= range.startBar && bar <= range.endBar;
 			const following = activeBarIndex === bar;
+			const targetRange = ranges.find(
+				(entry) => bar >= entry.startBar && bar <= entry.endBar,
+			);
 			const canFollowFrom =
 				!follow || stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+			const canPractiseSection =
+				follow ||
+				hand === "both" ||
+				(targetRange !== undefined && rangeHasHand(piece, targetRange, hand));
 			const handScope = hand === "both" ? "" : `${hand}-hand `;
+			const sectionLabel = targetRange?.label ?? `Bar ${bar}`;
 			return (
 				<div
 					key={bar}
@@ -119,17 +129,15 @@ const SheetBars = ({
 					<button
 						type="button"
 						className="pt-sheet__barnum"
-						disabled={!canFollowFrom}
+						disabled={follow ? !canFollowFrom : !canPractiseSection}
 						title={
 							follow
 								? canFollowFrom
 									? `Start following at bar ${bar}`
 									: `No ${handScope}notes in bar ${bar}`
-								: `Practise ${
-										ranges.find(
-											(entry) => bar >= entry.startBar && bar <= entry.endBar,
-										)?.label ?? `Bar ${bar}`
-									}`
+								: canPractiseSection
+									? `Practise ${sectionLabel}`
+									: `No ${handScope}notes in ${sectionLabel}`
 						}
 						onClick={() => onPickBar(0, bar)}
 					>
@@ -657,6 +665,7 @@ export const SheetTab = ({
 
 			<SheetBarSection
 				collapsed={piece.bars > 24}
+				piece={piece}
 				bars={bars}
 				range={range}
 				ranges={ranges}
