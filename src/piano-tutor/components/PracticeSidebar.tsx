@@ -807,6 +807,7 @@ const TrickyNotesCard = ({
 							size="xs"
 							variant="subtle"
 							mt={4}
+							aria-expanded={showAll}
 							onClick={() => setShowAll((on) => !on)}
 						>
 							{showAll ? "Show top 5 only" : `Show all ${total} tricky notes`}

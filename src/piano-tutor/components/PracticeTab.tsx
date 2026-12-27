@@ -261,7 +261,9 @@ const MobileSectionPicker = ({
 	readonly onRangeChange: (key: string) => void;
 }) => (
 	<Select
-		aria-label="Practice section"
+		aria-label={
+			hand === "both" ? "Practice section" : `Practice ${hand}-hand section`
+		}
 		className="pt-mobile-sections pt-no-print"
 		size="xs"
 		allowDeselect={false}
