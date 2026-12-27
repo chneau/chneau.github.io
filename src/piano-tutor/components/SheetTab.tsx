@@ -170,9 +170,7 @@ const SheetBars = ({
 												? `Tricky note — fumbled ${fumbles}× in practice`
 												: note.hand === "left"
 													? "Left hand note"
-													: note.hand === "right"
-														? "Right hand note"
-														: undefined
+													: "Right hand note"
 										}
 									>
 										<strong>{pitchLetter(note.midi)}</strong>
