@@ -259,6 +259,8 @@ const SheetKeysCard = ({
 		{status ? (
 			<Text
 				size="sm"
+				role="status"
+				aria-live="polite"
 				className={`pt-follow__prompt pt-sheet__keys-status${statusDone ? " pt-follow__prompt--done" : ""}`}
 			>
 				{status}
