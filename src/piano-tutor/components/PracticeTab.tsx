@@ -441,6 +441,7 @@ const ControlGroup = ({
 			size="sm"
 			data={MODE_OPTIONS}
 			value={mode}
+			title="Shortcuts: 1 Wait · 2 Follow · 3 Keep time"
 			aria-label="Practice mode"
 			onChange={(value) =>
 				onModeChange(
@@ -477,6 +478,7 @@ const ControlGroup = ({
 			size="sm"
 			data={SPEED_OPTIONS}
 			value={String(baseSpeed)}
+			title="Shortcuts: − slower · + faster · 0 resets to 100%"
 			aria-label="Speed"
 			onChange={(value) => onSpeedChange(Number(value))}
 		/>
