@@ -43,6 +43,7 @@ import {
 import { type TrickyCounts, topTricky } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
+import { ConfirmButton } from "./ConfirmButton";
 import { MicCheckModal } from "./MicCheckModal";
 
 const MicMeter = ({
@@ -158,36 +159,6 @@ type ProgressCardProps = {
 	readonly mistakes: number;
 	readonly onRangeChange: (key: string) => void;
 	readonly onReset: () => void;
-};
-
-const ResetProgressButton = ({ onReset }: { readonly onReset: () => void }) => {
-	const [confirming, setConfirming] = useState(false);
-	useEffect(() => {
-		if (!confirming) return;
-		const timer = window.setTimeout(() => setConfirming(false), 4000);
-		return () => window.clearTimeout(timer);
-	}, [confirming]);
-	return (
-		<Button
-			size="xs"
-			variant={confirming ? "light" : "subtle"}
-			color={confirming ? "red" : undefined}
-			fullWidth
-			mt="xs"
-			onClick={() => {
-				if (confirming) {
-					onReset();
-					setConfirming(false);
-				} else {
-					setConfirming(true);
-				}
-			}}
-		>
-			{confirming
-				? "Tap again to clear best, log, tricky notes, sheet cursor and ear stats"
-				: "Reset this song's progress"}
-		</Button>
-	);
 };
 
 const progressSummary = (
@@ -314,7 +285,16 @@ const ProgressCard = ({
 					Every section is learned — replay any of them to keep them fresh.
 				</Text>
 			) : null}
-			{hasHistory ? <ResetProgressButton onReset={onReset} /> : null}
+			{hasHistory ? (
+				<ConfirmButton
+					label="Reset this song's progress"
+					confirmLabel="Tap again to clear best, log, tricky notes, sheet cursor and ear stats"
+					onConfirm={onReset}
+					size="xs"
+					fullWidth
+					mt="xs"
+				/>
+			) : null}
 		</Card>
 	);
 };
@@ -647,32 +627,6 @@ const trickyTargetFor = (
 	return { range: chosen.range, hand: chosenHand };
 };
 
-const ClearTrickyButton = ({ onClear }: { readonly onClear: () => void }) => {
-	const [confirming, setConfirming] = useState(false);
-	useEffect(() => {
-		if (!confirming) return;
-		const timer = window.setTimeout(() => setConfirming(false), 4000);
-		return () => window.clearTimeout(timer);
-	}, [confirming]);
-	return (
-		<Button
-			size="xs"
-			variant={confirming ? "light" : "subtle"}
-			color={confirming ? "red" : undefined}
-			onClick={() => {
-				if (confirming) {
-					onClear();
-					setConfirming(false);
-				} else {
-					setConfirming(true);
-				}
-			}}
-		>
-			{confirming ? "Tap again to clear" : "Clear"}
-		</Button>
-	);
-};
-
 const TrickyNotesCard = ({
 	counts,
 	piece,
@@ -699,7 +653,14 @@ const TrickyNotesCard = ({
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
 				<Text fw={600}>Tricky notes</Text>
-				{entries.length > 0 ? <ClearTrickyButton onClear={onClear} /> : null}
+				{entries.length > 0 ? (
+					<ConfirmButton
+						label="Clear"
+						confirmLabel="Tap again to clear"
+						onConfirm={onClear}
+						size="xs"
+					/>
+				) : null}
 			</Group>
 			{entries.length === 0 ? (
 				<Text size="xs" c="dimmed" mt={6}>

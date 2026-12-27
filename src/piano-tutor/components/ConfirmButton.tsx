@@ -1,4 +1,4 @@
-import { Button } from "@mantine/core";
+import { Button, type ButtonProps } from "@mantine/core";
 import { type ReactNode, useEffect, useState } from "react";
 
 type ConfirmButtonProps = {
@@ -6,6 +6,11 @@ type ConfirmButtonProps = {
 	readonly confirmLabel: string;
 	readonly onConfirm: () => void;
 	readonly icon?: ReactNode;
+	readonly size?: ButtonProps["size"];
+	readonly variant?: ButtonProps["variant"];
+	readonly color?: ButtonProps["color"];
+	readonly fullWidth?: boolean;
+	readonly mt?: ButtonProps["mt"];
 };
 
 export const ConfirmButton = ({
@@ -13,6 +18,11 @@ export const ConfirmButton = ({
 	confirmLabel,
 	onConfirm,
 	icon,
+	size,
+	variant = "subtle",
+	color,
+	fullWidth,
+	mt,
 }: ConfirmButtonProps) => {
 	const [confirming, setConfirming] = useState(false);
 	useEffect(() => {
@@ -22,8 +32,11 @@ export const ConfirmButton = ({
 	}, [confirming]);
 	return (
 		<Button
-			variant={confirming ? "light" : "subtle"}
-			color={confirming ? "red" : undefined}
+			size={size}
+			variant={confirming ? "light" : variant}
+			color={confirming ? "red" : color}
+			fullWidth={fullWidth}
+			mt={mt}
 			leftSection={icon}
 			onClick={() => {
 				if (confirming) {

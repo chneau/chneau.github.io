@@ -12,7 +12,7 @@ import {
 	TextInput,
 } from "@mantine/core";
 import { ClipboardPaste, Music, Trash2, Upload } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	type CustomSong,
 	MELODY_EXAMPLE,
@@ -21,6 +21,7 @@ import {
 } from "../custom-song";
 import { type FileImportResult, importSongFile } from "../file-import";
 import { noteName, type PieceNote } from "../pieces";
+import { ConfirmButton } from "./ConfirmButton";
 
 type CustomSongModalProps = {
 	readonly initialSong: CustomSong | null;
@@ -240,33 +241,6 @@ const summarize = (notes: readonly PieceNote[], beatsPerBar: number) => {
 	};
 };
 
-const RemoveSongButton = ({ onRemove }: { readonly onRemove: () => void }) => {
-	const [confirming, setConfirming] = useState(false);
-	useEffect(() => {
-		if (!confirming) return;
-		const timer = window.setTimeout(() => setConfirming(false), 4000);
-		return () => window.clearTimeout(timer);
-	}, [confirming]);
-	return (
-		<Button
-			variant={confirming ? "light" : "subtle"}
-			color="red"
-			size="xs"
-			leftSection={<Trash2 size={14} />}
-			onClick={() => {
-				if (confirming) {
-					onRemove();
-					setConfirming(false);
-				} else {
-					setConfirming(true);
-				}
-			}}
-		>
-			{confirming ? "Tap again to remove this song" : "Remove my song"}
-		</Button>
-	);
-};
-
 export const CustomSongModal = ({
 	initialSong,
 	onSave,
@@ -467,7 +441,16 @@ export const CustomSongModal = ({
 						>
 							Use example
 						</Button>
-						{initialSong ? <RemoveSongButton onRemove={onRemove} /> : null}
+						{initialSong ? (
+							<ConfirmButton
+								label="Remove my song"
+								confirmLabel="Tap again to remove this song"
+								onConfirm={onRemove}
+								icon={<Trash2 size={14} />}
+								size="xs"
+								color="red"
+							/>
+						) : null}
 					</Group>
 					<Button
 						size="sm"
