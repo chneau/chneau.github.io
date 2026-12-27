@@ -232,7 +232,11 @@ const SheetCanvas = ({
 				className="pt-engrave__host"
 				ref={hostRef}
 				role="img"
-				aria-label={`Engraved sheet music for ${piece.title} with letter names under every note`}
+				aria-label={
+					showLetters
+						? `Engraved sheet music for ${piece.title} with letter names under every note`
+						: `Engraved sheet music for ${piece.title}`
+				}
 			/>
 			{spot && sheet ? (
 				<div
