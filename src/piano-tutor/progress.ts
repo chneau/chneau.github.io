@@ -59,16 +59,6 @@ export const sectionLearned = (
 		? sectionMastered(progress, rangeKey, onlyHand)
 		: sectionBestFor(progress, rangeKey, hand) >= LEARNED_THRESHOLD;
 
-export const sectionOverallBest = (
-	progress: PieceProgress,
-	rangeKey: string,
-): number =>
-	Math.max(
-		sectionBestFor(progress, rangeKey, "both"),
-		sectionBestFor(progress, rangeKey, "right"),
-		sectionBestFor(progress, rangeKey, "left"),
-	);
-
 export const suggestNextRange = (
 	ranges: readonly PhraseRange[],
 	progress: PieceProgress,

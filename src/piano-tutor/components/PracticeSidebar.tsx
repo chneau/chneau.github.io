@@ -199,14 +199,21 @@ const progressSummary = (
 	onlyHand: Exclude<HandMode, "both"> | null,
 ): string => {
 	if (hand === "both" && best === 0) {
-		const singles =
-			sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
+		const rightLearned =
+			sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD;
+		const leftLearned =
 			sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD;
-		if (singles) {
+		if (rightLearned && leftLearned) {
 			return "Both hands learned separately — play them together for a both-hands best.";
 		}
 		if (learned && onlyHand) {
 			return `Learned with the ${onlyHand} hand — play it in Both hands to set a both-hands best.`;
+		}
+		if (rightLearned) {
+			return "Right hand learned — learn the left hand too to finish this section.";
+		}
+		if (leftLearned) {
+			return "Left hand learned — learn the right hand too to finish this section.";
 		}
 		return `Finish this section at ${LEARNED_THRESHOLD}% or more to learn it.`;
 	}
