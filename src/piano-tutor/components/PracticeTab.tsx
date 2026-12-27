@@ -716,6 +716,25 @@ export const PracticeTab = ({
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? null : accuracyOf(snapshot);
 	const total = slice.steps.length;
+	const allSectionsLearned = useMemo(() => {
+		const phrases = ranges.filter(
+			(entry) =>
+				entry.key !== "all" &&
+				(hand === "both" || rangeHasHand(fullPiece, entry, hand)),
+		);
+		return (
+			phrases.length > 0 &&
+			phrases.every((entry) =>
+				sectionLearned(
+					progress,
+					entry.key,
+					hand,
+					singleHandInRange(fullPiece, entry),
+				),
+			)
+		);
+	}, [ranges, fullPiece, progress, hand]);
+
 	const progressValue =
 		total === 0
 			? 0
@@ -801,6 +820,7 @@ export const PracticeTab = ({
 					expected={expected}
 					tricky={tricky}
 					hasNextSection={hasNextSection}
+					allSectionsLearned={allSectionsLearned}
 					hidePracticeResult={loopDrill}
 					loopSpeed={loopDrill ? speed : null}
 					tempoBpm={Math.round(piece.bpm * speed)}

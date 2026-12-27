@@ -121,6 +121,7 @@ const PracticeFinishedOverlay = ({
 	accuracy,
 	total,
 	hasNextSection,
+	allSectionsLearned,
 	onPlayAgain,
 	onNextSection,
 	onListen,
@@ -131,6 +132,7 @@ const PracticeFinishedOverlay = ({
 	readonly accuracy: number;
 	readonly total: number;
 	readonly hasNextSection: boolean;
+	readonly allSectionsLearned: boolean;
 	readonly onPlayAgain: () => void;
 	readonly onNextSection: () => void;
 	readonly onListen: () => void;
@@ -163,6 +165,11 @@ const PracticeFinishedOverlay = ({
 			</Badge>
 			<TimingBadges timing={snapshot.timing} />
 		</Group>
+		{allSectionsLearned ? (
+			<Text size="xs" c="green" fw={600} mt="sm">
+				All sections learned — replay any to keep them fresh.
+			</Text>
+		) : null}
 		<Group justify="center" mt="md" gap="xs">
 			<Button onClick={onPlayAgain} leftSection={<Play size={16} />}>
 				Play again
@@ -347,6 +354,7 @@ type PracticeStageProps = {
 	readonly expected: readonly number[];
 	readonly tricky: TrickyCounts;
 	readonly hasNextSection: boolean;
+	readonly allSectionsLearned: boolean;
 	readonly hidePracticeResult: boolean;
 	readonly loopSpeed: number | null;
 	readonly tempoBpm: number;
@@ -364,6 +372,7 @@ export const PracticeStage = ({
 	expected,
 	tricky,
 	hasNextSection,
+	allSectionsLearned,
 	hidePracticeResult,
 	loopSpeed,
 	tempoBpm,
@@ -470,6 +479,7 @@ export const PracticeStage = ({
 						accuracy={accuracy}
 						total={total}
 						hasNextSection={hasNextSection}
+						allSectionsLearned={allSectionsLearned}
 						onPlayAgain={toggle}
 						onNextSection={onNextSection}
 						onListen={playDemo}
