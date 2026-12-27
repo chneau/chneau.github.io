@@ -29,6 +29,7 @@ import {
 import {
 	type ComponentProps,
 	type ReactNode,
+	type PointerEvent as ReactPointerEvent,
 	type RefObject,
 	useEffect,
 	useMemo,
@@ -90,6 +91,16 @@ const SPEED_OPTIONS = [
 const EMPTY_MIDIS: readonly number[] = [];
 
 let lastAutoRunToken = 0;
+
+const releaseFocusAfterPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+	if (event.pointerType === "mouse" && event.button !== 0) return;
+	window.setTimeout(() => {
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && active.closest(".pt-practice")) {
+			active.blur();
+		}
+	}, 0);
+};
 
 type PracticeTabProps = {
 	readonly piece: Piece;
@@ -722,7 +733,7 @@ export const PracticeTab = ({
 			: Math.min(100, (100 * Math.min(snapshot.stepIndex, total)) / total);
 
 	return (
-		<div className="pt-practice">
+		<div className="pt-practice" onPointerUp={releaseFocusAfterPointer}>
 			<div className="pt-practice__main">
 				{introDone ? null : (
 					<Alert
