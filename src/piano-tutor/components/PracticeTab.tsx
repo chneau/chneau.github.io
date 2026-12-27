@@ -83,6 +83,7 @@ const SPEED_OPTIONS = [
 	{ label: "¾×", value: "0.75" },
 	{ label: "1×", value: "1" },
 	{ label: "1¼×", value: "1.25" },
+	{ label: "1½×", value: "1.5" },
 ];
 
 const EMPTY_MIDIS: readonly number[] = [];

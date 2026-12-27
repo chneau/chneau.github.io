@@ -31,7 +31,7 @@ import { useSectionShortcuts } from "./useSectionShortcuts";
 
 type TabKey = "practice" | "sheet" | "ear";
 
-const SPEEDS = [0.5, 0.75, 1, 1.25];
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
 	{
