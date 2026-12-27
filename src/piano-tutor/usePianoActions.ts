@@ -101,6 +101,12 @@ export const usePianoActions = ({
 		clearSheetFollowForPiece(activePieceId);
 		clearEarStatsForPiece(activePieceId, activePieceRevision);
 		resetLoop();
+		notifications.show({
+			color: "yellow",
+			title: "Progress reset",
+			message:
+				"Best scores, log, tricky notes, sheet cursor, ear stats and loop speed for this song were cleared.",
+		});
 	};
 
 	const handleOpenEar = () => {
