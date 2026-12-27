@@ -49,9 +49,15 @@ const optionMetaFor = (entry: Piece, progress: ProgressMap) => {
 				singleHandInRange(entry, phrase),
 			),
 		);
+	const hasLeft = entry.notes.some((note) => note.hand === "left");
+	const hasRight = entry.notes.some((note) => note.hand !== "left");
 	const hands = hasBothHands(entry)
-		? "both hands two hands"
-		: "one hand single hand";
+		? "both hands two hands right hand left hand"
+		: hasLeft
+			? "one hand single hand left hand"
+			: hasRight
+				? "one hand single hand right hand"
+				: "one hand single hand";
 	const state = allLearned ? "learned" : best > 0 ? "practiced" : "new";
 	return {
 		best,
