@@ -49,6 +49,7 @@ const OverlayDialog = ({
 				open
 				ref={dialogRef}
 				className="pt-overlay__card"
+				aria-modal="true"
 				aria-labelledby={titleId}
 			>
 				{children}
