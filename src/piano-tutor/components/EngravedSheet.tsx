@@ -430,6 +430,7 @@ export const EngravedSheet = ({
 								size="xs"
 								variant="light"
 								aria-label="Restart follow from the top"
+								title="Restart follow from the top (R)"
 								aria-keyshortcuts="R"
 								leftSection={<RotateCcw size={13} />}
 								onClick={onRestartFollow}
@@ -441,6 +442,7 @@ export const EngravedSheet = ({
 							<Switch
 								size="xs"
 								label="Show letter names"
+								title="Toggle letter names (N)"
 								aria-keyshortcuts="N"
 								checked={showLetters}
 								onChange={onToggleLetters}
