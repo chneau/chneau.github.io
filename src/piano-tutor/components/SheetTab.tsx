@@ -7,6 +7,7 @@ import {
 	groupSteps,
 	type HandMode,
 	hasBothHands,
+	noteInHand,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -486,7 +487,9 @@ export const SheetTab = ({
 		() =>
 			followHand === "both"
 				? steps
-				: groupSteps(piece.notes.filter((note) => note.hand === followHand)),
+				: groupSteps(
+						piece.notes.filter((note) => noteInHand(note, followHand)),
+					),
 		[followHand, piece.notes, steps],
 	);
 	const followFullIndex = useMemo(() => {

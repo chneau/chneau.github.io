@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import {
 	type HandMode,
+	noteInHand,
 	noteName,
 	type PhraseRange,
 	type Piece,
@@ -660,7 +661,7 @@ const trickyTargetFor = (
 	const pool = here.length > 0 ? here : candidates;
 	const first = pool[0];
 	if (!first) return undefined;
-	const matching = pool.find((entry) => entry.note.hand === hand);
+	const matching = pool.find((entry) => noteInHand(entry.note, hand));
 	const tagged = pool.find(
 		(entry) => entry.note.hand === "left" || entry.note.hand === "right",
 	);

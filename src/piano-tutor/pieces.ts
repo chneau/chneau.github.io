@@ -500,6 +500,13 @@ export const otherHandOf = (
 ): Exclude<HandMode, "both"> | null =>
 	hand === "right" ? "left" : hand === "left" ? "right" : null;
 
+export const noteInHand = (
+	note: Pick<PieceNote, "hand">,
+	hand: HandMode,
+): boolean =>
+	hand === "both" ||
+	(hand === "left" ? note.hand === "left" : note.hand !== "left");
+
 export const rangeHasHand = (
 	piece: Piece,
 	range: PhraseRange,
@@ -507,7 +514,7 @@ export const rangeHasHand = (
 ): boolean =>
 	piece.notes.some(
 		(note) =>
-			(hand === "left" ? note.hand === "left" : note.hand !== "left") &&
+			noteInHand(note, hand) &&
 			note.start >= range.startBeat - 1e-6 &&
 			note.start < range.endBeat - 1e-6,
 	);
@@ -539,7 +546,7 @@ export const accompanimentStepsFor = (
 		piece.notes
 			.filter(
 				(note) =>
-					note.hand === hand &&
+					noteInHand(note, hand) &&
 					note.start >= range.startBeat - 1e-6 &&
 					note.start < range.endBeat - 1e-6,
 			)
@@ -563,9 +570,7 @@ export const pieceForHand = (
 	piece: Piece,
 	hand: Exclude<HandMode, "both">,
 ): Piece => {
-	const notes = piece.notes.filter((note) =>
-		hand === "left" ? note.hand === "left" : note.hand !== "left",
-	);
+	const notes = piece.notes.filter((note) => noteInHand(note, hand));
 	const midis = notes.map((note) => note.midi);
 	return {
 		...piece,

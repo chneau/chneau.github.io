@@ -5,6 +5,7 @@ import {
 } from "../shared/hooks/usePersistentState";
 import {
 	type HandMode,
+	noteInHand,
 	noteName,
 	type PieceNote,
 	type PracticeStep,
@@ -115,7 +116,7 @@ export const noteFollowFlags = (
 	steps: readonly PracticeStep[],
 	hand: HandMode = "both",
 ): { readonly current: boolean; readonly done: boolean } => {
-	if (hand !== "both" && note.hand !== hand) {
+	if (!noteInHand(note, hand)) {
 		return { current: false, done: false };
 	}
 	const step = steps[state.cursor];
