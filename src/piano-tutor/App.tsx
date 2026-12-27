@@ -1,6 +1,12 @@
 import { Box, Stack, Tabs } from "@mantine/core";
 import { BookOpen, Ear, Piano, Play } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+	type PointerEvent as ReactPointerEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import {
 	AppNav,
 	Footer,
@@ -27,6 +33,7 @@ import {
 import type { PracticeMode } from "./practice-engine";
 import { dayStreak } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, sectionLearned } from "./progress";
+import { isTypingTarget } from "./typing-target";
 import { selectionUrl } from "./url-state";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
@@ -77,6 +84,16 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 		],
 	},
 ];
+
+const releasePointerFocus = (event: ReactPointerEvent<HTMLDivElement>) => {
+	if (event.pointerType === "mouse" && event.button !== 0) return;
+	window.setTimeout(() => {
+		const active = document.activeElement;
+		if (!(active instanceof HTMLElement)) return;
+		if (!active.closest(".pt-page") || isTypingTarget(active)) return;
+		active.blur();
+	}, 0);
+};
 
 const isTabKey = (value: string | null): value is TabKey =>
 	value === "practice" || value === "sheet" || value === "ear";
@@ -302,7 +319,7 @@ const PianoTutorPage = () => {
 	});
 
 	return (
-		<Box className="pt-page">
+		<Box className="pt-page" onPointerUp={releasePointerFocus}>
 			<SkipLink />
 			<AppNav
 				icon={<Piano size={22} />}
