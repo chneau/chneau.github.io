@@ -33,62 +33,67 @@ export const HeroHeader = ({
 	learnableSections,
 	hand,
 	streak,
-}: HeroHeaderProps) => (
-	<div>
-		<Group gap="xs" align="center">
-			<Title order={1} className="pt-hero__title">
-				{piece.title}
-			</Title>
-			<Badge variant="light" color="violet">
-				{piece.difficulty}
-			</Badge>
-			{streak > 0 ? (
-				<Badge
-					variant="light"
-					color="orange"
-					leftSection={<Flame size={11} aria-hidden="true" />}
-				>
-					{streak}-day streak
+}: HeroHeaderProps) => {
+	const sectionCount = hand === "both" ? phrasesCount : learnableSections;
+	return (
+		<div>
+			<Group gap="xs" align="center">
+				<Title order={1} className="pt-hero__title">
+					{piece.title}
+				</Title>
+				<Badge variant="light" color="violet">
+					{piece.difficulty}
 				</Badge>
-			) : null}
-			{bestAccuracy > 0 ? (
-				<Badge variant="light" color="green">
-					Best {bestAccuracy}%
+				{streak > 0 ? (
+					<Badge
+						variant="light"
+						color="orange"
+						leftSection={<Flame size={11} aria-hidden="true" />}
+					>
+						{streak}-day streak
+					</Badge>
+				) : null}
+				{bestAccuracy > 0 ? (
+					<Badge variant="light" color="green">
+						Best {bestAccuracy}%
+					</Badge>
+				) : null}
+			</Group>
+			<Text c="dimmed" size="sm" className="pt-hero__sub">
+				{piece.composer} · {piece.origin}
+			</Text>
+			<Text size="sm" className="pt-hero__blurb">
+				{piece.blurb}
+			</Text>
+			<Group gap="xs" mt="xs" className="pt-hero__badges">
+				<Badge variant="default">{piece.bpm} BPM</Badge>
+				<Badge variant="default">
+					{piece.meter ?? `${piece.beatsPerBar}/4`}
 				</Badge>
-			) : null}
-		</Group>
-		<Text c="dimmed" size="sm" className="pt-hero__sub">
-			{piece.composer} · {piece.origin}
-		</Text>
-		<Text size="sm" className="pt-hero__blurb">
-			{piece.blurb}
-		</Text>
-		<Group gap="xs" mt="xs" className="pt-hero__badges">
-			<Badge variant="default">{piece.bpm} BPM</Badge>
-			<Badge variant="default">{piece.meter ?? `${piece.beatsPerBar}/4`}</Badge>
-			<Badge variant="default">
-				{piece.bars} {piece.bars === 1 ? "bar" : "bars"}
-			</Badge>
-			<Badge variant="default">
-				{piece.notes.length} {piece.notes.length === 1 ? "note" : "notes"}
-			</Badge>
-			<Badge variant="default">
-				{phrasesCount} {phrasesCount === 1 ? "section" : "sections"}
-			</Badge>
-			{learnedSections > 0 ? (
-				<Badge
-					variant="light"
-					color={learnedSections >= learnableSections ? "green" : "teal"}
-				>
-					{learnedLabel(learnedSections, learnableSections, hand)}
+				<Badge variant="default">
+					{piece.bars} {piece.bars === 1 ? "bar" : "bars"}
 				</Badge>
-			) : null}
-		</Group>
-		<Text size="xs" c="dimmed" mt="xs" className="pt-hero__tip">
-			<Lightbulb size={13} aria-hidden="true" />
-			<span>
-				<strong>Tip:</strong> {piece.tip}
-			</span>
-		</Text>
-	</div>
-);
+				<Badge variant="default">
+					{piece.notes.length} {piece.notes.length === 1 ? "note" : "notes"}
+				</Badge>
+				<Badge variant="default">
+					{sectionCount} {sectionCount === 1 ? "section" : "sections"}
+				</Badge>
+				{learnedSections > 0 ? (
+					<Badge
+						variant="light"
+						color={learnedSections >= learnableSections ? "green" : "teal"}
+					>
+						{learnedLabel(learnedSections, learnableSections, hand)}
+					</Badge>
+				) : null}
+			</Group>
+			<Text size="xs" c="dimmed" mt="xs" className="pt-hero__tip">
+				<Lightbulb size={13} aria-hidden="true" />
+				<span>
+					<strong>Tip:</strong> {piece.tip}
+				</span>
+			</Text>
+		</div>
+	);
+};
