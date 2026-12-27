@@ -172,7 +172,7 @@ const PracticeFinishedOverlay = ({
 				</Badge>
 			) : null}
 			<Badge variant="light" color="violet">
-				Best streak {snapshot.bestStreak}
+				Best this run {snapshot.bestStreak}
 			</Badge>
 			<TimingBadges timing={snapshot.timing} />
 		</Group>
