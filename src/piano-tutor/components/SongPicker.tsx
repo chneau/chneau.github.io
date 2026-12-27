@@ -70,11 +70,13 @@ const optionMetaFor = (entry: Piece, progress: ProgressMap, hand: HandMode) => {
 				? "one hand single hand right hand"
 				: "one hand single hand";
 	const state = allLearned ? "learned" : best > 0 ? "practiced" : "new";
+	const custom =
+		entry.id === CUSTOM_PIECE_ID ? "custom my song own song imported" : "";
 	return {
 		best,
 		allLearned,
 		searchText: normalize(
-			`${entry.title} ${entry.composer} ${entry.origin} ${entry.difficulty} ${entry.blurb} ${hands} ${state}`,
+			`${entry.title} ${entry.composer} ${entry.origin} ${entry.difficulty} ${entry.blurb} ${hands} ${state} ${custom}`,
 		),
 	};
 };
