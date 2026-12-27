@@ -465,6 +465,7 @@ export const PracticeStage = ({
 				high={sectionRange[1]}
 				beatsPerBar={piece.beatsPerBar}
 				engine={engine}
+				sectionLabel={`${range.label}${hand === "both" ? "" : ` · ${hand} hand`}`}
 			/>
 			<Keyboard
 				low={sectionRange[0]}

@@ -245,6 +245,7 @@ type StageCanvasProps = {
 	readonly high: number;
 	readonly beatsPerBar: number;
 	readonly engine: PracticeEngine;
+	readonly sectionLabel?: string;
 };
 
 export const StageCanvas = ({
@@ -253,6 +254,7 @@ export const StageCanvas = ({
 	high,
 	beatsPerBar,
 	engine,
+	sectionLabel,
 }: StageCanvasProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
@@ -314,7 +316,7 @@ export const StageCanvas = ({
 			ref={canvasRef}
 			className="pt-canvas"
 			role="img"
-			aria-label="Falling notes for the current section"
+			aria-label={`Falling notes for ${sectionLabel ?? "the current section"}`}
 		/>
 	);
 };
