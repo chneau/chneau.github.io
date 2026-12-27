@@ -59,6 +59,17 @@ const handPhrasesFor = (
 				(entry) => entry.key === "all" || rangeHasHand(piece, entry, hand),
 			);
 
+const pageTitleFor = (
+	title: string,
+	range: PhraseRange,
+	hand: HandMode,
+): string => {
+	const handLabel =
+		hand === "right" ? " · Right hand" : hand === "left" ? " · Left hand" : "";
+	const sectionLabel = range.key === "all" ? "" : ` · ${range.label}`;
+	return `${title}${sectionLabel}${handLabel} — Piano Tutor`;
+};
+
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
 	{
 		title: "Practice tab",
@@ -281,8 +292,8 @@ const PianoTutorPage = () => {
 	}, [soundOn]);
 
 	useEffect(() => {
-		document.title = `${piece.title} — Piano Tutor`;
-	}, [piece.title]);
+		document.title = pageTitleFor(piece.title, range, hand);
+	}, [piece.title, range, hand]);
 
 	const microphone = useMicrophone();
 	const midi = useMidiInput(
