@@ -519,33 +519,46 @@ const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
 	);
 };
 
-const sectionForMidi = (
+type TrickyTarget = {
+	readonly range: PhraseRange;
+	readonly hand: HandMode;
+};
+
+const trickyTargetFor = (
 	piece: Piece,
 	ranges: readonly PhraseRange[],
 	midi: number,
-): PhraseRange | undefined =>
-	ranges.find((entry) =>
-		piece.notes.some(
-			(note) =>
-				note.midi === midi &&
-				note.start >= entry.startBeat - 0.001 &&
-				note.start < entry.endBeat - 0.001,
-		),
+): TrickyTarget | undefined => {
+	const note = piece.notes.find((entry) => entry.midi === midi);
+	if (!note) return undefined;
+	const range = ranges.find(
+		(entry) =>
+			note.start >= entry.startBeat - 0.001 &&
+			note.start < entry.endBeat - 0.001,
 	);
+	if (!range) return undefined;
+	const hand: HandMode =
+		note.hand === "left" || note.hand === "right" ? note.hand : "both";
+	return { range, hand };
+};
 
 const TrickyNotesCard = ({
 	counts,
 	piece,
 	ranges,
+	hand,
 	onClear,
 	onOpenEar,
+	onHandChange,
 	onRangeChange,
 }: {
 	readonly counts: TrickyCounts;
 	readonly piece: Piece;
 	readonly ranges: readonly PhraseRange[];
+	readonly hand: HandMode;
 	readonly onClear: () => void;
 	readonly onOpenEar: () => void;
+	readonly onHandChange: (hand: HandMode) => void;
 	readonly onRangeChange: (key: string) => void;
 }) => {
 	const entries = topTricky(counts, 5);
@@ -576,14 +589,17 @@ const TrickyNotesCard = ({
 									{noteName(midi)} ×{count}
 								</Badge>
 							);
-							const target = sectionForMidi(piece, ranges, midi);
+							const target = trickyTargetFor(piece, ranges, midi);
 							if (!target) return <span key={midi}>{badge}</span>;
 							return (
 								<UnstyledButton
 									key={midi}
 									className="pt-tricky__jump"
-									title={`Practise ${target.label}`}
-									onClick={() => onRangeChange(target.key)}
+									title={`Practise ${target.range.label}${target.hand === "both" ? "" : ` with the ${target.hand} hand`}`}
+									onClick={() => {
+										if (target.hand !== hand) onHandChange(target.hand);
+										onRangeChange(target.range.key);
+									}}
 								>
 									{badge}
 								</UnstyledButton>
@@ -613,7 +629,7 @@ const TrickyNotesCard = ({
 };
 
 type PracticeSidebarProps = {
-	readonly piece: Piece;
+	readonly fullPiece: Piece;
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly hand: HandMode;
@@ -625,6 +641,7 @@ type PracticeSidebarProps = {
 	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
 	readonly onOpenRun: (run: PracticeRun) => void;
+	readonly onHandChange: (hand: HandMode) => void;
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -635,7 +652,7 @@ type PracticeSidebarProps = {
 };
 
 export const PracticeSidebar = ({
-	piece,
+	fullPiece,
 	ranges,
 	range,
 	hand,
@@ -647,6 +664,7 @@ export const PracticeSidebar = ({
 	onResetProgress,
 	onOpenEar,
 	onOpenRun,
+	onHandChange,
 	onRangeChange,
 	microphone,
 	midi,
@@ -678,10 +696,12 @@ export const PracticeSidebar = ({
 			/>
 			<TrickyNotesCard
 				counts={tricky}
-				piece={piece}
+				piece={fullPiece}
 				ranges={ranges}
+				hand={hand}
 				onClear={onClearTricky}
 				onOpenEar={onOpenEar}
+				onHandChange={onHandChange}
 				onRangeChange={onRangeChange}
 			/>
 			<PracticeLogCard log={log} pieces={pieces} onOpenRun={onOpenRun} />

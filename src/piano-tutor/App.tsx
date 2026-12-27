@@ -315,6 +315,7 @@ const PianoTutorPage = () => {
 								<PracticeTab
 									key={`${piece.id}|${piece.revision ?? 0}|${range.key}|${hand}|${otherHandOn ? "duo" : "solo"}|${practiceSpeed}|${mode}|${metronomeOn ? "tick" : "silent"}|${followRestart ? "strict" : "loose"}`}
 									piece={practicePiece}
+									fullPiece={piece}
 									hand={hand}
 									twoHands={twoHands}
 									onHandChange={handleHandChange}

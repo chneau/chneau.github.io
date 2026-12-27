@@ -92,6 +92,7 @@ let lastAutoRunToken = 0;
 
 type PracticeTabProps = {
 	readonly piece: Piece;
+	readonly fullPiece: Piece;
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
 	readonly slice: PieceSlice;
@@ -584,6 +585,7 @@ const PracticeControls = ({
 
 export const PracticeTab = ({
 	piece,
+	fullPiece,
 	range,
 	ranges,
 	slice,
@@ -802,7 +804,7 @@ export const PracticeTab = ({
 				/>
 			</div>
 			<PracticeSidebar
-				piece={piece}
+				fullPiece={fullPiece}
 				ranges={ranges}
 				range={range}
 				hand={hand}
@@ -814,6 +816,7 @@ export const PracticeTab = ({
 				onResetProgress={onResetProgress}
 				onOpenEar={onOpenEar}
 				onOpenRun={onOpenRun}
+				onHandChange={onHandChange}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}
