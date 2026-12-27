@@ -442,7 +442,7 @@ const InputsCard = ({
 				disabled={microphone.status === "requesting"}
 				onChange={handleMicToggle}
 				label="Microphone"
-				description="Listens to your own piano or keyboard. Best for one note at a time."
+				description="Listens to your own piano or keyboard in Practice, Cheat sheet and By ear. Best for one note at a time."
 			/>
 			<MicStatusNote microphone={microphone} />
 			<MicMeter microphone={microphone} />
