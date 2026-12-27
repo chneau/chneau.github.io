@@ -196,14 +196,19 @@ const progressSummary = (
 	hand: HandMode,
 	best: number,
 	learned: boolean,
+	onlyHand: Exclude<HandMode, "both"> | null,
 ): string => {
 	if (hand === "both" && best === 0) {
 		const singles =
 			sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
 			sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD;
-		return singles
-			? "Both hands learned separately — play them together for a both-hands best."
-			: "Finish this section to set a best score.";
+		if (singles) {
+			return "Both hands learned separately — play them together for a both-hands best.";
+		}
+		if (learned && onlyHand) {
+			return `Learned with the ${onlyHand} hand — play it in Both hands to set a both-hands best.`;
+		}
+		return "Finish this section to set a best score.";
 	}
 	if (best === 0) {
 		const bothBest = sectionBestFor(progress, rangeKey, "both");
@@ -232,7 +237,8 @@ const ProgressCard = ({
 	const onlyHandOf = (entry: PhraseRange) =>
 		singleHandInRange(fullPiece, entry);
 	const sectionBest = sectionBestFor(progress, range.key, hand);
-	const learned = sectionLearned(progress, range.key, hand, onlyHandOf(range));
+	const onlyHand = onlyHandOf(range);
+	const learned = sectionLearned(progress, range.key, hand, onlyHand);
 	const playableRanges =
 		hand === "both"
 			? ranges
@@ -275,7 +281,14 @@ const ProgressCard = ({
 				</div>
 			</div>
 			<Text size="xs" c="dimmed" mt="xs">
-				{progressSummary(progress, range.key, hand, sectionBest, learned)}
+				{progressSummary(
+					progress,
+					range.key,
+					hand,
+					sectionBest,
+					learned,
+					onlyHand,
+				)}
 			</Text>
 			{nextUp ? (
 				<Button
