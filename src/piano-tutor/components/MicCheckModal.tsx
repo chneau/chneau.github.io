@@ -249,7 +249,7 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 	const [noiseLevel, setNoiseLevel] = useState<number | null>(null);
 	const { status, start, error, reloadCalibration } = microphone;
 	useEffect(() => {
-		if (status !== "listening" && status !== "requesting") start();
+		if (status === "off") start();
 	}, [status, start]);
 	const handleQuietDone = useCallback((noise: number) => {
 		setNoiseLevel(noise);
@@ -263,6 +263,11 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 					<Alert color="red" p="sm">
 						{error ??
 							"The microphone could not be started. Check your browser's permission for this site."}
+						<Group mt="xs">
+							<Button size="xs" variant="light" onClick={start}>
+								Try again
+							</Button>
+						</Group>
 					</Alert>
 				) : null}
 				{!listening && status !== "error" ? (
