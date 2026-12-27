@@ -235,7 +235,10 @@ const ProgressCard = ({
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
 				<Text fw={600}>This section</Text>
-				<Badge variant="light">{range.label}</Badge>
+				<Badge variant="light">
+					{range.label}
+					{hand === "both" ? "" : ` · ${hand} hand`}
+				</Badge>
 			</Group>
 			<Progress
 				value={progressValue}
