@@ -5,6 +5,13 @@ import type { HandMode } from "./pieces";
 import type { PracticeRun } from "./practice-log";
 import { clearSheetFollowForPiece } from "./sheet-follow";
 
+const revealTabs = () => {
+	const tabs = document.querySelector(".pt-tabs");
+	if (!tabs) return;
+	const top = window.scrollY + tabs.getBoundingClientRect().top - 12;
+	window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+};
+
 type PianoActionArgs = {
 	readonly selectPiece: (value: string | null) => void;
 	readonly saveCustom: (song: CustomSong) => void;
@@ -77,6 +84,7 @@ export const usePianoActions = ({
 		selectRange(key);
 		resetLoop();
 		setTab("practice");
+		window.setTimeout(revealTabs, 0);
 	};
 
 	const handleResetProgress = () => {
@@ -87,11 +95,13 @@ export const usePianoActions = ({
 	const handleOpenEar = () => {
 		if (activeHand !== "both") changeHand("both");
 		setTab("ear");
+		window.setTimeout(revealTabs, 0);
 	};
 
 	const handleOpenRun = (run: PracticeRun) => {
 		openRun(run.pieceId, run.rangeKey, run.hand ?? "both");
 		resetLoop();
+		window.setTimeout(revealTabs, 0);
 	};
 
 	const handleSectionShortcut = useCallback(
