@@ -383,7 +383,9 @@ const SheetLegend = ({
 				? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
 				: ""}{" "}
 			{follow
-				? "Tap a bar name to jump there."
+				? hand === "both"
+					? "Tap a bar name to jump there; dimmed bars have no notes."
+					: `Tap a bar name to jump there; dimmed bars have no ${hand}-hand notes.`
 				: hand === "both"
 					? "Tap a bar name to practise that section."
 					: `Tap a bar name to practise that section; dimmed bars have no ${hand}-hand notes.`}
