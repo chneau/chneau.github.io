@@ -3,8 +3,8 @@ import { useViewportSize } from "@mantine/hooks";
 import { Music, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { CustomSong } from "../custom-song";
-import { hasBothHands, type Piece } from "../pieces";
-import type { ProgressMap } from "../progress";
+import { hasBothHands, type Piece, phrasesOf } from "../pieces";
+import { EMPTY_PROGRESS, type ProgressMap, sectionMastered } from "../progress";
 import { CustomSongModal } from "./CustomSongModal";
 
 type SongPickerProps = {
@@ -87,7 +87,14 @@ export const SongPicker = ({
 				renderOption={({ option }) => {
 					const entry = pieces.find((item) => item.id === option.value);
 					if (!entry) return option.label;
-					const best = progress[entry.id]?.bestAccuracy ?? 0;
+					const entryProgress = progress[entry.id] ?? EMPTY_PROGRESS;
+					const best = entryProgress.bestAccuracy;
+					const sections = phrasesOf(entry);
+					const allLearned =
+						sections.length > 0 &&
+						sections.every((phrase) =>
+							sectionMastered(entryProgress, phrase.key),
+						);
 					return (
 						<Group
 							justify="space-between"
@@ -105,7 +112,11 @@ export const SongPicker = ({
 								</Text>
 							</Stack>
 							<Group gap={4} wrap="nowrap">
-								{best > 0 ? (
+								{allLearned ? (
+									<Badge size="xs" variant="light" color="green">
+										All learned
+									</Badge>
+								) : best > 0 ? (
 									<Text size="xs" fw={600} c="green">
 										Best {best}%
 									</Text>

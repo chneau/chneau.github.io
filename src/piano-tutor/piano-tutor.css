@@ -42,12 +42,30 @@
 	margin-top: 2px;
 }
 
-.pt-songopt {
+.mantine-Select-dropdown .mantine-ScrollArea-content {
+	min-width: 0;
 	width: 100%;
 }
 
-.pt-songopt__text {
+.mantine-Select-dropdown .mantine-Select-option {
+	width: 100%;
 	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.pt-songopt {
+	width: 100%;
+	min-width: 0;
+}
+
+.pt-songopt__text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.pt-songopt > .mantine-Group-root:last-child {
+	flex: 0 0 auto;
 }
 
 .pt-hero__pick {
