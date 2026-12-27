@@ -13,6 +13,7 @@ type PianoActionArgs = {
 	readonly selectRange: (key: string) => void;
 	readonly activeRangeKey: string;
 	readonly changeHand: (hand: HandMode) => void;
+	readonly activeHand: HandMode;
 	readonly openRun: (pieceId: string, rangeKey: string, hand: HandMode) => void;
 	readonly setFocusPlayRequest: Dispatch<SetStateAction<number>>;
 	readonly setTab: (value: string) => void;
@@ -27,6 +28,7 @@ export const usePianoActions = ({
 	selectRange,
 	activeRangeKey,
 	changeHand,
+	activeHand,
 	openRun,
 	setFocusPlayRequest,
 	setTab,
@@ -74,6 +76,11 @@ export const usePianoActions = ({
 		setTab("practice");
 	};
 
+	const handleOpenEar = () => {
+		if (activeHand !== "both") changeHand("both");
+		setTab("ear");
+	};
+
 	const handleOpenRun = (run: PracticeRun) => {
 		openRun(run.pieceId, run.rangeKey, run.hand ?? "both");
 		resetLoop();
@@ -96,6 +103,7 @@ export const usePianoActions = ({
 		handleRangeChange,
 		handleHandChange,
 		handlePracticeRange,
+		handleOpenEar,
 		handleOpenRun,
 		handleSectionShortcut,
 	};

@@ -223,6 +223,7 @@ const PianoTutorPage = () => {
 		handleRangeChange,
 		handleHandChange,
 		handlePracticeRange,
+		handleOpenEar,
 		handleOpenRun,
 		handleSectionShortcut,
 	} = usePianoActions({
@@ -234,6 +235,7 @@ const PianoTutorPage = () => {
 		selectRange,
 		activeRangeKey: range.key,
 		changeHand,
+		activeHand: hand,
 		openRun,
 		setFocusPlayRequest,
 		setTab,
@@ -364,7 +366,7 @@ const PianoTutorPage = () => {
 									}}
 									onClearTricky={() => recording.clearTricky(piece.id)}
 									onResetProgress={() => recording.resetPiece(piece.id)}
-									onOpenEar={() => setTab("ear")}
+									onOpenEar={handleOpenEar}
 									onOpenRun={handleOpenRun}
 									onFinish={(result) => {
 										recording.recordFinish(piece.id, range.key, result, hand);
