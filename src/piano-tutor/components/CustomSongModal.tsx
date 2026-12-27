@@ -338,6 +338,7 @@ export const CustomSongModal = ({
 			title="Practice your own song"
 			centered
 			size="lg"
+			closeButtonProps={{ "aria-label": "Close" }}
 		>
 			<Stack gap="sm">
 				<Text size="sm">

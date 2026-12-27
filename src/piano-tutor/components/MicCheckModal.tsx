@@ -257,7 +257,14 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 	}, []);
 	const listening = status === "listening";
 	return (
-		<Modal opened onClose={onClose} title="Microphone check" centered size="lg">
+		<Modal
+			opened
+			onClose={onClose}
+			title="Microphone check"
+			centered
+			size="lg"
+			closeButtonProps={{ "aria-label": "Close" }}
+		>
 			<Stack gap="md">
 				{status === "error" ? (
 					<Alert color="red" p="sm">
