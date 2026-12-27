@@ -714,7 +714,9 @@ const TrickyNotesCard = ({
 	readonly onRangeChange: (key: string) => void;
 }) => {
 	const entries = topTricky(counts, 5);
-	const total = Object.keys(counts).length;
+	const total = Object.entries(counts).filter(
+		([key, count]) => Number.isFinite(Number(key)) && count > 0,
+	).length;
 	const hidden = Math.max(0, total - entries.length);
 	return (
 		<Card withBorder padding="md">
