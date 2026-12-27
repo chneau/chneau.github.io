@@ -66,7 +66,7 @@ import {
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
-import { useSheetStripShortcut } from "../useSheetStripShortcut";
+import { usePracticeViewShortcuts } from "../usePracticeViewShortcuts";
 import { MicCheckModal } from "./MicCheckModal";
 import { PracticeSidebar } from "./PracticeSidebar";
 import { PracticeStage } from "./PracticeStage";
@@ -416,8 +416,9 @@ const ControlGroup = ({
 		</ToggleButton>
 		<ToggleButton
 			active={lettersOn}
-			labelOff="Letter names off — plain notation under the notes"
-			labelOn="Letter names on — letters under every note"
+			keyShortcut="N"
+			labelOff="Letter names off (N) — plain notation under the notes"
+			labelOn="Letter names on (N) — letters under every note"
 			ariaOff="Show letter names"
 			ariaOn="Hide letter names"
 			onClick={onToggleLetters}
@@ -747,7 +748,7 @@ export const PracticeTab = ({
 	}, [autoRunToken, loopDrill, snapshot.status, session.toggle]);
 
 	const [autoStarting, setAutoStarting] = useState(false);
-	useSheetStripShortcut(setSheetOn);
+	usePracticeViewShortcuts({ setSheetOn, setLettersOn: setShowLetters });
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;

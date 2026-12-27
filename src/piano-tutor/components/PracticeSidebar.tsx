@@ -473,9 +473,9 @@ const InputsCard = ({
 				The on-screen keys always work by touch or click. Space plays and
 				pauses, Esc pauses or resumes, Shift+L listens, R starts again, 1–3
 				switch mode, M toggles the metronome in Keep time, V toggles sound,
-				Shift+D toggles loop drill, Shift+S toggles the sheet strip, −/+ change
-				speed, [ / ] change section; type A–' to play notes and Z/X to shift the
-				octave.
+				Shift+D toggles loop drill, Shift+S toggles the sheet strip, N toggles
+				letter names, −/+ change speed, [ / ] change section; type A–' to play
+				notes and Z/X to shift the octave.
 			</Text>
 		</Card>
 	);
