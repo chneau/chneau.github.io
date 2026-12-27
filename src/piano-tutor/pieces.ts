@@ -426,9 +426,6 @@ export const PIECES: readonly Piece[] = [
 	...warmupPieces,
 ];
 
-export const pieceById = (id: string): Piece =>
-	PIECES.find((piece) => piece.id === id) ?? (PIECES[0] as Piece);
-
 export const phrasesOf = (piece: Piece): readonly PhraseRange[] => {
 	const phrases: PhraseRange[] = [];
 	for (let startBar = 1; startBar <= piece.bars; startBar += PHRASE_BARS) {
@@ -461,11 +458,6 @@ export const rangesOf = (piece: Piece): readonly PhraseRange[] => [
 	...phrasesOf(piece),
 	wholeRange(piece),
 ];
-
-export const resolveRange = (piece: Piece, key: string): PhraseRange =>
-	rangesOf(piece).find((range) => range.key === key) ??
-	phrasesOf(piece)[0] ??
-	wholeRange(piece);
 
 export const groupSteps = (
 	notes: readonly PieceNote[],
