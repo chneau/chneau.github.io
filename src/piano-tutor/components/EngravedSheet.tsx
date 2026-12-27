@@ -7,7 +7,7 @@ import {
 	printPagesFor,
 	renderEngravedSheet,
 } from "../engrave";
-import { groupSteps, type Piece } from "../pieces";
+import { groupSteps, type PhraseRange, type Piece } from "../pieces";
 
 type SheetCanvasProps = {
 	readonly piece: Piece;
@@ -300,18 +300,22 @@ const PrintPage = ({
 	);
 };
 
-const PrintSheet = ({
+const PrintPages = ({
 	piece,
+	range,
 	tricky,
 	showLetters,
+	className,
 }: {
 	readonly piece: Piece;
+	readonly range?: PhraseRange;
 	readonly tricky?: ReadonlySet<number>;
 	readonly showLetters: boolean;
+	readonly className: string;
 }) => {
-	const pages = useMemo(() => printPagesFor(piece), [piece]);
+	const pages = useMemo(() => printPagesFor(piece, range), [piece, range]);
 	return (
-		<div className="pt-print-sheet" aria-hidden="true">
+		<div className={className} aria-hidden="true">
 			{pages.map((section, index) => (
 				<PrintPage
 					key={`${section.firstBar}-${section.lastBar}`}
@@ -326,6 +330,43 @@ const PrintSheet = ({
 		</div>
 	);
 };
+
+const PrintSheet = ({
+	piece,
+	tricky,
+	showLetters,
+}: {
+	readonly piece: Piece;
+	readonly tricky?: ReadonlySet<number>;
+	readonly showLetters: boolean;
+}) => (
+	<PrintPages
+		piece={piece}
+		tricky={tricky}
+		showLetters={showLetters}
+		className="pt-print-sheet pt-print-sheet--all"
+	/>
+);
+
+export const SectionPrintSheet = ({
+	piece,
+	range,
+	tricky,
+	showLetters,
+}: {
+	readonly piece: Piece;
+	readonly range: PhraseRange;
+	readonly tricky?: ReadonlySet<number>;
+	readonly showLetters: boolean;
+}) => (
+	<PrintPages
+		piece={piece}
+		range={range}
+		tricky={tricky}
+		showLetters={showLetters}
+		className="pt-print-sheet pt-print-sheet--section"
+	/>
+);
 
 type EngravedSheetProps = {
 	readonly piece: Piece;

@@ -437,7 +437,10 @@ const geometryOf = (
 	};
 };
 
-export const printPagesFor = (piece: Piece): EngraveSection[] => {
+export const printPagesFor = (
+	piece: Piece,
+	range?: { readonly startBar: number; readonly endBar: number },
+): EngraveSection[] => {
 	const { systemPitch, bottomExtent } = geometryOf(piece);
 	const barsPerSystem = PRINT_WIDTH < 520 ? 1 : 2;
 	const maxSystems = Math.max(
@@ -445,19 +448,24 @@ export const printPagesFor = (piece: Piece): EngraveSection[] => {
 		Math.floor((PRINT_MAX_HEIGHT - 12 - bottomExtent) / systemPitch) + 1,
 	);
 	const barsPerPage = Math.max(1, maxSystems * barsPerSystem);
-	const totalBars = Math.max(1, piece.bars);
+	const startBar = Math.max(1, Math.min(range?.startBar ?? 1, piece.bars));
+	const endBar = Math.max(
+		startBar,
+		Math.min(range?.endBar ?? piece.bars, piece.bars),
+	);
+	const totalBars = Math.max(1, endBar - startBar + 1);
 	const pageCount = Math.max(1, Math.ceil(totalBars / barsPerPage));
 	const barsOnPage = Math.ceil(totalBars / pageCount);
 	const pages: EngraveSection[] = [];
 	for (let page = 0; page < pageCount; page++) {
-		const firstBar = page * barsOnPage + 1;
-		if (firstBar > totalBars) break;
+		const firstBar = startBar + page * barsOnPage;
+		if (firstBar > endBar) break;
 		pages.push({
 			firstBar,
-			lastBar: Math.min(totalBars, firstBar + barsOnPage - 1),
+			lastBar: Math.min(endBar, firstBar + barsOnPage - 1),
 		});
 	}
-	return pages.length > 0 ? pages : [{ firstBar: 1, lastBar: 1 }];
+	return pages.length > 0 ? pages : [{ firstBar: startBar, lastBar: endBar }];
 };
 
 export const renderEngravedSheet = (

@@ -34,7 +34,7 @@ import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
 import { useSheetFollow } from "../useSheetFollow";
-import { EngravedSheet } from "./EngravedSheet";
+import { EngravedSheet, SectionPrintSheet } from "./EngravedSheet";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
 
@@ -467,6 +467,22 @@ export const SheetTab = ({
 		? followPrompt(followState, followSteps, followHand)
 		: undefined;
 
+	useEffect(() => {
+		const clearPrintScope = () => {
+			delete document.body.dataset.printScope;
+		};
+		window.addEventListener("afterprint", clearPrintScope);
+		return () => {
+			window.removeEventListener("afterprint", clearPrintScope);
+			clearPrintScope();
+		};
+	}, []);
+
+	const printSheet = (scope: "all" | "section") => {
+		document.body.dataset.printScope = scope;
+		window.print();
+	};
+
 	useFollowRestartShortcut(follow, resetFollow);
 
 	const followExpected = useMemo(
@@ -522,14 +538,22 @@ export const SheetTab = ({
 						bars
 					</Text>
 				</div>
-				<Button
-					className="pt-no-print"
-					variant="light"
-					leftSection={<Printer size={16} />}
-					onClick={() => window.print()}
-				>
-					Print this sheet
-				</Button>
+				<Group gap="xs" className="pt-no-print">
+					<Button
+						variant="default"
+						leftSection={<Printer size={16} />}
+						onClick={() => printSheet("section")}
+					>
+						Print section
+					</Button>
+					<Button
+						variant="light"
+						leftSection={<Printer size={16} />}
+						onClick={() => printSheet("all")}
+					>
+						Print this sheet
+					</Button>
+				</Group>
 			</div>
 
 			<SheetKeysCard
@@ -584,6 +608,13 @@ export const SheetTab = ({
 				onRestartFollow={
 					follow && followState.cursor > 0 ? resetFollow : undefined
 				}
+			/>
+
+			<SectionPrintSheet
+				piece={piece}
+				range={range}
+				tricky={trickySet}
+				showLetters={showLetters}
 			/>
 
 			<SheetLegend

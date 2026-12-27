@@ -1034,6 +1034,18 @@
 		display: block;
 	}
 
+	.pt-print-sheet--section {
+		display: none;
+	}
+
+	body[data-print-scope="section"] .pt-print-sheet--all {
+		display: none;
+	}
+
+	body[data-print-scope="section"] .pt-print-sheet--section {
+		display: block;
+	}
+
 	.pt-print-page {
 		break-after: page;
 		page-break-after: always;
