@@ -119,6 +119,21 @@ export const SheetFollowCard = ({
 				label="Microphone"
 				description="Listens to your own piano for this sheet."
 			/>
+			{microphone.status === "requesting" ? (
+				<Group gap="xs" mt="xs" align="center">
+					<Text size="xs" c="dimmed" role="status" aria-live="polite">
+						Waiting for microphone permission…
+					</Text>
+					<Button
+						size="xs"
+						variant="subtle"
+						aria-label="Cancel microphone request"
+						onClick={microphone.stop}
+					>
+						Cancel
+					</Button>
+				</Group>
+			) : null}
 			{microphone.status === "error" && microphone.error ? (
 				<Alert color="red" mt="xs" p="xs">
 					{microphone.error}
