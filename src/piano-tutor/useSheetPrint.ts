@@ -1,17 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type SheetPrintScope = "all" | "section";
 
+type PrintRequest = {
+	readonly scope: SheetPrintScope;
+	readonly id: number;
+};
+
 export const useSheetPrint = (): {
-	readonly request: SheetPrintScope | null;
+	readonly scope: SheetPrintScope | null;
 	readonly print: (scope: SheetPrintScope) => void;
 } => {
-	const [request, setRequest] = useState<SheetPrintScope | null>(null);
-	const print = useCallback((scope: SheetPrintScope) => setRequest(scope), []);
+	const [request, setRequest] = useState<PrintRequest | null>(null);
+	const idRef = useRef(0);
+	const print = useCallback((scope: SheetPrintScope) => {
+		idRef.current += 1;
+		setRequest({ scope, id: idRef.current });
+	}, []);
 
 	useEffect(() => {
 		if (!request) return;
-		document.body.dataset.printScope = request;
+		document.body.dataset.printScope = request.scope;
 		const clear = () => {
 			delete document.body.dataset.printScope;
 			setRequest(null);
@@ -30,5 +39,5 @@ export const useSheetPrint = (): {
 		};
 	}, [request]);
 
-	return { request, print };
+	return { scope: request?.scope ?? null, print };
 };

@@ -575,7 +575,7 @@ export const SheetTab = ({
 		? followPrompt(followState, followSteps, followHand)
 		: undefined;
 
-	const { request: printRequest, print: printSheet } = useSheetPrint();
+	const { scope: printScope, print: printSheet } = useSheetPrint();
 
 	useFollowRestartShortcut(follow, resetFollow);
 
@@ -716,11 +716,11 @@ export const SheetTab = ({
 				onRestartFollow={
 					follow && followState.cursor > 0 ? resetFollow : undefined
 				}
-				renderPrint={printRequest === "all"}
+				renderPrint={printScope === "all"}
 			/>
 
 			<SheetSectionPrint
-				active={printRequest === "section"}
+				active={printScope === "section"}
 				piece={piece}
 				range={range}
 				tricky={trickySet}
