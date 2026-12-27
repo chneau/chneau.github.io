@@ -152,10 +152,15 @@ const SheetBars = ({
 								const flags = follow
 									? noteFollowFlags(note, followState, steps, hand)
 									: { current: false, done: false };
+								const offHand =
+									hand !== "both" &&
+									(hand === "left"
+										? note.hand !== "left"
+										: note.hand === "left");
 								return (
 									<span
 										key={`${note.start}-${note.midi}-${note.hand ?? ""}-${noteIndex}`}
-										className={`pt-sheet__note${note.hand === "left" ? " pt-sheet__note--left" : ""}${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
+										className={`pt-sheet__note${note.hand === "left" ? " pt-sheet__note--left" : ""}${offHand ? " pt-sheet__note--off-hand" : ""}${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
 										title={
 											fumbles > 0
 												? `Tricky note — fumbled ${fumbles}× in practice`
@@ -381,6 +386,9 @@ const SheetLegend = ({
 			{twoHands
 				? " The top staff is the right hand and the bottom staff is the left hand; notes outlined in violet in the bar lists are left-hand notes."
 				: ""}
+			{hand === "both"
+				? ""
+				: ` Bar-list notes for the other hand are faded — you are practising the ${hand} hand.`}
 			{hasTricky
 				? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
 				: ""}{" "}

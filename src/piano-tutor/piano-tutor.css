@@ -791,6 +791,10 @@
 		color-mix(in srgb, var(--mantine-color-violet-5) 60%, transparent);
 }
 
+.pt-sheet__note--off-hand {
+	opacity: 0.32;
+}
+
 .pt-sheet__note.is-tricky {
 	position: relative;
 	box-shadow: inset 0 0 0 1.5px #e5484d;
