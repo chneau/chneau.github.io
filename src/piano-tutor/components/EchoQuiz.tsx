@@ -265,11 +265,13 @@ export const EchoQuiz = ({
 							else startNew();
 						}}
 					>
-						{state && state.phase !== "listening"
-							? state.phase === "playing"
+						{!state
+							? "Play a pattern"
+							: state.phase === "playing"
 								? "Playing…"
-								: "Listen again"
-							: "Play a pattern"}
+								: state.phase === "listening"
+									? "Hear it again"
+									: "Listen again"}
 					</Button>
 					{state ? (
 						<Button
