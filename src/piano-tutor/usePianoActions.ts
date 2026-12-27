@@ -1,6 +1,7 @@
 import { type Dispatch, type SetStateAction, useCallback } from "react";
 import { playTone, primeAudio } from "./audio";
 import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
+import { clearEarStatsForPiece } from "./ear-coordination";
 import type { HandMode } from "./pieces";
 import type { PracticeRun } from "./practice-log";
 import { clearSheetFollowForPiece } from "./sheet-follow";
@@ -21,6 +22,7 @@ type PianoActionArgs = {
 	readonly selectRange: (key: string) => void;
 	readonly activeRangeKey: string;
 	readonly activePieceId: string;
+	readonly activePieceRevision: number;
 	readonly changeHand: (hand: HandMode) => void;
 	readonly activeHand: HandMode;
 	readonly openRun: (pieceId: string, rangeKey: string, hand: HandMode) => void;
@@ -37,6 +39,7 @@ export const usePianoActions = ({
 	selectRange,
 	activeRangeKey,
 	activePieceId,
+	activePieceRevision,
 	changeHand,
 	activeHand,
 	openRun,
@@ -90,6 +93,7 @@ export const usePianoActions = ({
 	const handleResetProgress = () => {
 		resetPiece(activePieceId);
 		clearSheetFollowForPiece(activePieceId);
+		clearEarStatsForPiece(activePieceId, activePieceRevision);
 	};
 
 	const handleOpenEar = () => {

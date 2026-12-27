@@ -184,7 +184,7 @@ const ResetProgressButton = ({ onReset }: { readonly onReset: () => void }) => {
 			}}
 		>
 			{confirming
-				? "Tap again to clear best, log, tricky notes and sheet cursor"
+				? "Tap again to clear best, log, tricky notes, sheet cursor and ear stats"
 				: "Reset this song's progress"}
 		</Button>
 	);
