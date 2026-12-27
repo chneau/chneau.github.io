@@ -466,8 +466,9 @@ const ControlGroup = ({
 		{twoHands && otherHand ? (
 			<ToggleButton
 				active={otherHandOn}
-				labelOff={`${otherHand === "left" ? "Left" : "Right"} hand off — play it yourself`}
-				labelOn={`${otherHand === "left" ? "Left" : "Right"} hand plays along — the app plays it for you`}
+				keyShortcut="Shift+A"
+				labelOff={`${otherHand === "left" ? "Left" : "Right"} hand off (Shift+A) — play it yourself`}
+				labelOn={`${otherHand === "left" ? "Left" : "Right"} hand plays along (Shift+A) — the app plays it for you`}
 				ariaOff={`Play the ${otherHand} hand along`}
 				ariaOn={`Turn ${otherHand}-hand accompaniment off`}
 				onClick={onToggleOtherHand}

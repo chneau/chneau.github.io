@@ -13,6 +13,7 @@ type PracticeShortcutsOptions = {
 	readonly onToggleSound?: () => void;
 	readonly onToggleLoopDrill?: () => void;
 	readonly onToggleFollowRestart?: () => void;
+	readonly onToggleAccompaniment?: () => void;
 };
 
 export const usePracticeShortcuts = ({
@@ -26,6 +27,7 @@ export const usePracticeShortcuts = ({
 	onToggleSound,
 	onToggleLoopDrill,
 	onToggleFollowRestart,
+	onToggleAccompaniment,
 }: PracticeShortcutsOptions): void => {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -41,6 +43,15 @@ export const usePracticeShortcuts = ({
 			) {
 				event.preventDefault();
 				onToggleFollowRestart();
+				return;
+			}
+			if (
+				event.shiftKey &&
+				event.key.toLowerCase() === "a" &&
+				onToggleAccompaniment
+			) {
+				event.preventDefault();
+				onToggleAccompaniment();
 				return;
 			}
 			if (
@@ -105,5 +116,6 @@ export const usePracticeShortcuts = ({
 		onToggleSound,
 		onToggleLoopDrill,
 		onToggleFollowRestart,
+		onToggleAccompaniment,
 	]);
 };

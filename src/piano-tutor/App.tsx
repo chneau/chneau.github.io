@@ -88,6 +88,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["V"], description: "Sound on / off" },
 			{ keys: ["Shift", "D"], description: "Loop drill on / off" },
 			{ keys: ["Shift", "R"], description: "Restart on a slip in Follow" },
+			{ keys: ["Shift", "A"], description: "Accompaniment hand on / off" },
 			{ keys: ["Shift", "S"], description: "Sheet strip on / off" },
 			{ keys: ["N"], description: "Letter names on / off" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
@@ -268,6 +269,10 @@ const PianoTutorPage = () => {
 	} = usePieceSelection();
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
 	const loopDrill = useLoopDrill(currentSpeed);
+	const toggleAccompaniment = () => {
+		loopDrill.reset();
+		toggleOtherHand();
+	};
 	const sliceMidis = useMemo(
 		() => slice.steps.flatMap((step) => step.midis),
 		[slice],
@@ -360,6 +365,7 @@ const PianoTutorPage = () => {
 		onToggleLoopDrill: loopDrill.toggle,
 		onToggleFollowRestart:
 			mode === "follow" ? () => setFollowRestart((on) => !on) : undefined,
+		onToggleAccompaniment: otherHand ? toggleAccompaniment : undefined,
 	});
 
 	return (
@@ -427,10 +433,7 @@ const PianoTutorPage = () => {
 									otherHand={otherHand}
 									otherHandOn={otherHandOn}
 									accompaniment={accompaniment}
-									onToggleOtherHand={() => {
-										loopDrill.reset();
-										toggleOtherHand();
-									}}
+									onToggleOtherHand={toggleAccompaniment}
 									range={range}
 									ranges={ranges}
 									slice={slice}
