@@ -716,7 +716,7 @@ export const SheetTab = ({
 				onRestartFollow={
 					follow && followState.cursor > 0 ? resetFollow : undefined
 				}
-				renderPrint={printRequest !== null}
+				renderPrint={printRequest === "all"}
 			/>
 
 			<SheetSectionPrint
