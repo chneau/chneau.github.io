@@ -158,7 +158,7 @@ export const EarQuiz = ({
 			withBorder
 			padding="md"
 			className={`pt-ear${keyboardActive ? " pt-ear--active" : ""}`}
-			onPointerDown={onActivate}
+			onPointerUp={onActivate}
 		>
 			<Group justify="space-between" align="center">
 				<Title order={2} fz="h3">
