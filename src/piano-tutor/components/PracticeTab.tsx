@@ -835,6 +835,9 @@ export const PracticeTab = ({
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? null : accuracyOf(snapshot);
 	const total = slice.steps.length;
+	const onlyHand = singleHandInRange(fullPiece, range);
+	const learnedSection = sectionLearned(progress, range.key, hand, onlyHand);
+	const bestSection = sectionBestForHand(progress, range.key, hand, onlyHand);
 	const allSectionsLearned = useMemo(() => {
 		const phrases = ranges.filter(
 			(entry) =>
@@ -942,6 +945,8 @@ export const PracticeTab = ({
 					tricky={tricky}
 					hasNextSection={hasNextSection}
 					allSectionsLearned={allSectionsLearned}
+					sectionLearned={learnedSection}
+					sectionBest={bestSection}
 					hidePracticeResult={loopDrill}
 					loopSpeed={loopDrill ? speed : null}
 					tempoBpm={Math.round(piece.bpm * speed)}

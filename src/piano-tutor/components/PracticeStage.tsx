@@ -33,6 +33,7 @@ import {
 	leadNoteOf,
 	loopHint,
 } from "../practice-view";
+import { LEARNED_THRESHOLD } from "../progress";
 import { type TrickyCounts, trickyMidis } from "../tricky";
 import { StageSheet } from "./EngravedSheet";
 import { Keyboard } from "./Keyboard";
@@ -178,6 +179,8 @@ const PracticeFinishedOverlay = ({
 	total,
 	hasNextSection,
 	allSectionsLearned,
+	sectionLearned,
+	sectionBest,
 	onPlayAgain,
 	onNextSection,
 	onListen,
@@ -189,6 +192,8 @@ const PracticeFinishedOverlay = ({
 	readonly total: number;
 	readonly hasNextSection: boolean;
 	readonly allSectionsLearned: boolean;
+	readonly sectionLearned: boolean;
+	readonly sectionBest: number;
 	readonly onPlayAgain: () => void;
 	readonly onNextSection: () => void;
 	readonly onListen: () => void;
@@ -225,7 +230,15 @@ const PracticeFinishedOverlay = ({
 			<Text size="xs" c="green" fw={600} mt="sm">
 				All sections learned — replay any to keep them fresh.
 			</Text>
-		) : null}
+		) : sectionLearned ? (
+			<Text size="sm" c="green" fw={600} mt="sm">
+				Section learned — best {sectionBest}% here.
+			</Text>
+		) : (
+			<Text size="xs" c="dimmed" fw={600} mt="sm">
+				Best {sectionBest}% · reach {LEARNED_THRESHOLD}% to learn this section.
+			</Text>
+		)}
 		<Group justify="center" mt="md" gap="xs">
 			<Button
 				onClick={onPlayAgain}
@@ -434,6 +447,8 @@ type PracticeStageProps = {
 	readonly tricky: TrickyCounts;
 	readonly hasNextSection: boolean;
 	readonly allSectionsLearned: boolean;
+	readonly sectionLearned: boolean;
+	readonly sectionBest: number;
 	readonly hidePracticeResult: boolean;
 	readonly loopSpeed: number | null;
 	readonly tempoBpm: number;
@@ -452,6 +467,8 @@ export const PracticeStage = ({
 	tricky,
 	hasNextSection,
 	allSectionsLearned,
+	sectionLearned,
+	sectionBest,
 	hidePracticeResult,
 	loopSpeed,
 	tempoBpm,
@@ -568,6 +585,8 @@ export const PracticeStage = ({
 						total={total}
 						hasNextSection={hasNextSection}
 						allSectionsLearned={allSectionsLearned}
+						sectionLearned={sectionLearned}
+						sectionBest={sectionBest}
 						onPlayAgain={toggle}
 						onNextSection={onNextSection}
 						onListen={playDemo}

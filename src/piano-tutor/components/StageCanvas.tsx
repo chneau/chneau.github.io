@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { prefersReducedMotion } from "../../shared";
 import {
+	type Hand,
 	type KeyboardLayout,
 	keyboardLayout,
 	type PieceSlice,
@@ -17,11 +18,22 @@ type NotePaint = {
 	readonly ink: string;
 	readonly glow: number;
 	readonly alpha: number;
+	readonly outline?: string;
+};
+
+const HAND_STYLE: Readonly<
+	Record<
+		Hand,
+		{ readonly fill: string; readonly ink: string; readonly label: string }
+	>
+> = {
+	right: { fill: "#c9b0ff", ink: "#17122a", label: "Right hand" },
+	left: { fill: "#7ed7ff", ink: "#06202a", label: "Left hand" },
 };
 
 const notePaint = (
 	status: StepStatus,
-	black: boolean,
+	hand: Hand,
 	emphasize: boolean,
 	pulse: number,
 ): NotePaint => {
@@ -36,20 +48,71 @@ const notePaint = (
 	if (status === "missed") {
 		return { fill: "#ff6b7a", ink: "#2a070c", glow: 0, alpha: 0.9 };
 	}
+	const style = HAND_STYLE[hand];
 	if (emphasize) {
 		return {
 			fill: "#ffd166",
 			ink: "#221804",
 			glow: 14 + 8 * pulse,
 			alpha: 1,
+			outline: style.fill,
 		};
 	}
 	return {
-		fill: black ? "#8fc4ff" : "#c9b9ff",
-		ink: "#14121c",
+		fill: style.fill,
+		ink: style.ink,
 		glow: 0,
 		alpha: 1,
 	};
+};
+
+const paintHandLegend = (ctx: CanvasRenderingContext2D, width: number) => {
+	ctx.save();
+	ctx.font = `600 10px ${FONT_STACK}`;
+	const entries = (["right", "left"] as const).map((hand) => ({
+		...HAND_STYLE[hand],
+		textWidth: ctx.measureText(HAND_STYLE[hand].label).width,
+	}));
+	const padX = 8;
+	const gap = 8;
+	const swatch = 7;
+	const labelGap = 5;
+	const height = 22;
+	const contentWidth =
+		entries.reduce(
+			(total, entry) => total + swatch + labelGap + entry.textWidth,
+			0,
+		) +
+		gap * (entries.length - 1);
+	const boxWidth = padX * 2 + contentWidth;
+	if (boxWidth + 16 > width) {
+		ctx.restore();
+		return;
+	}
+	const x = 8;
+	const y = 8;
+	ctx.fillStyle = "rgba(11, 12, 18, 0.8)";
+	ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+	ctx.lineWidth = 1;
+	ctx.beginPath();
+	ctx.roundRect(x + 0.5, y + 0.5, boxWidth, height, 11);
+	ctx.fill();
+	ctx.stroke();
+	ctx.textAlign = "left";
+	ctx.textBaseline = "middle";
+	const cy = y + height / 2 + 0.5;
+	let cx = x + padX;
+	for (const entry of entries) {
+		ctx.fillStyle = entry.fill;
+		ctx.beginPath();
+		ctx.arc(cx + swatch / 2, cy, swatch / 2, 0, Math.PI * 2);
+		ctx.fill();
+		cx += swatch + labelGap;
+		ctx.fillStyle = "#eceaf7";
+		ctx.fillText(entry.label, cx, cy);
+		cx += entry.textWidth + gap;
+	}
+	ctx.restore();
 };
 
 const paintStage = (
@@ -61,6 +124,7 @@ const paintStage = (
 	engine: PracticeEngine,
 	reducedMotion: boolean,
 	beatsPerBar: number,
+	showLegend: boolean,
 ) => {
 	const timeBeats = engine.getTimeBeats();
 	const status = engine.getStatus();
@@ -164,7 +228,7 @@ const paintStage = (
 			const radius = Math.min(9, blockWidth * 0.3, blockHeight * 0.35);
 			const paint = notePaint(
 				stepStatus,
-				lane.width < (1 / layout.white.length) * 0.75,
+				step.hands[midiIndex] ?? "right",
 				emphasize,
 				pulse,
 			);
@@ -186,6 +250,12 @@ const paintStage = (
 				radius,
 			);
 			ctx.fill();
+			if (paint.outline) {
+				ctx.shadowBlur = 0;
+				ctx.strokeStyle = paint.outline;
+				ctx.lineWidth = 2.5;
+				ctx.stroke();
+			}
 			ctx.restore();
 
 			if (
@@ -217,6 +287,8 @@ const paintStage = (
 			}
 		}
 	}
+
+	if (showLegend) paintHandLegend(ctx, width);
 
 	if (status === "playing" && timeBeats < 0) {
 		const remaining = Math.ceil(-timeBeats);
@@ -258,6 +330,17 @@ export const StageCanvas = ({
 }: StageCanvasProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
+	const hasBothHands = useMemo(() => {
+		let left = false;
+		let right = false;
+		for (const step of slice.steps) {
+			for (const hand of step.hands) {
+				if (hand === "left") left = true;
+				else right = true;
+			}
+		}
+		return left && right;
+	}, [slice]);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -299,6 +382,7 @@ export const StageCanvas = ({
 					engine,
 					reducedMotion,
 					beatsPerBar,
+					hasBothHands,
 				);
 			}
 			raf = requestAnimationFrame(loop);
@@ -309,14 +393,18 @@ export const StageCanvas = ({
 			observer.disconnect();
 			motionQuery.removeEventListener("change", onMotionChange);
 		};
-	}, [slice, layout, engine, beatsPerBar]);
+	}, [slice, layout, engine, beatsPerBar, hasBothHands]);
 
 	return (
 		<canvas
 			ref={canvasRef}
 			className="pt-canvas"
 			role="img"
-			aria-label={`Falling notes for ${sectionLabel ?? "the current section"}`}
+			aria-label={`Falling notes for ${sectionLabel ?? "the current section"}${
+				hasBothHands
+					? ". Violet notes are the right hand; blue notes are the left hand"
+					: ""
+			}`}
 		/>
 	);
 };

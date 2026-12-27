@@ -47,6 +47,7 @@ export type PracticeStep = {
 	readonly duration: number;
 	readonly midis: readonly number[];
 	readonly durations: readonly number[];
+	readonly hands: readonly Hand[];
 };
 
 export type BarLine = {
@@ -466,22 +467,26 @@ export const groupSteps = (
 		beat: number;
 		duration: number;
 		entries: Map<number, number>;
+		hands: Map<number, Hand>;
 	}> = [];
 	const sorted = [...notes].sort(
 		(left, right) => left.start - right.start || left.midi - right.midi,
 	);
 	for (const note of sorted) {
 		const last = steps[steps.length - 1];
+		const hand = note.hand ?? "right";
 		if (last && Math.abs(last.beat - note.start) < 0.001) {
 			if (note.duration > last.duration) last.duration = note.duration;
 			const known = last.entries.get(note.midi) ?? 0;
 			if (note.duration > known) last.entries.set(note.midi, note.duration);
+			last.hands.set(note.midi, hand);
 			continue;
 		}
 		steps.push({
 			beat: note.start,
 			duration: note.duration,
 			entries: new Map([[note.midi, note.duration]]),
+			hands: new Map([[note.midi, hand]]),
 		});
 	}
 	return steps.map((step) => {
@@ -491,6 +496,7 @@ export const groupSteps = (
 			duration: step.duration,
 			midis,
 			durations: midis.map((midi) => step.entries.get(midi) ?? step.duration),
+			hands: midis.map((midi) => step.hands.get(midi) ?? "right"),
 		};
 	});
 };
