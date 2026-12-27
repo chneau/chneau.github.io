@@ -320,7 +320,6 @@ const PianoTutorPage = () => {
 		activePieceId: piece.id,
 		activePieceRevision: piece.revision ?? 0,
 		changeHand,
-		activeHand: hand,
 		openRun,
 		setFocusPlayRequest,
 		setTab,
