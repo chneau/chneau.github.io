@@ -472,7 +472,7 @@ const InputsCard = ({
 			<Text size="xs" c="dimmed" mt="sm">
 				<strong>Shortcuts:</strong> Space play/pause · Esc pause/resume ·
 				Shift+L listen · Shift+H hear next · R start again · 1–3 mode · M
-				metronome · V sound · Shift+A other-hand accompaniment · Shift+D loop
+				metronome · V sound · Shift+A accompaniment (single hand) · Shift+D loop
 				drill · Shift+R restart on slip (Follow) · Shift+S sheet strip · N
 				letter names · −/+ speed · 0 100% · [ / ] section · A–' play notes · Z/X
 				octave.

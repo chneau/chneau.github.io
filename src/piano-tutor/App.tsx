@@ -88,7 +88,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["V"], description: "Sound on / off" },
 			{ keys: ["Shift", "D"], description: "Loop drill on / off" },
 			{ keys: ["Shift", "R"], description: "Restart on a slip in Follow" },
-			{ keys: ["Shift", "A"], description: "Accompaniment hand on / off" },
+			{
+				keys: ["Shift", "A"],
+				description: "Accompaniment hand on / off (single-hand practice)",
+			},
 			{ keys: ["Shift", "S"], description: "Sheet strip on / off" },
 			{ keys: ["N"], description: "Letter names on / off" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
