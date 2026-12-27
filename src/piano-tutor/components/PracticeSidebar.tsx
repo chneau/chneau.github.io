@@ -424,6 +424,15 @@ const InputsCard = ({
 		microphone.toggle();
 		if (turningOn && !calibrated) setCheckOpen(true);
 	};
+	const openCheck = () => {
+		if (
+			microphone.status !== "listening" &&
+			microphone.status !== "requesting"
+		) {
+			microphone.start();
+		}
+		setCheckOpen(true);
+	};
 	return (
 		<Card withBorder padding="md">
 			<Text fw={600} mb="xs">
@@ -443,7 +452,7 @@ const InputsCard = ({
 				variant="subtle"
 				mt="xs"
 				leftSection={<Mic size={14} />}
-				onClick={() => setCheckOpen(true)}
+				onClick={openCheck}
 			>
 				{calibrated ? "Mic check again" : "Check microphone"}
 			</Button>
