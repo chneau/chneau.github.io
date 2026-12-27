@@ -240,7 +240,8 @@ const ProgressCard = ({
 	const nextUp = learned
 		? suggestNextRange(playableRanges, progress, hand)
 		: undefined;
-	const everythingLearned = learned && allRangesLearned(ranges, progress, hand);
+	const everythingLearned =
+		learned && allRangesLearned(playableRanges, progress, hand);
 	const hasHistory =
 		progress.plays > 0 || Object.keys(progress.sections).length > 0;
 	return (
