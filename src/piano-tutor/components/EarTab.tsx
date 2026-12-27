@@ -96,3 +96,10 @@ export const EarTab = ({
 		</Stack>
 	);
 };
+
+export const EarPanel = (props: EarTabProps) => (
+	<EarTab
+		key={`ear-tab-${props.piece.id}|${props.piece.revision ?? 0}|${props.hand}`}
+		{...props}
+	/>
+);

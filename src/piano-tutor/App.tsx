@@ -10,7 +10,7 @@ import {
 } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { setSoundEnabled } from "./audio";
-import { EarTab } from "./components/EarTab";
+import { EarPanel } from "./components/EarTab";
 import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
@@ -441,7 +441,7 @@ const PianoTutorPage = () => {
 							</Tabs.Panel>
 
 							<Tabs.Panel value="ear" pt="md">
-								<EarTab
+								<EarPanel
 									piece={piece}
 									microphone={microphone}
 									tricky={recording.trickyFor(piece.id)}
