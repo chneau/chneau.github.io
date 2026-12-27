@@ -37,7 +37,8 @@ export const hintFor = (
 	if (snapshot.status === "idle") {
 		return "Press Play, then play the glowing key — on your piano (switch Microphone on under Play with), on the keys below, or by typing A–' (Z/X shifts octave).";
 	}
-	if (snapshot.status === "paused") return "Press Play to carry on from here.";
+	if (snapshot.status === "paused")
+		return "Press Play, Space or Esc to carry on from here.";
 	if (snapshot.status === "finished") {
 		if (loopSpeed !== undefined)
 			return `${loopHint(snapshot, loopSpeed)} — restarting…`;
