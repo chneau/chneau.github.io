@@ -85,6 +85,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["1", "2", "3"], description: "Wait / Follow / Keep time" },
 			{ keys: ["M"], description: "Metronome on / off in Keep time" },
 			{ keys: ["V"], description: "Sound on / off" },
+			{ keys: ["Shift", "D"], description: "Loop drill on / off" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
 		],
 	},
@@ -223,10 +224,7 @@ const PianoTutorPage = () => {
 		"wait",
 	);
 	const [speed, setSpeed] = usePersistentState<number>("piano-tutor:speed", 1);
-	const [soundOn, setSoundOn] = usePersistentState<boolean>(
-		"piano-tutor:sound",
-		true,
-	);
+	const [soundOn, setSoundOn] = usePersistentState("piano-tutor:sound", true);
 	const [metronomeOn, setMetronomeOn] = usePersistentState<boolean>(
 		"piano-tutor:metronome",
 		false,
@@ -357,6 +355,7 @@ const PianoTutorPage = () => {
 		onToggleMetronome:
 			mode === "tempo" ? () => setMetronomeOn((on) => !on) : undefined,
 		onToggleSound: () => setSoundOn((on) => !on),
+		onToggleLoopDrill: loopDrill.toggle,
 	});
 
 	return (

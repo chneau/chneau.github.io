@@ -11,6 +11,7 @@ type PracticeShortcutsOptions = {
 	readonly onResetLoop: () => void;
 	readonly onToggleMetronome?: () => void;
 	readonly onToggleSound?: () => void;
+	readonly onToggleLoopDrill?: () => void;
 };
 
 export const usePracticeShortcuts = ({
@@ -22,6 +23,7 @@ export const usePracticeShortcuts = ({
 	onResetLoop,
 	onToggleMetronome,
 	onToggleSound,
+	onToggleLoopDrill,
 }: PracticeShortcutsOptions): void => {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -30,6 +32,15 @@ export const usePracticeShortcuts = ({
 			if (tab !== "practice") return;
 			if (isTypingTarget(event.target)) return;
 			if (hasBlockingDialog(true)) return;
+			if (
+				event.shiftKey &&
+				event.key.toLowerCase() === "d" &&
+				onToggleLoopDrill
+			) {
+				event.preventDefault();
+				onToggleLoopDrill();
+				return;
+			}
 			if (!event.shiftKey && event.key.toLowerCase() === "v" && onToggleSound) {
 				event.preventDefault();
 				onToggleSound();
@@ -75,5 +86,6 @@ export const usePracticeShortcuts = ({
 		onResetLoop,
 		onToggleMetronome,
 		onToggleSound,
+		onToggleLoopDrill,
 	]);
 };

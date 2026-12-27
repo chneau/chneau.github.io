@@ -382,8 +382,9 @@ const ControlGroup = ({
 	>
 		<ToggleButton
 			active={loopDrill}
-			labelOff="Loop drill off — a section restarts by hand"
-			labelOn="Loop drill on — repeats the section and raises the tempo 5% after each clean pass"
+			keyShortcut="Shift+D"
+			labelOff="Loop drill off (Shift+D) — a section restarts by hand"
+			labelOn="Loop drill on (Shift+D) — repeats the section and raises the tempo 5% after each clean pass"
 			ariaOff="Turn loop drill on"
 			ariaOn="Turn loop drill off"
 			onClick={onToggleLoopDrill}
