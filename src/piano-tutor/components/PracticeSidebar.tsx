@@ -470,14 +470,15 @@ const InputsCard = ({
 			</Text>
 			<MidiStatus midi={midi} />
 			<Text size="xs" c="dimmed" mt="sm">
-				The on-screen keys always work by touch or click. Space plays and
-				pauses, Esc pauses or resumes, Shift+L listens, R starts again, 1–3
-				switch mode, M toggles the metronome in Keep time, V toggles sound,
-				Shift+H hears the note you need next, Shift+A toggles the other-hand
-				accompaniment, Shift+D toggles loop drill, Shift+R toggles
-				restart-on-slip in Follow, Shift+S toggles the sheet strip, N toggles
-				letter names, −/+ change speed, 0 resets it to 100%, [ / ] change
-				section; type A–' to play notes and Z/X to shift the octave.
+				<strong>Shortcuts:</strong> Space play/pause · Esc pause/resume ·
+				Shift+L listen · Shift+H hear next · R start again · 1–3 mode · M
+				metronome · V sound · Shift+A other-hand accompaniment · Shift+D loop
+				drill · Shift+R restart on slip (Follow) · Shift+S sheet strip · N
+				letter names · −/+ speed · 0 100% · [ / ] section · A–' play notes · Z/X
+				octave.
+			</Text>
+			<Text size="xs" c="dimmed" mt={4}>
+				The on-screen keys always work by touch or click.
 			</Text>
 		</Card>
 	);
