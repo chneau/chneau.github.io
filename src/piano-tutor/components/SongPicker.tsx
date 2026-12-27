@@ -74,16 +74,21 @@ export const SongPicker = ({
 }: SongPickerProps) => {
 	const [customOpen, setCustomOpen] = useState(false);
 	const [search, setSearch] = useState<string | undefined>(undefined);
-	const [copied, setCopied] = useState(false);
+	const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+	const copied = copiedUrl === shareUrl;
 	const copiedTimerRef = useRef(0);
 	const { height: viewportHeight } = useViewportSize();
 	useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
 	const handleCopyLink = async () => {
+		const url = shareUrl;
 		try {
-			await navigator.clipboard.writeText(shareUrl);
-			setCopied(true);
+			await navigator.clipboard.writeText(url);
+			setCopiedUrl(url);
 			window.clearTimeout(copiedTimerRef.current);
-			copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+			copiedTimerRef.current = window.setTimeout(
+				() => setCopiedUrl((current) => (current === url ? null : current)),
+				2000,
+			);
 			notifications.show({
 				color: "green",
 				title: "Link copied",
