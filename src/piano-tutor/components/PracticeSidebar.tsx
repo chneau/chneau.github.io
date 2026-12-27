@@ -104,11 +104,11 @@ const MidiStatus = ({ midi }: { readonly midi: MidiController }) => {
 	}
 	if (midi.status === "ready") {
 		return midi.deviceNames.length > 0 ? (
-			<Text size="sm">
+			<Text size="sm" role="status" aria-live="polite">
 				Connected: <strong>{midi.deviceNames.join(", ")}</strong>
 			</Text>
 		) : (
-			<Text size="xs" c="dimmed">
+			<Text size="xs" c="dimmed" role="status" aria-live="polite">
 				No keyboard detected yet — plug one in and it will appear here
 				automatically.
 			</Text>
@@ -134,7 +134,7 @@ const MicStatusNote = ({
 }) => {
 	if (microphone.status === "requesting") {
 		return (
-			<Text size="xs" c="dimmed" mt="xs">
+			<Text size="xs" c="dimmed" mt="xs" role="status" aria-live="polite">
 				Waiting for permission…
 			</Text>
 		);

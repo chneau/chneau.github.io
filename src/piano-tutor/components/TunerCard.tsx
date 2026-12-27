@@ -179,7 +179,7 @@ const microphoneControls = (
 	}
 	if (microphone.status === "requesting") {
 		return (
-			<Text size="sm" c="dimmed" mt="md">
+			<Text size="sm" c="dimmed" mt="md" role="status" aria-live="polite">
 				Waiting for permission…
 			</Text>
 		);

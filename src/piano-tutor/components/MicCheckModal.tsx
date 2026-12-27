@@ -279,7 +279,7 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 					</Alert>
 				) : null}
 				{!listening && status !== "error" ? (
-					<Text size="sm" c="dimmed">
+					<Text size="sm" c="dimmed" role="status" aria-live="polite">
 						Waiting for the microphone… allow access in the browser prompt.
 					</Text>
 				) : null}
