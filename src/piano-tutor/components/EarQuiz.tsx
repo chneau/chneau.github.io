@@ -178,7 +178,7 @@ export const EarQuiz = ({
 					Ear training
 				</Badge>
 			</Group>
-			<Text size="sm" c="dimmed" mt={4}>
+			<Text size="sm" c="dimmed" mt={4} className="pt-ear__blurb">
 				I play a note and you find it — on the keys below, on your own piano
 				with the Tuner microphone on, or on a MIDI keyboard (connect it under
 				Play with).

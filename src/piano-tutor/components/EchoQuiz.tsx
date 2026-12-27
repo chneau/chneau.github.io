@@ -231,7 +231,7 @@ export const EchoQuiz = ({
 					Ear training
 				</Badge>
 			</Group>
-			<Text size="sm" c="dimmed" mt={4}>
+			<Text size="sm" c="dimmed" mt={4} className="pt-ear__blurb">
 				I play a {PATTERN_LENGTH}-note phrase from {piece.title} — you play it
 				back on the keys below, your own piano with the Tuner microphone on, or
 				a MIDI keyboard (connect it under Play with).
@@ -247,14 +247,14 @@ export const EchoQuiz = ({
 					{promptFor(state)}
 				</Text>
 				{state ? (
-					<div
+					<fieldset
 						className="pt-echo__row"
-						role="group"
-						aria-label="Pattern progress"
+						aria-label={`Pattern progress: ${Math.min(state.position, state.pattern.length)} of ${state.pattern.length} notes played`}
 					>
 						{state.pattern.map((midi, index) => (
 							<span
 								key={`${index}-${midi}`}
+								aria-hidden="true"
 								className={boxClassFor(state, index)}
 							>
 								{index < state.position || state.phase === "done"
@@ -264,7 +264,7 @@ export const EchoQuiz = ({
 										: "·"}
 							</span>
 						))}
-					</div>
+					</fieldset>
 				) : null}
 				<Text size="xs" c="dimmed" mt={6}>
 					Patterns repeated {stats.repeated} · Streak {stats.streak} · Best{" "}

@@ -1169,6 +1169,16 @@
 	min-height: 2.6em;
 }
 
+@media (min-width: 992px) {
+	.pt-ear__blurb {
+		min-height: 4.35em;
+	}
+
+	.pt-quiz__prompt {
+		min-height: 3.12em;
+	}
+}
+
 .pt-tuner__canvas {
 	display: block;
 	width: 100%;
@@ -1773,7 +1783,10 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
-	margin-top: 10px;
+	min-width: 0;
+	margin: 10px 0 0;
+	padding: 0;
+	border: 0;
 }
 
 .pt-echo__box {
