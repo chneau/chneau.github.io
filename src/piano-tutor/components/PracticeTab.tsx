@@ -702,15 +702,25 @@ export const PracticeTab = ({
 	}, [loopDrill, snapshot.status, snapshot.runKind, session.restart]);
 
 	useEffect(() => {
-		if (autoRunToken === 0 || autoRunToken === lastAutoRunToken) return;
+		if (
+			!loopDrill ||
+			snapshot.status !== "finished" ||
+			autoRunToken === 0 ||
+			autoRunToken === lastAutoRunToken
+		) {
+			return;
+		}
 		lastAutoRunToken = autoRunToken;
 		setAutoStarting(true);
 		const timer = window.setTimeout(() => {
 			setAutoStarting(false);
 			session.toggle();
 		}, 1000);
-		return () => window.clearTimeout(timer);
-	}, [autoRunToken, session.toggle]);
+		return () => {
+			window.clearTimeout(timer);
+			setAutoStarting(false);
+		};
+	}, [autoRunToken, loopDrill, snapshot.status, session.toggle]);
 
 	const [autoStarting, setAutoStarting] = useState(false);
 
