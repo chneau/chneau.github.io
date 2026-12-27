@@ -316,6 +316,7 @@ type ToggleButtonProps = {
 	readonly labelOn: string;
 	readonly ariaOff: string;
 	readonly ariaOn: string;
+	readonly keyShortcut?: string;
 	readonly onClick: () => void;
 	readonly children: ReactNode;
 };
@@ -326,6 +327,7 @@ const ToggleButton = ({
 	labelOn,
 	ariaOff,
 	ariaOn,
+	keyShortcut,
 	onClick,
 	children,
 }: ToggleButtonProps) => (
@@ -334,6 +336,7 @@ const ToggleButton = ({
 			size={34}
 			variant={active ? "light" : "default"}
 			aria-label={active ? ariaOn : ariaOff}
+			aria-keyshortcuts={keyShortcut}
 			onClick={onClick}
 		>
 			{children}
@@ -467,10 +470,11 @@ const ControlGroup = ({
 		{mode === "tempo" ? (
 			<ToggleButton
 				active={metronomeOn}
-				labelOff="Metronome off — click every beat"
-				labelOn="Metronome on — a click every beat"
+				labelOff="Metronome off — click every beat (M)"
+				labelOn="Metronome on — a click every beat (M)"
 				ariaOff="Turn metronome on"
 				ariaOn="Turn metronome off"
+				keyShortcut="M"
 				onClick={onToggleMetronome}
 			>
 				<Metronome size={16} />
