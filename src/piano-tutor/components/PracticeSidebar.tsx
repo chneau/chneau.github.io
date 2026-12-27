@@ -272,8 +272,8 @@ const ProgressCard = ({
 					<strong>{accuracy === null ? "—" : `${accuracy}%`}</strong>
 				</div>
 				<div>
-					<span>Streak</span>
-					<strong>{streak}</strong>
+					<span>Best streak</span>
+					<strong>{Math.max(progress.bestStreak, streak)}</strong>
 				</div>
 				<div>
 					<span>Mistakes</span>
