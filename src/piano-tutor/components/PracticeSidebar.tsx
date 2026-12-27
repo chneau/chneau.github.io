@@ -142,6 +142,11 @@ const MicStatusNote = ({
 		return (
 			<Alert color="red" mt="xs" p="xs">
 				{microphone.error}
+				<Group mt="xs">
+					<Button size="xs" variant="light" onClick={microphone.start}>
+						Try again
+					</Button>
+				</Group>
 			</Alert>
 		);
 	}
