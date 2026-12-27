@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Group, Text, Title } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { Repeat, RotateCcw, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
@@ -203,6 +204,11 @@ export const EchoQuiz = ({
 		setFlash(null);
 		setState(null);
 		setStats(EMPTY_ECHO_STATS);
+		notifications.show({
+			color: "gray",
+			title: "Quiz reset",
+			message: "Quiz and stats were cleared.",
+		});
 	};
 
 	return (

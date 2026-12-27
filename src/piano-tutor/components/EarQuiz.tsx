@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Group, Text, Title } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { Ear, RotateCcw, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
@@ -154,6 +155,11 @@ export const EarQuiz = ({
 		setFlash(null);
 		setQuiz(null);
 		setStats(EMPTY_EAR_STATS);
+		notifications.show({
+			color: "gray",
+			title: "Quiz reset",
+			message: "Quiz and stats were cleared.",
+		});
 	};
 
 	return (
