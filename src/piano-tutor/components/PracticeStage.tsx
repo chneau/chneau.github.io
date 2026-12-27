@@ -128,8 +128,8 @@ const DemoFinishedOverlay = ({
 		<Group justify="center" mt="md" gap="xs">
 			<Button
 				onClick={onPlay}
-				title="Play it yourself (Space or R)"
-				aria-keyshortcuts="Space R"
+				title="Play it yourself (Space)"
+				aria-keyshortcuts="Space"
 				leftSection={<Play size={16} />}
 			>
 				Play it yourself
