@@ -9,20 +9,21 @@ import {
 	useThemeMode,
 } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
-import { playTone, primeAudio, setSoundEnabled } from "./audio";
+import { setSoundEnabled } from "./audio";
 import { EarTab } from "./components/EarTab";
 import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
-import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
+import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
-import type { HandMode, Piece } from "./pieces";
+import type { Piece } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { EMPTY_PROGRESS, type ProgressMap, sectionMastered } from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
+import { usePianoActions } from "./usePianoActions";
 import { usePieceSelection } from "./usePieceSelection";
 import { usePracticeRecording } from "./usePracticeRecording";
 import { usePracticeShortcuts } from "./usePracticeShortcuts";
@@ -172,6 +173,7 @@ const PianoTutorPage = () => {
 		nextRangeKey,
 		selectPiece,
 		selectRange,
+		openRun,
 		saveCustom,
 		removeCustom,
 	} = usePieceSelection();
@@ -205,56 +207,31 @@ const PianoTutorPage = () => {
 		[microphone.subscribe, noteInput],
 	);
 
-	const handlePieceChange = (value: string | null) => {
-		selectPiece(value);
-		loopDrill.reset();
-	};
-
-	const handleCustomSave = (song: CustomSong) => {
-		saveCustom(song);
-		recording.resetPiece(CUSTOM_PIECE_ID);
-		loopDrill.reset();
-	};
-
-	const handleCustomRemove = () => {
-		removeCustom();
-		recording.resetPiece(CUSTOM_PIECE_ID);
-		loopDrill.reset();
-	};
-
-	const handleStrike = useCallback((note: number) => {
-		primeAudio();
-		playTone(note, 0.7, { soft: true });
-	}, []);
-
-	const handleRangeChange = (key: string) => {
-		if (key !== range.key) setFocusPlayRequest((count) => count + 1);
-		selectRange(key);
-		loopDrill.reset();
-	};
-
-	const handleHandChange = (next: HandMode) => {
-		loopDrill.reset();
-		changeHand(next);
-		setFocusPlayRequest((count) => count + 1);
-	};
-
-	const handlePracticeRange = (key: string) => {
-		setFocusPlayRequest((count) => count + 1);
-		selectRange(key);
-		loopDrill.reset();
-		setTab("practice");
-	};
+	const {
+		handlePieceChange,
+		handleCustomSave,
+		handleCustomRemove,
+		handleStrike,
+		handleRangeChange,
+		handleHandChange,
+		handlePracticeRange,
+		handleOpenRun,
+		handleSectionShortcut,
+	} = usePianoActions({
+		selectPiece,
+		saveCustom,
+		removeCustom,
+		resetPiece: recording.resetPiece,
+		resetLoop: loopDrill.reset,
+		selectRange,
+		activeRangeKey: range.key,
+		changeHand,
+		openRun,
+		setFocusPlayRequest,
+		setTab,
+	});
 
 	const rangeKeys = useMemo(() => ranges.map((entry) => entry.key), [ranges]);
-	const handleSectionShortcut = useCallback(
-		(key: string) => {
-			setFocusPlayRequest((count) => count + 1);
-			selectRange(key);
-			loopDrill.reset();
-		},
-		[selectRange, loopDrill],
-	);
 	useSectionShortcuts({
 		enabled: tab === "practice",
 		keys: rangeKeys,
@@ -378,6 +355,7 @@ const PianoTutorPage = () => {
 									onClearTricky={() => recording.clearTricky(piece.id)}
 									onResetProgress={() => recording.resetPiece(piece.id)}
 									onOpenEar={() => setTab("ear")}
+									onOpenRun={handleOpenRun}
 									onFinish={(result) => {
 										recording.recordFinish(piece.id, range.key, result, hand);
 										loopDrill.handlePass(result);

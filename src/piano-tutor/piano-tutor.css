@@ -1346,6 +1346,28 @@
 	line-height: 1.3;
 }
 
+.pt-log__runbtn {
+	width: 100%;
+	border: 0;
+	font-family: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.pt-log__runbtn:hover {
+	filter: brightness(0.97);
+}
+
+.pt-log__runbtn:focus-visible {
+	outline: 2px solid var(--mantine-primary-color-filled);
+	outline-offset: 1px;
+}
+
+.pt-log__run-go {
+	flex: none;
+	color: var(--app-text-muted);
+}
+
 .pt-log__run-label {
 	display: flex;
 	flex-direction: column;

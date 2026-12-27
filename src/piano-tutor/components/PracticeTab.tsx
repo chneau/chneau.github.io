@@ -51,7 +51,7 @@ import {
 	type PracticeResult,
 	type PracticeSnapshot,
 } from "../practice-engine";
-import type { PracticeLog } from "../practice-log";
+import type { PracticeLog, PracticeRun } from "../practice-log";
 import { hintFor } from "../practice-view";
 import {
 	LEARNED_THRESHOLD,
@@ -126,6 +126,7 @@ type PracticeTabProps = {
 	readonly onClearTricky: () => void;
 	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
+	readonly onOpenRun: (run: PracticeRun) => void;
 	readonly onFinish: (result: PracticeResult) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -617,6 +618,7 @@ export const PracticeTab = ({
 	onClearTricky,
 	onResetProgress,
 	onOpenEar,
+	onOpenRun,
 	onFinish,
 	microphone,
 	midi,
@@ -810,6 +812,7 @@ export const PracticeTab = ({
 				onClearTricky={onClearTricky}
 				onResetProgress={onResetProgress}
 				onOpenEar={onOpenEar}
+				onOpenRun={onOpenRun}
 				onRangeChange={onRangeChange}
 				microphone={microphone}
 				midi={midi}

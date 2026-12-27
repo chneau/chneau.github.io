@@ -1,0 +1,102 @@
+import { type Dispatch, type SetStateAction, useCallback } from "react";
+import { playTone, primeAudio } from "./audio";
+import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
+import type { HandMode } from "./pieces";
+import type { PracticeRun } from "./practice-log";
+
+type PianoActionArgs = {
+	readonly selectPiece: (value: string | null) => void;
+	readonly saveCustom: (song: CustomSong) => void;
+	readonly removeCustom: () => void;
+	readonly resetPiece: (pieceId: string) => void;
+	readonly resetLoop: () => void;
+	readonly selectRange: (key: string) => void;
+	readonly activeRangeKey: string;
+	readonly changeHand: (hand: HandMode) => void;
+	readonly openRun: (pieceId: string, rangeKey: string, hand: HandMode) => void;
+	readonly setFocusPlayRequest: Dispatch<SetStateAction<number>>;
+	readonly setTab: (value: string) => void;
+};
+
+export const usePianoActions = ({
+	selectPiece,
+	saveCustom,
+	removeCustom,
+	resetPiece,
+	resetLoop,
+	selectRange,
+	activeRangeKey,
+	changeHand,
+	openRun,
+	setFocusPlayRequest,
+	setTab,
+}: PianoActionArgs) => {
+	const handlePieceChange = (value: string | null) => {
+		selectPiece(value);
+		resetLoop();
+	};
+
+	const handleCustomSave = (song: CustomSong) => {
+		saveCustom(song);
+		resetPiece(CUSTOM_PIECE_ID);
+		resetLoop();
+	};
+
+	const handleCustomRemove = () => {
+		removeCustom();
+		resetPiece(CUSTOM_PIECE_ID);
+		resetLoop();
+	};
+
+	const handleStrike = useCallback((note: number) => {
+		primeAudio();
+		playTone(note, 0.7, { soft: true });
+	}, []);
+
+	const handleRangeChange = (key: string) => {
+		if (key !== activeRangeKey) {
+			setFocusPlayRequest((count) => count + 1);
+		}
+		selectRange(key);
+		resetLoop();
+	};
+
+	const handleHandChange = (next: HandMode) => {
+		resetLoop();
+		changeHand(next);
+		setFocusPlayRequest((count) => count + 1);
+	};
+
+	const handlePracticeRange = (key: string) => {
+		setFocusPlayRequest((count) => count + 1);
+		selectRange(key);
+		resetLoop();
+		setTab("practice");
+	};
+
+	const handleOpenRun = (run: PracticeRun) => {
+		openRun(run.pieceId, run.rangeKey, run.hand ?? "both");
+		resetLoop();
+	};
+
+	const handleSectionShortcut = useCallback(
+		(key: string) => {
+			setFocusPlayRequest((count) => count + 1);
+			selectRange(key);
+			resetLoop();
+		},
+		[selectRange, resetLoop, setFocusPlayRequest],
+	);
+
+	return {
+		handlePieceChange,
+		handleCustomSave,
+		handleCustomRemove,
+		handleStrike,
+		handleRangeChange,
+		handleHandChange,
+		handlePracticeRange,
+		handleOpenRun,
+		handleSectionShortcut,
+	};
+};

@@ -48,6 +48,7 @@ type PieceSelection = {
 	readonly nextRangeKey: string | null;
 	readonly selectPiece: (value: string | null) => void;
 	readonly selectRange: (key: string) => void;
+	readonly openRun: (pieceId: string, rangeKey: string, hand: HandMode) => void;
 	readonly saveCustom: (song: CustomSong) => void;
 	readonly removeCustom: () => void;
 };
@@ -163,6 +164,31 @@ export const usePieceSelection = (): PieceSelection => {
 		[rememberRange, piece.id],
 	);
 
+	const openRun = useCallback(
+		(targetPieceId: string, targetRangeKey: string, targetHand: HandMode) => {
+			const nextPiece = pieces.find((entry) => entry.id === targetPieceId);
+			if (!nextPiece) return;
+			const nextTwoHands = hasBothHands(nextPiece);
+			const nextHand = nextTwoHands ? targetHand : "both";
+			const nextRanges = rangesOf(nextPiece);
+			const wanted =
+				nextRanges.find((entry) => entry.key === targetRangeKey) ??
+				nextRanges[0] ??
+				wholeRange(nextPiece);
+			const needsJump =
+				nextHand !== "both" &&
+				nextTwoHands &&
+				!rangeHasHand(nextPiece, wanted, nextHand);
+			const hit = needsJump
+				? phraseWithHand(nextPiece, phrasesOf(nextPiece), nextHand)
+				: undefined;
+			setStoredHand(nextHand);
+			setPieceId(targetPieceId);
+			rememberRange(targetPieceId, hit ? hit.key : wanted.key);
+		},
+		[pieces, rememberRange, setStoredHand, setPieceId],
+	);
+
 	const changeHand = useCallback(
 		(next: HandMode) => {
 			setStoredHand(next);
@@ -222,6 +248,7 @@ export const usePieceSelection = (): PieceSelection => {
 		nextRangeKey,
 		selectPiece,
 		selectRange,
+		openRun,
 		saveCustom,
 		removeCustom,
 	};

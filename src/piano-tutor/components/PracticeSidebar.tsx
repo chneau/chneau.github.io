@@ -24,6 +24,7 @@ import {
 import {
 	dayStreak,
 	type PracticeLog,
+	type PracticeRun,
 	recentDays,
 	recentRuns,
 	runsOnDay,
@@ -413,9 +414,10 @@ const InputsCard = ({
 type PracticeLogCardProps = {
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
+	readonly onOpenRun: (run: PracticeRun) => void;
 };
 
-const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
+const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
 	const now = Date.now();
 	const todayRuns = runsOnDay(log, now);
 	const streak = dayStreak(log, now);
@@ -472,11 +474,8 @@ const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 								: run.hand === "left"
 									? "left hand"
 									: "";
-						return (
-							<li
-								key={`${run.at}-${run.pieceId}-${run.rangeKey}-${run.hand ?? "both"}`}
-								className="pt-log__run"
-							>
+						const row = (
+							<>
 								<span className="pt-log__run-label">
 									{piece?.title ?? run.pieceId} ·{" "}
 									{rangeEntry?.label ?? run.rangeKey}
@@ -490,6 +489,29 @@ const PracticeLogCard = ({ log, pieces }: PracticeLogCardProps) => {
 								>
 									{run.accuracy}%
 								</span>
+							</>
+						);
+						return (
+							<li
+								key={`${run.at}-${run.pieceId}-${run.rangeKey}-${run.hand ?? "both"}`}
+							>
+								{piece ? (
+									<button
+										type="button"
+										className="pt-log__run pt-log__runbtn"
+										title={`Practise ${piece.title} · ${rangeEntry?.label ?? run.rangeKey}${handLabel ? ` · ${handLabel}` : ""}`}
+										onClick={() => onOpenRun(run)}
+									>
+										{row}
+										<ArrowRight
+											size={12}
+											className="pt-log__run-go"
+											aria-hidden="true"
+										/>
+									</button>
+								) : (
+									<span className="pt-log__run">{row}</span>
+								)}
 							</li>
 						);
 					})}
@@ -611,6 +633,7 @@ type PracticeSidebarProps = {
 	readonly onClearTricky: () => void;
 	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
+	readonly onOpenRun: (run: PracticeRun) => void;
 	readonly onRangeChange: (key: string) => void;
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
@@ -632,6 +655,7 @@ export const PracticeSidebar = ({
 	onClearTricky,
 	onResetProgress,
 	onOpenEar,
+	onOpenRun,
 	onRangeChange,
 	microphone,
 	midi,
@@ -669,7 +693,7 @@ export const PracticeSidebar = ({
 				onOpenEar={onOpenEar}
 				onRangeChange={onRangeChange}
 			/>
-			<PracticeLogCard log={log} pieces={pieces} />
+			<PracticeLogCard log={log} pieces={pieces} onOpenRun={onOpenRun} />
 			<InputsCard microphone={microphone} midi={midi} />
 		</Stack>
 	</aside>
