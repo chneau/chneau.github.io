@@ -749,7 +749,10 @@ const TrickyNotesCard = ({
 					<ConfirmButton
 						label="Clear"
 						confirmLabel="Tap again to clear tricky notes"
-						onConfirm={onClear}
+						onConfirm={() => {
+							setShowAll(false);
+							onClear();
+						}}
 						size="xs"
 					/>
 				) : null}
