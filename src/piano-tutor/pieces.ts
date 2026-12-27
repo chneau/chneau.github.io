@@ -507,7 +507,7 @@ export const rangeHasHand = (
 ): boolean =>
 	piece.notes.some(
 		(note) =>
-			note.hand === hand &&
+			(hand === "left" ? note.hand === "left" : note.hand !== "left") &&
 			note.start >= range.startBeat - 1e-6 &&
 			note.start < range.endBeat - 1e-6,
 	);
@@ -557,13 +557,15 @@ export const pulseBeatsOf = (meter?: string): number => {
 
 export const hasBothHands = (piece: Piece): boolean =>
 	piece.notes.some((note) => note.hand === "left") &&
-	piece.notes.some((note) => note.hand === "right");
+	piece.notes.some((note) => note.hand !== "left");
 
 export const pieceForHand = (
 	piece: Piece,
 	hand: Exclude<HandMode, "both">,
 ): Piece => {
-	const notes = piece.notes.filter((note) => note.hand === hand);
+	const notes = piece.notes.filter((note) =>
+		hand === "left" ? note.hand === "left" : note.hand !== "left",
+	);
 	const midis = notes.map((note) => note.midi);
 	return {
 		...piece,
