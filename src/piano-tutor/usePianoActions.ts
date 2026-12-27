@@ -94,6 +94,7 @@ export const usePianoActions = ({
 		resetPiece(activePieceId);
 		clearSheetFollowForPiece(activePieceId);
 		clearEarStatsForPiece(activePieceId, activePieceRevision);
+		resetLoop();
 	};
 
 	const handleOpenEar = () => {
