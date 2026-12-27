@@ -179,9 +179,19 @@ const microphoneControls = (
 	}
 	if (microphone.status === "requesting") {
 		return (
-			<Text size="sm" c="dimmed" mt="md" role="status" aria-live="polite">
-				Waiting for permission…
-			</Text>
+			<Group mt="md" align="center" gap="xs">
+				<Text size="sm" c="dimmed" role="status" aria-live="polite">
+					Waiting for permission…
+				</Text>
+				<Button
+					size="xs"
+					variant="subtle"
+					aria-label="Cancel microphone request"
+					onClick={microphone.stop}
+				>
+					Cancel
+				</Button>
+			</Group>
 		);
 	}
 	if (microphone.status === "error" && microphone.error) {
