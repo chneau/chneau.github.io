@@ -1391,7 +1391,7 @@
 	}
 
 	.pt-stagewrap .pt-engrave--stage {
-		max-height: 190px;
+		max-height: 112px;
 	}
 
 	.pt-now {
@@ -1521,6 +1521,46 @@
 		align-items: center;
 		min-width: 40px;
 		min-height: 40px;
+	}
+
+	.pt-tabs .mantine-Tabs-panel > .mantine-Stack-root:not(.pt-sheet) {
+		gap: 8px;
+	}
+
+	.pt-tabs .pt-ear,
+	.pt-tabs .pt-tuner {
+		padding: 12px;
+	}
+
+	.pt-tabs .pt-ear .pt-quiz {
+		margin-top: 10px;
+		padding: 8px;
+	}
+
+	.pt-quiz > .mantine-Group-root {
+		gap: 6px;
+		margin-top: 8px;
+	}
+
+	.pt-quiz .mantine-Button-root {
+		padding-inline: 8px;
+	}
+
+	.pt-ear .pt-keyboard {
+		margin-top: 10px;
+	}
+
+	.pt-tabs .pt-tuner__canvas {
+		margin: 10px 0 6px;
+	}
+
+	.pt-tabs .pt-echo__row {
+		gap: 5px;
+		margin-top: 8px;
+	}
+
+	.pt-tabs .mantine-SimpleGrid-root {
+		gap: 8px;
 	}
 }
 
