@@ -1,8 +1,8 @@
 import { Badge, Button, Group, Select, Stack, Text } from "@mantine/core";
 import { useViewportSize } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { Link2, Music, Pencil } from "lucide-react";
-import { useState } from "react";
+import { Check, Link2, Music, Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { CustomSong } from "../custom-song";
 import {
 	hasBothHands,
@@ -74,10 +74,16 @@ export const SongPicker = ({
 }: SongPickerProps) => {
 	const [customOpen, setCustomOpen] = useState(false);
 	const [search, setSearch] = useState<string | undefined>(undefined);
+	const [copied, setCopied] = useState(false);
+	const copiedTimerRef = useRef(0);
 	const { height: viewportHeight } = useViewportSize();
+	useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
 	const handleCopyLink = async () => {
 		try {
 			await navigator.clipboard.writeText(shareUrl);
+			setCopied(true);
+			window.clearTimeout(copiedTimerRef.current);
+			copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
 			notifications.show({
 				color: "green",
 				title: "Link copied",
@@ -190,12 +196,18 @@ export const SongPicker = ({
 				<Button
 					variant="subtle"
 					size="xs"
-					leftSection={<Link2 size={14} />}
+					color={copied ? "green" : undefined}
+					leftSection={copied ? <Check size={14} /> : <Link2 size={14} />}
 					onClick={() => void handleCopyLink()}
 					className="pt-no-print pt-hero__copy"
-					aria-label="Copy link to this song and section"
+					aria-label={
+						copied ? "Link copied" : "Copy link to this song and section"
+					}
+					title="Copy link to this song and section"
 				>
-					<span className="pt-hero__copy-label">Copy link</span>
+					<span className="pt-hero__copy-label">
+						{copied ? "Link copied" : "Copy link"}
+					</span>
 				</Button>
 			</Group>
 			{customOpen ? (
