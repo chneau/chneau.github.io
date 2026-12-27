@@ -461,6 +461,7 @@ const InputsCard = ({
 				checked={microphone.status === "listening"}
 				disabled={microphone.status === "requesting"}
 				onChange={handleMicToggle}
+				aria-keyshortcuts="Shift+M"
 				label="Microphone"
 				description="Listens to your own piano or keyboard in Practice, Cheat sheet and By ear. Best for one note at a time."
 			/>
