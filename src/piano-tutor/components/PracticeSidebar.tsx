@@ -705,7 +705,7 @@ const TrickyNotesCard = ({
 				{entries.length > 0 ? (
 					<ConfirmButton
 						label="Clear"
-						confirmLabel="Tap again to clear"
+						confirmLabel="Tap again to clear tricky notes"
 						onConfirm={onClear}
 						size="xs"
 					/>
