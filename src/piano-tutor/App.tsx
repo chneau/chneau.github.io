@@ -84,6 +84,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["Z", "X"], description: "Shift the typing octave down / up" },
 			{ keys: ["1", "2", "3"], description: "Wait / Follow / Keep time" },
 			{ keys: ["M"], description: "Metronome on / off in Keep time" },
+			{ keys: ["V"], description: "Sound on / off" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
 		],
 	},
@@ -267,7 +268,6 @@ const PianoTutorPage = () => {
 	} = usePieceSelection();
 	const currentSpeed = SPEEDS.includes(speed) ? speed : 1;
 	const loopDrill = useLoopDrill(currentSpeed);
-	const practiceSpeed = loopDrill.speed;
 	const sliceMidis = useMemo(
 		() => slice.steps.flatMap((step) => step.midis),
 		[slice],
@@ -357,6 +357,7 @@ const PianoTutorPage = () => {
 		onResetLoop: loopDrill.reset,
 		onToggleMetronome:
 			mode === "tempo" ? () => setMetronomeOn((on) => !on) : undefined,
+		onToggleSound: () => setSoundOn((on) => !on),
 	});
 
 	return (
@@ -432,7 +433,7 @@ const PianoTutorPage = () => {
 									ranges={ranges}
 									slice={slice}
 									mode={mode}
-									speed={practiceSpeed}
+									speed={loopDrill.speed}
 									baseSpeed={currentSpeed}
 									loopDrill={loopDrill.enabled}
 									autoRunToken={loopDrill.autoRunToken}

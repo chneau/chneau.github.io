@@ -492,10 +492,11 @@ const ControlGroup = ({
 		</ToggleButton>
 		<ToggleButton
 			active={soundOn}
-			labelOff="Sound off"
-			labelOn="Sound on"
+			labelOff="Sound off (V)"
+			labelOn="Sound on (V)"
 			ariaOff="Turn sound on"
 			ariaOn="Turn sound off"
+			keyShortcut="V"
 			onClick={onToggleSound}
 		>
 			{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
