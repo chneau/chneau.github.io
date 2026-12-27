@@ -283,9 +283,14 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 					</Alert>
 				) : null}
 				{!listening && status !== "error" ? (
-					<Text size="sm" c="dimmed" role="status" aria-live="polite">
-						Waiting for the microphone… allow access in the browser prompt.
-					</Text>
+					<Group gap="xs" align="center">
+						<Text size="sm" c="dimmed" role="status" aria-live="polite">
+							Waiting for the microphone… allow access in the browser prompt.
+						</Text>
+						<Button size="xs" variant="subtle" onClick={handleClose}>
+							Cancel
+						</Button>
+					</Group>
 				) : null}
 				{listening && phase === "room" ? (
 					<QuietStep microphone={microphone} onDone={handleQuietDone} />
