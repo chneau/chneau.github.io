@@ -13,6 +13,7 @@ import {
 	Metronome,
 	Mic,
 	MicOff,
+	Repeat,
 	Undo2,
 	Volume2,
 	VolumeX,
@@ -186,16 +187,15 @@ export const PracticeSettingsDrawer = ({
 						onChange={onToggleLoopDrill}
 						aria-keyshortcuts="Shift+D"
 						label={
-							loopDrill ? (
-								<span>
-									Loop drill ·{" "}
+							<span className="pt-settings__label">
+								<Repeat size={16} />
+								Loop drill
+								{loopDrill ? (
 									<Badge size="sm" variant="light" color="violet">
 										{Math.round(speed * 100)}%
 									</Badge>
-								</span>
-							) : (
-								"Loop drill"
-							)
+								) : null}
+							</span>
 						}
 						description={
 							loopDrill

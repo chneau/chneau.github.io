@@ -17,3 +17,7 @@ export const SPEED_OPTIONS = [
 	{ label: "1¼×", value: "1.25" },
 	{ label: "1½×", value: "1.5" },
 ];
+
+export const speedLabel = (speed: number): string =>
+	SPEED_OPTIONS.find((option) => Number(option.value) === speed)?.label ??
+	`${speed}×`;

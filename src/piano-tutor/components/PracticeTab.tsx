@@ -81,6 +81,7 @@ import {
 } from "./PracticeSettingsDrawer";
 import { PracticeSidebar } from "./PracticeSidebar";
 import { PracticeStage } from "./PracticeStage";
+import { PracticeStatusChips } from "./PracticeStatusChips";
 import { type PracticeSession, usePracticeSession } from "./usePracticeSession";
 
 const EMPTY_MIDIS: readonly number[] = [];
@@ -565,6 +566,7 @@ const PracticeControls = ({
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const narrow = useMediaQuery("(max-width: 640px)") ?? false;
 	const closeSettings = () => setSettingsOpen(false);
+	const openSettings = () => setSettingsOpen(true);
 	const playing = snapshot.status === "playing";
 	const playLabel = playing
 		? "Pause"
@@ -604,77 +606,86 @@ const PracticeControls = ({
 	};
 	return (
 		<>
-			<Group gap="xs" wrap={narrow ? "nowrap" : "wrap"} className="pt-controls">
-				<Group gap={6} wrap="nowrap" className="pt-controls__primary">
-					<Button
-						ref={playRef}
-						size="md"
-						disabled={!canPlay}
-						title={`${playLabel} (Space)`}
-						aria-keyshortcuts="Space"
-						leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
-						onClick={session.toggle}
-						className="pt-controls__play"
-					>
-						{playLabel}
-					</Button>
-					<Button
-						size="md"
-						variant="light"
-						disabled={!canPlay}
-						title="Listen to the section (Shift+L)"
-						aria-keyshortcuts="Shift+L"
-						leftSection={<Volume2 size={18} />}
-						onClick={session.playDemo}
-					>
-						Listen
-					</Button>
-					<Tooltip label="Start again (R)">
-						<ActionIcon
-							size={42}
-							variant="default"
-							aria-label="Start again"
-							aria-keyshortcuts="R"
-							onClick={session.restart}
+			<div className="pt-toolbar">
+				<Group
+					gap="xs"
+					wrap={narrow ? "nowrap" : "wrap"}
+					className="pt-controls"
+				>
+					<Group gap={6} wrap="nowrap" className="pt-controls__primary">
+						<Button
+							ref={playRef}
+							size="md"
+							disabled={!canPlay}
+							title={`${playLabel} (Space)`}
+							aria-keyshortcuts="Space"
+							leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
+							onClick={session.toggle}
+							className="pt-controls__play"
 						>
-							<RotateCcw size={18} />
-						</ActionIcon>
-					</Tooltip>
-					<Tooltip label="Hear the note you need next (Shift+H)">
-						<ActionIcon
-							size={42}
-							variant="default"
-							aria-label="Hear the current note"
-							aria-keyshortcuts="Shift+H"
-							disabled={!canHear}
-							onClick={onHear}
+							{playLabel}
+						</Button>
+						<Button
+							size="md"
+							variant="light"
+							disabled={!canPlay}
+							title="Listen to the section (Shift+L)"
+							aria-keyshortcuts="Shift+L"
+							leftSection={<Volume2 size={18} />}
+							onClick={session.playDemo}
 						>
-							<Ear size={18} />
-						</ActionIcon>
-					</Tooltip>
-					{narrow ? (
-						<Tooltip
-							label={
-								loopDrill
-									? "Practice settings — loop drill on"
-									: "Practice settings"
-							}
-						>
+							Listen
+						</Button>
+						<Tooltip label="Start again (R)">
 							<ActionIcon
 								size={42}
-								variant={loopDrill ? "light" : "default"}
-								aria-label="Practice settings"
-								aria-haspopup="dialog"
-								aria-expanded={settingsOpen}
-								onClick={() => setSettingsOpen(true)}
+								variant="default"
+								aria-label="Start again"
+								aria-keyshortcuts="R"
+								onClick={session.restart}
 							>
-								<SlidersHorizontal size={18} />
+								<RotateCcw size={18} />
 							</ActionIcon>
 						</Tooltip>
-					) : null}
+						<Tooltip label="Hear the note you need next (Shift+H)">
+							<ActionIcon
+								size={42}
+								variant="default"
+								aria-label="Hear the current note"
+								aria-keyshortcuts="Shift+H"
+								disabled={!canHear}
+								onClick={onHear}
+							>
+								<Ear size={18} />
+							</ActionIcon>
+						</Tooltip>
+						{narrow ? (
+							<Tooltip
+								label={
+									loopDrill
+										? "Practice settings — loop drill on"
+										: "Practice settings"
+								}
+							>
+								<ActionIcon
+									size={42}
+									variant={loopDrill ? "light" : "default"}
+									aria-label="Practice settings"
+									aria-haspopup="dialog"
+									aria-expanded={settingsOpen}
+									onClick={openSettings}
+								>
+									<SlidersHorizontal size={18} />
+								</ActionIcon>
+							</Tooltip>
+						) : null}
+					</Group>
+					{narrow ? null : <ControlGroup {...controlProps} />}
 				</Group>
-				{narrow ? null : <ControlGroup {...controlProps} />}
-			</Group>
+				{narrow ? (
+					<PracticeStatusChips settings={controlProps} onOpen={openSettings} />
+				) : null}
+			</div>
 			{narrow ? (
 				<PracticeSettingsDrawer
 					opened={settingsOpen}
