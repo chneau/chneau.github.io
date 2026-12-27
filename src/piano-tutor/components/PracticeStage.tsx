@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Text } from "@mantine/core";
 import { Play } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
 	beatCountLabel,
 	groupSteps,
@@ -38,13 +38,24 @@ const OverlayDialog = ({
 }: {
 	readonly titleId: string;
 	readonly children: ReactNode;
-}) => (
-	<div className="pt-overlay">
-		<dialog open className="pt-overlay__card" aria-labelledby={titleId}>
-			{children}
-		</dialog>
-	</div>
-);
+}) => {
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	useEffect(() => {
+		dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
+	}, []);
+	return (
+		<div className="pt-overlay">
+			<dialog
+				open
+				ref={dialogRef}
+				className="pt-overlay__card"
+				aria-labelledby={titleId}
+			>
+				{children}
+			</dialog>
+		</div>
+	);
+};
 
 const PausedOverlay = ({ onResume }: { readonly onResume: () => void }) => (
 	<OverlayDialog titleId="pt-paused-title">
