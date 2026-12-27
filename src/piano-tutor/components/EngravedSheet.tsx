@@ -21,6 +21,7 @@ type SheetCanvasProps = {
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
 	readonly pickAction?: string;
 	readonly showLetters?: boolean;
+	readonly tempoBpm?: number;
 	readonly scrollBlock: "center" | "nearest";
 };
 
@@ -60,6 +61,7 @@ const SheetCanvas = ({
 	onPickStep,
 	pickAction = "tap to practise",
 	showLetters = true,
+	tempoBpm,
 	scrollBlock,
 }: SheetCanvasProps) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
@@ -101,6 +103,7 @@ const SheetCanvas = ({
 			onPickStep,
 			showLetters,
 			pickAction,
+			tempoBpm,
 		);
 		applyDoneColors(result, doneRef.current);
 		sheetRef.current = result;
@@ -114,6 +117,7 @@ const SheetCanvas = ({
 		onPickStep,
 		showLetters,
 		pickAction,
+		tempoBpm,
 	]);
 
 	useEffect(() => {
@@ -430,6 +434,7 @@ type StageSheetProps = {
 	readonly wrong?: boolean;
 	readonly tricky?: ReadonlySet<number>;
 	readonly showLetters?: boolean;
+	readonly tempoBpm?: number;
 };
 
 export const StageSheet = ({
@@ -440,6 +445,7 @@ export const StageSheet = ({
 	wrong = false,
 	tricky,
 	showLetters = true,
+	tempoBpm,
 }: StageSheetProps) => (
 	<div className="pt-engrave pt-engrave--stage">
 		<SheetCanvas
@@ -450,6 +456,7 @@ export const StageSheet = ({
 			wrong={wrong}
 			tricky={tricky}
 			showLetters={showLetters}
+			tempoBpm={tempoBpm}
 			scrollBlock="nearest"
 		/>
 	</div>

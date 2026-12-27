@@ -788,6 +788,7 @@ export const PracticeTab = ({
 					hasNextSection={hasNextSection}
 					hidePracticeResult={loopDrill}
 					loopSpeed={loopDrill ? speed : null}
+					tempoBpm={Math.round(piece.bpm * speed)}
 					showSheet={sheetOn}
 					showLetters={showLetters}
 					onNextSection={onNextSection}

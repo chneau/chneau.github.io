@@ -343,7 +343,7 @@ const appendLabel = (
 	return pill;
 };
 
-const appendHeader = (svg: Element, piece: Piece): void => {
+const appendHeader = (svg: Element, piece: Piece, tempoBpm?: number): void => {
 	const node = document.createElementNS(SVG_NS, "text");
 	node.setAttribute("x", "18");
 	node.setAttribute("y", "26");
@@ -351,7 +351,7 @@ const appendHeader = (svg: Element, piece: Piece): void => {
 	node.setAttribute("font-weight", "700");
 	node.setAttribute("font-size", "19");
 	node.setAttribute("fill", "#f5f6f8");
-	node.textContent = `♩ = ${piece.bpm}`;
+	node.textContent = `♩ = ${tempoBpm ?? piece.bpm}`;
 	svg.appendChild(node);
 };
 
@@ -469,6 +469,7 @@ export const renderEngravedSheet = (
 	onPickStep?: (stepBeat: number, bar: number) => void,
 	showLetters = true,
 	pickAction = "tap to practise",
+	tempoBpm?: number,
 ): EngraveResult => {
 	container.innerHTML = "";
 	const barsPerSystem = width < 520 ? 1 : 2;
@@ -519,7 +520,7 @@ export const renderEngravedSheet = (
 	const chains = new Map<number, { note: StaveNote; system: number }>();
 	const meterLabel = piece.meter ?? `${bpb}/4`;
 
-	if (svg) appendHeader(svg, piece);
+	if (svg) appendHeader(svg, piece, tempoBpm);
 
 	for (let systemIndex = 0; systemIndex < systemCount; systemIndex++) {
 		const firstBar = firstBarIndex + systemIndex * barsPerSystem;

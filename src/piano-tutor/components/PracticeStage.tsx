@@ -346,6 +346,7 @@ type PracticeStageProps = {
 	readonly hasNextSection: boolean;
 	readonly hidePracticeResult: boolean;
 	readonly loopSpeed: number | null;
+	readonly tempoBpm: number;
 	readonly showSheet: boolean;
 	readonly showLetters: boolean;
 	readonly onNextSection: () => void;
@@ -362,6 +363,7 @@ export const PracticeStage = ({
 	hasNextSection,
 	hidePracticeResult,
 	loopSpeed,
+	tempoBpm,
 	showSheet,
 	showLetters,
 	onNextSection,
@@ -422,6 +424,7 @@ export const PracticeStage = ({
 						wrong={flash?.verdict === "wrong"}
 						tricky={trickySet}
 						showLetters={showLetters}
+						tempoBpm={tempoBpm}
 					/>
 					{snapshot.countIn > 0 ? (
 						<span className="pt-countin" aria-hidden="true">
