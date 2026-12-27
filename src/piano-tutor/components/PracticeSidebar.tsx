@@ -102,6 +102,23 @@ const MidiStatus = ({ midi }: { readonly midi: MidiController }) => {
 			</Alert>
 		);
 	}
+	if (midi.status === "connecting") {
+		return (
+			<Group gap="xs" align="center">
+				<Text size="xs" c="dimmed" role="status" aria-live="polite">
+					Waiting for MIDI access…
+				</Text>
+				<Button
+					size="xs"
+					variant="subtle"
+					aria-label="Cancel MIDI request"
+					onClick={midi.cancel}
+				>
+					Cancel
+				</Button>
+			</Group>
+		);
+	}
 	if (midi.status === "ready") {
 		return midi.deviceNames.length > 0 ? (
 			<Text size="sm" role="status" aria-live="polite">
@@ -118,7 +135,6 @@ const MidiStatus = ({ midi }: { readonly midi: MidiController }) => {
 			variant="light"
 			size="xs"
 			leftSection={<Plug size={14} />}
-			loading={midi.status === "connecting"}
 			onClick={midi.connect}
 		>
 			Connect a MIDI keyboard

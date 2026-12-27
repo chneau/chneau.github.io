@@ -12,6 +12,7 @@ export type MidiController = {
 	readonly deviceNames: readonly string[];
 	readonly error: string | null;
 	readonly connect: () => void;
+	readonly cancel: () => void;
 };
 
 const midiSupported = (): boolean =>
@@ -26,6 +27,7 @@ export const useMidiInput = (
 	const [deviceNames, setDeviceNames] = useState<readonly string[]>([]);
 	const [error, setError] = useState<string | null>(null);
 	const accessRef = useRef<MIDIAccess | null>(null);
+	const attemptRef = useRef(0);
 
 	const connect = useCallback(() => {
 		if (
@@ -35,11 +37,14 @@ export const useMidiInput = (
 			setStatus("unsupported");
 			return;
 		}
+		const attempt = attemptRef.current + 1;
+		attemptRef.current = attempt;
 		setStatus("connecting");
 		setError(null);
 		navigator
 			.requestMIDIAccess()
 			.then((access) => {
+				if (attempt !== attemptRef.current) return;
 				accessRef.current = access;
 				const attach = () => {
 					const names: string[] = [];
@@ -62,6 +67,7 @@ export const useMidiInput = (
 				access.onstatechange = () => attach();
 			})
 			.catch(() => {
+				if (attempt !== attemptRef.current) return;
 				setStatus("error");
 				setError(
 					"MIDI access was refused. Allow it in your browser, or use the on-screen keys.",
@@ -69,8 +75,15 @@ export const useMidiInput = (
 			});
 	}, [onNote]);
 
+	const cancel = useCallback(() => {
+		attemptRef.current += 1;
+		setStatus("idle");
+		setError(null);
+	}, []);
+
 	useEffect(
 		() => () => {
+			attemptRef.current += 1;
 			const access = accessRef.current;
 			if (access) {
 				access.onstatechange = null;
@@ -82,5 +95,5 @@ export const useMidiInput = (
 		[],
 	);
 
-	return { status, deviceNames, error, connect };
+	return { status, deviceNames, error, connect, cancel };
 };
