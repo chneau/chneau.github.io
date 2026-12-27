@@ -12,6 +12,113 @@ import type { PracticeEngine, StepStatus } from "../practice-engine";
 const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const VISIBLE_BEATS = 6;
 const HIT_MARGIN = 14;
+const RIPPLE_MS = 420;
+const RIPPLE_COLOR = { hit: "70, 207, 149", miss: "255, 107, 122" } as const;
+
+type StrikeRipple = {
+	readonly midis: readonly number[];
+	readonly kind: "hit" | "miss";
+	readonly startedAt: number;
+};
+
+type StageEffects = {
+	statuses: StepStatus[];
+	ripples: StrikeRipple[];
+};
+
+const trackStrikeRipples = (
+	slice: PieceSlice,
+	statuses: readonly StepStatus[],
+	effects: StageEffects,
+	now: number,
+) => {
+	for (let index = 0; index < statuses.length; index++) {
+		const current = statuses[index] ?? "pending";
+		const previous = effects.statuses[index] ?? "pending";
+		if (current === previous) continue;
+		if (current !== "hit" && current !== "missed") continue;
+		const step = slice.steps[index];
+		if (!step || step.midis.length === 0) continue;
+		effects.ripples.push({
+			midis: step.midis,
+			kind: current === "hit" ? "hit" : "miss",
+			startedAt: now,
+		});
+	}
+	effects.statuses = Array.from(statuses);
+	for (let index = effects.ripples.length - 1; index >= 0; index--) {
+		const ripple = effects.ripples[index];
+		if (ripple && now - ripple.startedAt > RIPPLE_MS) {
+			effects.ripples.splice(index, 1);
+		}
+	}
+};
+
+const paintStrikeRipples = (
+	ctx: CanvasRenderingContext2D,
+	width: number,
+	hitY: number,
+	layout: KeyboardLayout,
+	ripples: readonly StrikeRipple[],
+	now: number,
+	reducedMotion: boolean,
+) => {
+	if (ripples.length === 0) return;
+	ctx.save();
+	for (const ripple of ripples) {
+		const progress = Math.max(
+			0,
+			Math.min(1, (now - ripple.startedAt) / RIPPLE_MS),
+		);
+		const rgb = RIPPLE_COLOR[ripple.kind];
+		for (const midi of ripple.midis) {
+			const lane = layout.lanes.get(midi);
+			if (!lane) continue;
+			const cx = (lane.x + lane.width / 2) * width;
+			const laneW = Math.max(10, lane.width * width);
+			if (reducedMotion) {
+				ctx.fillStyle = `rgba(${rgb}, 0.85)`;
+				ctx.beginPath();
+				ctx.roundRect(cx - laneW * 0.7, hitY - 3, laneW * 1.4, 6, 3);
+				ctx.fill();
+				continue;
+			}
+			const eased = 1 - (1 - progress) * (1 - progress);
+			const alpha = 1 - progress;
+			const spread = laneW * 0.4 + 26 * eased;
+			ctx.fillStyle = `rgba(${rgb}, ${0.55 * alpha})`;
+			ctx.beginPath();
+			ctx.roundRect(cx - laneW * 0.75, hitY - 1.5, laneW * 1.5, 3, 1.5);
+			ctx.fill();
+			ctx.strokeStyle = `rgba(${rgb}, ${0.9 * alpha})`;
+			ctx.lineWidth = 2.5;
+			ctx.beginPath();
+			ctx.ellipse(
+				cx,
+				hitY,
+				Math.max(6, laneW * 0.55) + spread,
+				4 + 14 * eased,
+				0,
+				0,
+				Math.PI * 2,
+			);
+			ctx.stroke();
+			ctx.fillStyle = `rgba(${rgb}, ${0.3 * alpha})`;
+			ctx.beginPath();
+			ctx.ellipse(
+				cx,
+				hitY,
+				Math.max(6, laneW * 0.45) + spread * 0.5,
+				3 + 8 * eased,
+				0,
+				0,
+				Math.PI * 2,
+			);
+			ctx.fill();
+		}
+	}
+	ctx.restore();
+};
 
 type NotePaint = {
 	readonly fill: string;
@@ -125,6 +232,7 @@ const paintStage = (
 	reducedMotion: boolean,
 	beatsPerBar: number,
 	showLegend: boolean,
+	effects: StageEffects,
 ) => {
 	const timeBeats = engine.getTimeBeats();
 	const status = engine.getStatus();
@@ -133,6 +241,8 @@ const paintStage = (
 	const stepIndex = engine.getStepIndex();
 	const statuses = engine.getStepStatuses();
 	const waiting = engine.isWaiting();
+	const now = performance.now();
+	trackStrikeRipples(slice, statuses, effects, now);
 	const hitY = height - HIT_MARGIN;
 	const pxPerBeat = hitY / VISIBLE_BEATS;
 
@@ -288,6 +398,15 @@ const paintStage = (
 		}
 	}
 
+	paintStrikeRipples(
+		ctx,
+		width,
+		hitY,
+		layout,
+		effects.ripples,
+		now,
+		reducedMotion,
+	);
 	if (showLegend) paintHandLegend(ctx, width);
 
 	if (status === "playing" && timeBeats < 0) {
@@ -369,6 +488,7 @@ export const StageCanvas = ({
 			reducedMotion = event.matches;
 		};
 		motionQuery.addEventListener("change", onMotionChange);
+		const effects: StageEffects = { statuses: [], ripples: [] };
 		let raf = 0;
 		const loop = () => {
 			if (width > 0 && height > 0) {
@@ -383,6 +503,7 @@ export const StageCanvas = ({
 					reducedMotion,
 					beatsPerBar,
 					hasBothHands,
+					effects,
 				);
 			}
 			raf = requestAnimationFrame(loop);

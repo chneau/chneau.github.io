@@ -341,6 +341,63 @@ const focusLabelFor = (
 	return "Section finished";
 };
 
+const ChordRun = ({
+	midis,
+	max,
+}: {
+	readonly midis: readonly number[];
+	readonly max: number;
+}) => {
+	const shown = midis.slice(0, max);
+	const hidden = midis.length - shown.length;
+	return (
+		<>
+			{shown.map((midi, index) => (
+				<span key={midi} className="pt-now__chord-token">
+					{index > 0 ? (
+						<span className="pt-now__chord-dot" aria-hidden="true">
+							·
+						</span>
+					) : null}
+					{pitchLetter(midi)}
+					<small>{octaveOf(midi)}</small>
+				</span>
+			))}
+			{hidden > 0 ? (
+				<span className="pt-now__chord-more">+{hidden}</span>
+			) : null}
+		</>
+	);
+};
+
+const LeadNote = ({ step }: { readonly step: PracticeStep }) => {
+	if (step.midis.length === 0) return null;
+	if (step.midis.length === 1) {
+		const midi = step.midis[0] ?? 60;
+		return (
+			<span className="pt-now__note">
+				{pitchLetter(midi)}
+				<small>{octaveOf(midi)}</small>
+			</span>
+		);
+	}
+	const names = step.midis.map(noteName);
+	return (
+		<span className="pt-now__note pt-now__note--chord">
+			<span className="sr-only">{names.join(", ")}</span>
+			<span className="pt-now__chord pt-now__chord--full" aria-hidden="true">
+				<ChordRun midis={step.midis} max={step.midis.length} />
+			</span>
+			<span className="pt-now__chord pt-now__chord--wide" aria-hidden="true">
+				<ChordRun midis={step.midis} max={4} />
+			</span>
+			<span className="pt-now__chord pt-now__chord--narrow" aria-hidden="true">
+				<ChordRun midis={step.midis} max={2} />
+			</span>
+		</span>
+	);
+};
+
 const NowStrip = ({
 	piece,
 	slice,
@@ -354,7 +411,6 @@ const NowStrip = ({
 }: NowStripProps) => {
 	const lead = leadNoteOf(activeStep);
 	const leadMidi = lead?.midi;
-	const extraNotes = lead?.extra ?? 0;
 	const leadDuration = lead?.duration ?? 0;
 	const trickyCount =
 		leadMidi === undefined ? 0 : (tricky[String(leadMidi)] ?? 0);
@@ -373,13 +429,7 @@ const NowStrip = ({
 				<span className="pt-now__caption" role="status" aria-live="polite">
 					{captionFor(snapshot)}
 				</span>
-				{leadMidi !== undefined ? (
-					<span className="pt-now__note">
-						{pitchLetter(leadMidi)}
-						<small>{octaveOf(leadMidi)}</small>
-						{extraNotes > 0 ? ` +${extraNotes}` : ""}
-					</span>
-				) : null}
+				{activeStep ? <LeadNote step={activeStep} /> : null}
 				<span className="pt-now__hint">{focusLabel}</span>
 				{leadMidi !== undefined && trickyCount > 0 ? (
 					<span
