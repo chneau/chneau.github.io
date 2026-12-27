@@ -3,6 +3,7 @@ import { playTone, primeAudio } from "./audio";
 import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
 import type { HandMode } from "./pieces";
 import type { PracticeRun } from "./practice-log";
+import { clearSheetFollowForPiece } from "./sheet-follow";
 
 type PianoActionArgs = {
 	readonly selectPiece: (value: string | null) => void;
@@ -12,6 +13,7 @@ type PianoActionArgs = {
 	readonly resetLoop: () => void;
 	readonly selectRange: (key: string) => void;
 	readonly activeRangeKey: string;
+	readonly activePieceId: string;
 	readonly changeHand: (hand: HandMode) => void;
 	readonly activeHand: HandMode;
 	readonly openRun: (pieceId: string, rangeKey: string, hand: HandMode) => void;
@@ -27,6 +29,7 @@ export const usePianoActions = ({
 	resetLoop,
 	selectRange,
 	activeRangeKey,
+	activePieceId,
 	changeHand,
 	activeHand,
 	openRun,
@@ -76,6 +79,11 @@ export const usePianoActions = ({
 		setTab("practice");
 	};
 
+	const handleResetProgress = () => {
+		resetPiece(activePieceId);
+		clearSheetFollowForPiece(activePieceId);
+	};
+
 	const handleOpenEar = () => {
 		if (activeHand !== "both") changeHand("both");
 		setTab("ear");
@@ -103,6 +111,7 @@ export const usePianoActions = ({
 		handleRangeChange,
 		handleHandChange,
 		handlePracticeRange,
+		handleResetProgress,
 		handleOpenEar,
 		handleOpenRun,
 		handleSectionShortcut,

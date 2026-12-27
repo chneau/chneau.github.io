@@ -223,6 +223,7 @@ const PianoTutorPage = () => {
 		handleRangeChange,
 		handleHandChange,
 		handlePracticeRange,
+		handleResetProgress,
 		handleOpenEar,
 		handleOpenRun,
 		handleSectionShortcut,
@@ -234,6 +235,7 @@ const PianoTutorPage = () => {
 		resetLoop: loopDrill.reset,
 		selectRange,
 		activeRangeKey: range.key,
+		activePieceId: piece.id,
 		changeHand,
 		activeHand: hand,
 		openRun,
@@ -366,7 +368,7 @@ const PianoTutorPage = () => {
 										setFollowRestart(!followRestart);
 									}}
 									onClearTricky={() => recording.clearTricky(piece.id)}
-									onResetProgress={() => recording.resetPiece(piece.id)}
+									onResetProgress={handleResetProgress}
 									onOpenEar={handleOpenEar}
 									onOpenRun={handleOpenRun}
 									onFinish={(result) => {
