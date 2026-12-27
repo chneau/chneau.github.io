@@ -17,7 +17,7 @@ import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
-import type { HandMode, Piece } from "./pieces";
+import { type HandMode, type Piece, rangeHasHand } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { dayStreak } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, sectionLearned } from "./progress";
@@ -251,7 +251,18 @@ const PianoTutorPage = () => {
 		setTab,
 	});
 
-	const rangeKeys = useMemo(() => ranges.map((entry) => entry.key), [ranges]);
+	const rangeKeys = useMemo(
+		() =>
+			ranges
+				.filter(
+					(entry) =>
+						entry.key === "all" ||
+						hand === "both" ||
+						rangeHasHand(piece, entry, hand),
+				)
+				.map((entry) => entry.key),
+		[ranges, hand, piece],
+	);
 	useSectionShortcuts({
 		enabled: tab === "practice",
 		keys: rangeKeys,
