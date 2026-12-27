@@ -431,6 +431,13 @@ export const PracticeStage = ({
 		if (midis.length === 0) return piece.range;
 		return [Math.min(...midis), Math.max(...midis)];
 	}, [slice, piece.range]);
+	const usedMidis = useMemo(
+		() =>
+			[...new Set(slice.steps.flatMap((step) => step.midis))].sort(
+				(left, right) => left - right,
+			),
+		[slice],
+	);
 
 	return (
 		<div className="pt-stagewrap">
@@ -476,6 +483,7 @@ export const PracticeStage = ({
 				low={sectionRange[0]}
 				high={sectionRange[1]}
 				label={`Piano keys for ${piece.title} — ${range.label}${hand === "both" ? "" : ` · ${hand} hand`}`}
+				used={usedMidis}
 				expected={expected}
 				flash={flash}
 				onStrike={strike}
