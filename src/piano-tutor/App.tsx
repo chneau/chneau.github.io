@@ -86,6 +86,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["M"], description: "Metronome on / off in Keep time" },
 			{ keys: ["V"], description: "Sound on / off" },
 			{ keys: ["Shift", "D"], description: "Loop drill on / off" },
+			{ keys: ["Shift", "S"], description: "Sheet strip on / off" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
 		],
 	},

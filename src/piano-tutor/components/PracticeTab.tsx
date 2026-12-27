@@ -66,6 +66,7 @@ import {
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
+import { useSheetStripShortcut } from "../useSheetStripShortcut";
 import { MicCheckModal } from "./MicCheckModal";
 import { PracticeSidebar } from "./PracticeSidebar";
 import { PracticeStage } from "./PracticeStage";
@@ -404,8 +405,9 @@ const ControlGroup = ({
 		) : null}
 		<ToggleButton
 			active={showSheet}
-			labelOff="Sheet strip off — show the live staff above the roll"
-			labelOn="Sheet strip on — hide the live staff above the roll"
+			keyShortcut="Shift+S"
+			labelOff="Sheet strip off (Shift+S) — show the live staff above the roll"
+			labelOn="Sheet strip on (Shift+S) — hide the live staff above the roll"
 			ariaOff="Show sheet strip"
 			ariaOn="Hide sheet strip"
 			onClick={onToggleSheet}
@@ -745,6 +747,7 @@ export const PracticeTab = ({
 	}, [autoRunToken, loopDrill, snapshot.status, session.toggle]);
 
 	const [autoStarting, setAutoStarting] = useState(false);
+	useSheetStripShortcut(() => setSheetOn((on) => !on));
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
