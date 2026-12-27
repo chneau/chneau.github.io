@@ -209,6 +209,22 @@ export const usePieceSelection = (): PieceSelection => {
 		[pieces, handMode, rememberRange, setStoredHand, setPieceId],
 	);
 
+	const sharedAppliedRef = useRef(false);
+	useEffect(() => {
+		if (sharedAppliedRef.current || !shared) return;
+		sharedAppliedRef.current = true;
+		openRun(shared.pieceId, shared.rangeKey, shared.hand);
+	}, [shared, openRun]);
+
+	useEffect(() => {
+		const onHashChange = () => {
+			const parsed = readSharedSelection();
+			if (parsed) openRun(parsed.pieceId, parsed.rangeKey, parsed.hand);
+		};
+		window.addEventListener("hashchange", onHashChange);
+		return () => window.removeEventListener("hashchange", onHashChange);
+	}, [openRun]);
+
 	const changeHand = useCallback(
 		(next: HandMode) => {
 			setStoredHand(next);
