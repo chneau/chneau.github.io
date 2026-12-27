@@ -1,8 +1,10 @@
 import { Alert, Badge, Button, Card, Group, Text, Title } from "@mantine/core";
 import { Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { loadMicCalibration } from "../mic-calibration";
 import { noteName, octaveOf, pitchLetter } from "../pieces";
 import type { MicrophoneController, MicrophonePitch } from "../useMicrophone";
+import { MicCheckModal } from "./MicCheckModal";
 
 const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -200,6 +202,39 @@ const microphoneControls = (microphone: MicrophoneController) => {
 	);
 };
 
+const MicrophoneCheck = ({
+	microphone,
+}: {
+	readonly microphone: MicrophoneController;
+}) => {
+	const [open, setOpen] = useState(false);
+	const [calibrated, setCalibrated] = useState(
+		() => loadMicCalibration() !== null,
+	);
+	return (
+		<>
+			<Button
+				size="xs"
+				variant="subtle"
+				mt="xs"
+				leftSection={<Mic size={14} />}
+				onClick={() => setOpen(true)}
+			>
+				{calibrated ? "Mic check again" : "Check microphone"}
+			</Button>
+			{open ? (
+				<MicCheckModal
+					microphone={microphone}
+					onClose={() => {
+						setOpen(false);
+						setCalibrated(loadMicCalibration() !== null);
+					}}
+				/>
+			) : null}
+		</>
+	);
+};
+
 export const TunerCard = ({
 	microphone,
 }: {
@@ -219,5 +254,8 @@ export const TunerCard = ({
 			it is. Good enough for checking single notes, not a lab instrument.
 		</Text>
 		{microphoneControls(microphone)}
+		{microphone.status === "listening" ? (
+			<MicrophoneCheck microphone={microphone} />
+		) : null}
 	</Card>
 );
