@@ -605,6 +605,7 @@ export const PracticeStage = ({
 				high={sectionRange[1]}
 				beatsPerBar={piece.beatsPerBar}
 				engine={engine}
+				timing={snapshot.timing}
 				sectionLabel={`${range.label}${hand === "both" ? "" : ` · ${hand} hand`}`}
 				keepTime={snapshot.mode === "tempo" && snapshot.runKind !== "demo"}
 			/>

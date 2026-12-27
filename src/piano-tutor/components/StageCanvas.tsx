@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { prefersReducedMotion } from "../../shared";
 import {
 	type Hand,
@@ -611,6 +611,7 @@ type StageCanvasProps = {
 	readonly high: number;
 	readonly beatsPerBar: number;
 	readonly engine: PracticeEngine;
+	readonly timing: TimingCounts;
 	readonly sectionLabel?: string;
 	readonly keepTime?: boolean;
 };
@@ -621,10 +622,12 @@ export const StageCanvas = ({
 	high,
 	beatsPerBar,
 	engine,
+	timing,
 	sectionLabel,
 	keepTime = false,
 }: StageCanvasProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
+	const timingId = useId();
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
 	const hasBothHands = useMemo(() => {
 		let left = false;
@@ -694,19 +697,28 @@ export const StageCanvas = ({
 	}, [slice, layout, engine, beatsPerBar, hasBothHands]);
 
 	return (
-		<canvas
-			ref={canvasRef}
-			className="pt-canvas"
-			role="img"
-			aria-label={`Falling notes for ${sectionLabel ?? "the current section"}${
-				hasBothHands
-					? ". Violet notes are the right hand; blue notes are the left hand"
-					: ""
-			}${
-				keepTime
-					? ". In Keep time: a green ellipse means an on-time hit, an amber upward chevron means early, and an amber downward chevron means late; the top-right legend shows live on-time, early, and late counts"
-					: ""
-			}`}
-		/>
+		<>
+			<canvas
+				ref={canvasRef}
+				className="pt-canvas"
+				role="img"
+				aria-describedby={keepTime ? timingId : undefined}
+				aria-label={`Falling notes for ${sectionLabel ?? "the current section"}${
+					hasBothHands
+						? ". Violet notes are the right hand; blue notes are the left hand"
+						: ""
+				}${
+					keepTime
+						? ". In Keep time: a green ellipse means an on-time hit, an amber upward chevron means early, and an amber downward chevron means late"
+						: ""
+				}`}
+			/>
+			{keepTime ? (
+				<span id={timingId} className="sr-only">
+					Timing so far: {timing.onTime} on time, {timing.early} early,{" "}
+					{timing.late} late.
+				</span>
+			) : null}
+		</>
 	);
 };

@@ -450,6 +450,14 @@
 	border-radius: 0;
 }
 
+.pt-ear__bar {
+	min-height: 34px;
+}
+
+.pt-ear__mic {
+	flex: none;
+}
+
 .pt-ear--active {
 	border-color: var(--mantine-primary-color-filled);
 	box-shadow: 0 0 0 1px var(--mantine-primary-color-filled) inset;
@@ -1572,6 +1580,26 @@
 
 	.pt-tabs .mantine-Tabs-panel > .mantine-Stack-root:not(.pt-sheet) {
 		gap: 8px;
+	}
+
+	.pt-ear__handlabel {
+		display: none;
+	}
+
+	.pt-ear__bar .mantine-SegmentedControl-root {
+		min-width: 0;
+	}
+
+	.pt-ear__bar .mantine-SegmentedControl-label {
+		padding-inline: 3px;
+		font-size: 12px;
+	}
+
+	.pt-ear__mic.mantine-ActionIcon-root {
+		width: 40px;
+		height: 40px;
+		min-width: 40px;
+		min-height: 40px;
 	}
 
 	.pt-tabs .pt-ear,
