@@ -57,7 +57,7 @@ export const usePianoActions = ({
 				color: "yellow",
 				title: "Song updated",
 				message:
-					"Notes changed — progress, log, tricky notes and ear stats for this song were reset.",
+					"Notes changed — progress, log, tricky notes, sheet cursor, ear stats and loop speed for this song were reset.",
 			});
 		}
 		resetLoop();
