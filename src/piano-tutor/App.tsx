@@ -75,6 +75,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 		title: "Practice tab",
 		shortcuts: [
 			{ keys: ["Space"], description: "Play or pause" },
+			{ keys: ["Esc"], description: "Pause or resume" },
 			{ keys: ["Shift", "L"], description: "Listen to the section" },
 			{ keys: ["R"], description: "Start again" },
 			{ keys: ["["], description: "Previous section" },

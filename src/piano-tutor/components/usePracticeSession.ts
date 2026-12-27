@@ -156,6 +156,13 @@ export const usePracticeSession = ({
 			if (event.repeat) return;
 			if (isTypingTarget(event.target)) return;
 			if (hasBlockingDialog(true)) return;
+			if (event.key === "Escape") {
+				const status = engine.getStatus();
+				if (status !== "playing" && status !== "paused") return;
+				event.preventDefault();
+				engine.toggle();
+				return;
+			}
 			if (event.code === "Space") {
 				if (isInteractiveControl(event.target)) return;
 				event.preventDefault();
