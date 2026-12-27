@@ -273,6 +273,11 @@
 	border-radius: 0;
 }
 
+.pt-ear--active {
+	border-color: var(--mantine-primary-color-filled);
+	box-shadow: 0 0 0 1px var(--mantine-primary-color-filled) inset;
+}
+
 .pt-ear .pt-keyboard {
 	margin-top: 12px;
 }

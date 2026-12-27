@@ -150,7 +150,12 @@ export const EarQuiz = ({
 	};
 
 	return (
-		<Card withBorder padding="md" className="pt-ear">
+		<Card
+			withBorder
+			padding="md"
+			className={`pt-ear${keyboardActive ? " pt-ear--active" : ""}`}
+			onPointerDown={onActivate}
+		>
 			<Group justify="space-between" align="center">
 				<Title order={2} fz="h3">
 					By ear
