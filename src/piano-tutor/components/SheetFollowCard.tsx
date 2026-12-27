@@ -7,7 +7,9 @@ import {
 	Switch,
 	Text,
 } from "@mantine/core";
-import { Play, RotateCcw, Volume2 } from "lucide-react";
+import { Mic, Play, RotateCcw, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { loadMicCalibration } from "../mic-calibration";
 import type { HandMode, PracticeStep } from "../pieces";
 import {
 	followPrompt,
@@ -15,6 +17,7 @@ import {
 	type SheetFollowState,
 } from "../sheet-follow";
 import type { MicrophoneController } from "../useMicrophone";
+import { MicCheckModal } from "./MicCheckModal";
 
 type SheetFollowCardProps = {
 	readonly follow: boolean;
@@ -51,6 +54,19 @@ export const SheetFollowCard = ({
 }: SheetFollowCardProps) => {
 	const remaining = remainingMidis(state, steps);
 	const done = steps.length > 0 && state.cursor >= steps.length;
+	const [checkOpen, setCheckOpen] = useState(false);
+	const [calibrated, setCalibrated] = useState(
+		() => loadMicCalibration() !== null,
+	);
+	const openCheck = () => {
+		if (
+			microphone.status !== "listening" &&
+			microphone.status !== "requesting"
+		) {
+			microphone.start();
+		}
+		setCheckOpen(true);
+	};
 	const handleHandChange = (value: string) => {
 		if (value === "both" || value === "right" || value === "left") {
 			onHandChange(value);
@@ -78,6 +94,24 @@ export const SheetFollowCard = ({
 				<Alert color="red" mt="xs" p="xs">
 					{microphone.error}
 				</Alert>
+			) : null}
+			<Button
+				size="xs"
+				variant="subtle"
+				mt={6}
+				leftSection={<Mic size={14} />}
+				onClick={openCheck}
+			>
+				{calibrated ? "Mic check again" : "Check microphone"}
+			</Button>
+			{checkOpen ? (
+				<MicCheckModal
+					microphone={microphone}
+					onClose={() => {
+						setCheckOpen(false);
+						setCalibrated(loadMicCalibration() !== null);
+					}}
+				/>
 			) : null}
 			{follow ? (
 				<>
