@@ -26,6 +26,13 @@ export const readSharedSelection = (): SharedSelection | null => {
 	}
 };
 
+export const selectionHash = (
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+): string =>
+	`#${encodeURIComponent(pieceId)}/${encodeURIComponent(rangeKey)}/${hand}`;
+
 export const selectionUrl = (
 	pieceId: string,
 	rangeKey: string,
@@ -35,5 +42,5 @@ export const selectionUrl = (
 		typeof window === "undefined"
 			? ""
 			: `${window.location.origin}${window.location.pathname}`;
-	return `${base}#${encodeURIComponent(pieceId)}/${encodeURIComponent(rangeKey)}/${hand}`;
+	return `${base}${selectionHash(pieceId, rangeKey, hand)}`;
 };

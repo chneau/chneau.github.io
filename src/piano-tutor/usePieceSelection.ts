@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import {
 	buildCustomPiece,
@@ -26,9 +26,14 @@ import {
 	wholeRange,
 } from "./pieces";
 import { clearSheetFollowForPiece } from "./sheet-follow";
-import { readSharedSelection } from "./url-state";
+import { readSharedSelection, selectionHash } from "./url-state";
 
 const fallbackPiece = PIECES[0] as Piece;
+
+const skipInitialHashSync = (): boolean => {
+	if (typeof window === "undefined") return true;
+	return window.location.hash === "";
+};
 
 type PieceSelection = {
 	readonly pieces: readonly Piece[];
@@ -58,6 +63,8 @@ export const usePieceSelection = (): PieceSelection => {
 	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
 		loadCustomSong(),
 	);
+	const [skipInitialSync] = useState(skipInitialHashSync);
+	const skipHashSyncRef = useRef(skipInitialSync);
 	const [shared] = useState(() => {
 		const parsed = readSharedSelection();
 		if (!parsed) return null;
@@ -216,6 +223,17 @@ export const usePieceSelection = (): PieceSelection => {
 	const toggleOtherHand = useCallback(() => {
 		setOtherHandOn((previous) => !previous);
 	}, [setOtherHandOn]);
+
+	useEffect(() => {
+		if (skipHashSyncRef.current) {
+			skipHashSyncRef.current = false;
+			return;
+		}
+		const nextHash = selectionHash(piece.id, range.key, activeHand);
+		if (window.location.hash !== nextHash) {
+			window.history.replaceState(null, "", nextHash);
+		}
+	}, [piece.id, range.key, activeHand]);
 
 	const saveCustom = useCallback(
 		(song: CustomSong) => {
