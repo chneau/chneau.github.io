@@ -20,6 +20,7 @@ import {
 	usedKeyLetters,
 } from "../pieces";
 import {
+	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
 	sectionLearned,
@@ -271,13 +272,25 @@ const jumpLabelFor = (
 	const bothBest =
 		hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
 	const mark = learned ? "✓ " : "";
+	const rightLearned =
+		sectionBestFor(progress, entry.key, "right") >= LEARNED_THRESHOLD;
+	const leftLearned =
+		sectionBestFor(progress, entry.key, "left") >= LEARNED_THRESHOLD;
+	const partial =
+		hand === "both" && !learned && ownBest === 0 && bothBest === 0
+			? rightLearned && !leftLearned
+				? " · R ✓"
+				: leftLearned && !rightLearned
+					? " · L ✓"
+					: ""
+			: "";
 	const suffix = learned
 		? ""
 		: ownBest > 0
 			? ` · ${ownBest}%`
 			: bothBest > 0
 				? ` · Both ${bothBest}%`
-				: "";
+				: partial;
 	return `${mark}${entry.label}${suffix}`;
 };
 
