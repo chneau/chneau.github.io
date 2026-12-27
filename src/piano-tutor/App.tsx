@@ -83,6 +83,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["A–'"], description: "Play notes from the computer keyboard" },
 			{ keys: ["Z", "X"], description: "Shift the typing octave down / up" },
 			{ keys: ["1", "2", "3"], description: "Wait / Follow / Keep time" },
+			{ keys: ["M"], description: "Metronome on / off in Keep time" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
 		],
 	},
@@ -354,6 +355,8 @@ const PianoTutorPage = () => {
 		onMode: setMode,
 		onSpeed: setSpeed,
 		onResetLoop: loopDrill.reset,
+		onToggleMetronome:
+			mode === "tempo" ? () => setMetronomeOn((on) => !on) : undefined,
 	});
 
 	return (
