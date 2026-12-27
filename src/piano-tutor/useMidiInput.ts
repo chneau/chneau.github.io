@@ -44,6 +44,7 @@ export const useMidiInput = (
 				const attach = () => {
 					const names: string[] = [];
 					for (const input of access.inputs.values()) {
+						if (input.state === "disconnected") continue;
 						names.push(input.name ?? "MIDI keyboard");
 						input.onmidimessage = (event) => {
 							const data = event.data;
