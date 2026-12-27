@@ -4,10 +4,13 @@ import { hasBlockingDialog, isTypingTarget } from "./typing-target";
 export const usePracticeViewShortcuts = (
 	setSheetOn: Dispatch<SetStateAction<boolean>>,
 	onHear?: () => void,
+	onToggleMic?: () => void,
 ): void => {
 	const hearRef = useRef(onHear);
+	const micRef = useRef(onToggleMic);
 	useEffect(() => {
 		hearRef.current = onHear;
+		micRef.current = onToggleMic;
 	});
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -23,6 +26,11 @@ export const usePracticeViewShortcuts = (
 			if (event.shiftKey && key === "h") {
 				event.preventDefault();
 				hearRef.current?.();
+				return;
+			}
+			if (event.shiftKey && key === "m") {
+				event.preventDefault();
+				micRef.current?.();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);

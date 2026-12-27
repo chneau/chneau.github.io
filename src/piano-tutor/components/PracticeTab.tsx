@@ -505,12 +505,13 @@ const ControlGroup = ({
 		) : null}
 		<ToggleButton
 			active={micOn}
+			keyShortcut="Shift+M"
 			labelOff={
 				micStatus === "requesting"
-					? "Waiting for microphone permission — tap to cancel"
-					: "Microphone off — tap to listen to your piano"
+					? "Waiting for microphone permission (Shift+M) — press to cancel"
+					: "Microphone off (Shift+M) — press to listen to your piano"
 			}
-			labelOn="Microphone on — listening to your piano"
+			labelOn="Microphone on (Shift+M) — listening to your piano"
 			ariaOff={
 				micStatus === "requesting"
 					? "Cancel microphone request"
@@ -787,7 +788,7 @@ export const PracticeTab = ({
 		primeAudio();
 		for (const midi of expected) playTone(midi, 1);
 	};
-	usePracticeViewShortcuts(setSheetOn, hearNote);
+	usePracticeViewShortcuts(setSheetOn, hearNote, handleToolbarMicToggle);
 	useLetterNamesShortcut(setShowLetters);
 
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;

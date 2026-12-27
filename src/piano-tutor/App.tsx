@@ -86,6 +86,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["1", "2", "3"], description: "Wait / Follow / Keep time" },
 			{ keys: ["M"], description: "Metronome on / off in Keep time" },
 			{ keys: ["V"], description: "Sound on / off" },
+			{ keys: ["Shift", "M"], description: "Microphone on / off" },
 			{ keys: ["Shift", "D"], description: "Loop drill on / off" },
 			{ keys: ["Shift", "R"], description: "Restart on a slip in Follow" },
 			{
