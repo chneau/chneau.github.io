@@ -12,7 +12,7 @@ import {
 	UnstyledButton,
 } from "@mantine/core";
 import { ArrowRight, Check, Mic, Plug } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import {
 	type HandMode,
@@ -335,78 +335,95 @@ const SectionList = ({
 	progress,
 	hand,
 	onRangeChange,
-}: SectionListProps) => (
-	<Card withBorder padding="md">
-		<Group justify="space-between" align="center" mb="xs">
-			<Group gap={6} align="center">
-				<Text fw={600}>Sections</Text>
-				{hand !== "both" ? (
-					<Text size="xs" c="dimmed">
-						{hand} hand
-					</Text>
-				) : null}
+}: SectionListProps) => {
+	const listRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		const container = listRef.current;
+		const activeEl = container?.querySelector<HTMLElement>(
+			".pt-section.is-active",
+		);
+		if (!container || !activeEl) return;
+		const containerRect = container.getBoundingClientRect();
+		const activeRect = activeEl.getBoundingClientRect();
+		if (activeRect.top < containerRect.top) {
+			container.scrollTop -= containerRect.top - activeRect.top;
+		} else if (activeRect.bottom > containerRect.bottom) {
+			container.scrollTop += activeRect.bottom - containerRect.bottom;
+		}
+	}, [activeKey, ranges]);
+	return (
+		<Card withBorder padding="md">
+			<Group justify="space-between" align="center" mb="xs">
+				<Group gap={6} align="center">
+					<Text fw={600}>Sections</Text>
+					{hand !== "both" ? (
+						<Text size="xs" c="dimmed">
+							{hand} hand
+						</Text>
+					) : null}
+				</Group>
+				<Badge variant="light">
+					{ranges.filter((entry) => entry.key !== "all").length}
+				</Badge>
 			</Group>
-			<Badge variant="light">
-				{ranges.filter((entry) => entry.key !== "all").length}
-			</Badge>
-		</Group>
-		<div className="pt-sections">
-			{ranges.map((entry) => {
-				const best = sectionBestFor(progress, entry.key, hand);
-				const active = entry.key === activeKey;
-				const learned = sectionLearned(
-					progress,
-					entry.key,
-					hand,
-					singleHandInRange(fullPiece, entry),
-				);
-				const bothBest =
-					best === 0 && hand !== "both"
-						? sectionBestFor(progress, entry.key, "both")
-						: 0;
-				const partialHand =
-					hand === "both" && !learned
-						? sectionBestFor(progress, entry.key, "right") >=
-								LEARNED_THRESHOLD &&
-							sectionBestFor(progress, entry.key, "left") < LEARNED_THRESHOLD
-							? "right"
-							: sectionBestFor(progress, entry.key, "left") >=
-										LEARNED_THRESHOLD &&
-									sectionBestFor(progress, entry.key, "right") <
-										LEARNED_THRESHOLD
-								? "left"
-								: null
-						: null;
-				return (
-					<button
-						key={entry.key}
-						type="button"
-						className={`pt-section${active ? " is-active" : ""}`}
-						aria-pressed={active}
-						onClick={() => onRangeChange(entry.key)}
-					>
-						<span>{entry.label}</span>
-						<span className="pt-section__meta">
-							{partialHand ? (
-								<span title={`${partialHand} hand learned`}>
-									{partialHand === "right" ? "R" : "L"} ✓
-								</span>
-							) : null}
-							{learned ? <Check size={14} aria-hidden="true" /> : null}
-							{best > 0
-								? `${best}%`
-								: bothBest > 0
-									? `Both ${bothBest}%`
-									: active && !learned
-										? "Now"
-										: ""}
-						</span>
-					</button>
-				);
-			})}
-		</div>
-	</Card>
-);
+			<div className="pt-sections" ref={listRef}>
+				{ranges.map((entry) => {
+					const best = sectionBestFor(progress, entry.key, hand);
+					const active = entry.key === activeKey;
+					const learned = sectionLearned(
+						progress,
+						entry.key,
+						hand,
+						singleHandInRange(fullPiece, entry),
+					);
+					const bothBest =
+						best === 0 && hand !== "both"
+							? sectionBestFor(progress, entry.key, "both")
+							: 0;
+					const partialHand =
+						hand === "both" && !learned
+							? sectionBestFor(progress, entry.key, "right") >=
+									LEARNED_THRESHOLD &&
+								sectionBestFor(progress, entry.key, "left") < LEARNED_THRESHOLD
+								? "right"
+								: sectionBestFor(progress, entry.key, "left") >=
+											LEARNED_THRESHOLD &&
+										sectionBestFor(progress, entry.key, "right") <
+											LEARNED_THRESHOLD
+									? "left"
+									: null
+							: null;
+					return (
+						<button
+							key={entry.key}
+							type="button"
+							className={`pt-section${active ? " is-active" : ""}`}
+							aria-pressed={active}
+							onClick={() => onRangeChange(entry.key)}
+						>
+							<span>{entry.label}</span>
+							<span className="pt-section__meta">
+								{partialHand ? (
+									<span title={`${partialHand} hand learned`}>
+										{partialHand === "right" ? "R" : "L"} ✓
+									</span>
+								) : null}
+								{learned ? <Check size={14} aria-hidden="true" /> : null}
+								{best > 0
+									? `${best}%`
+									: bothBest > 0
+										? `Both ${bothBest}%`
+										: active && !learned
+											? "Now"
+											: ""}
+							</span>
+						</button>
+					);
+				})}
+			</div>
+		</Card>
+	);
+};
 
 const InputsCard = ({
 	microphone,
