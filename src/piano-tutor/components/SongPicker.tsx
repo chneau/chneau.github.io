@@ -133,6 +133,7 @@ export const SongPicker = ({
 				leftSection={<Music size={16} />}
 				allowDeselect={false}
 				searchable
+				nothingFoundMessage="No songs match that search."
 				searchValue={search}
 				onSearchChange={setSearch}
 				selectFirstOptionOnChange
