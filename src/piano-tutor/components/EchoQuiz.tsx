@@ -7,6 +7,7 @@ import type { EarActiveRef, EarQuizId } from "../ear-coordination";
 import { useNoteInput } from "../note-input";
 import { groupSteps, noteName, type Piece } from "../pieces";
 import { focusNotes, pickTrickyPattern, type TrickyCounts } from "../tricky";
+import { ConfirmButton } from "./ConfirmButton";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 
 type EchoPhase = "idle" | "playing" | "listening" | "done" | "failed";
@@ -293,13 +294,12 @@ export const EchoQuiz = ({
 							New pattern
 						</Button>
 					) : null}
-					<Button
-						variant="subtle"
-						leftSection={<RotateCcw size={14} />}
-						onClick={reset}
-					>
-						Reset
-					</Button>
+					<ConfirmButton
+						label="Reset"
+						confirmLabel="Tap again to reset"
+						icon={<RotateCcw size={14} />}
+						onConfirm={reset}
+					/>
 				</Group>
 			</div>
 			<Keyboard

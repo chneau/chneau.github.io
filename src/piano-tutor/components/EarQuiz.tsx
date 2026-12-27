@@ -7,6 +7,7 @@ import type { EarActiveRef, EarQuizId } from "../ear-coordination";
 import { useNoteInput } from "../note-input";
 import { noteName, type Piece, uniqueMidis } from "../pieces";
 import { focusNotes, pickPracticeNote, type TrickyCounts } from "../tricky";
+import { ConfirmButton } from "./ConfirmButton";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 
 type Quiz = {
@@ -203,13 +204,12 @@ export const EarQuiz = ({
 					>
 						{primaryLabelFor(quiz)}
 					</Button>
-					<Button
-						variant="subtle"
-						leftSection={<RotateCcw size={14} />}
-						onClick={resetQuiz}
-					>
-						Reset
-					</Button>
+					<ConfirmButton
+						label="Reset"
+						confirmLabel="Tap again to reset"
+						icon={<RotateCcw size={14} />}
+						onConfirm={resetQuiz}
+					/>
 				</Group>
 			</div>
 			<Keyboard
