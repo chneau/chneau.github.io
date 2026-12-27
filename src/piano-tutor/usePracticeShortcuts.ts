@@ -63,6 +63,12 @@ export const usePracticeShortcuts = ({
 				);
 				return;
 			}
+			if (event.key === "0") {
+				event.preventDefault();
+				onResetLoop();
+				onSpeed(1);
+				return;
+			}
 			const slower = event.key === "-" || event.key === "_";
 			const faster = event.key === "=" || event.key === "+";
 			if (!slower && !faster) return;
