@@ -19,6 +19,7 @@ import {
 	noteName,
 	type PhraseRange,
 	type Piece,
+	rangeHasHand,
 	rangesOf,
 } from "../pieces";
 import {
@@ -147,6 +148,7 @@ const MicStatusNote = ({
 type ProgressCardProps = {
 	readonly range: PhraseRange;
 	readonly ranges: readonly PhraseRange[];
+	readonly fullPiece: Piece;
 	readonly progress: PieceProgress;
 	readonly hand: HandMode;
 	readonly progressValue: number;
@@ -216,6 +218,7 @@ const progressSummary = (
 const ProgressCard = ({
 	range,
 	ranges,
+	fullPiece,
 	progress,
 	hand,
 	progressValue,
@@ -227,7 +230,16 @@ const ProgressCard = ({
 }: ProgressCardProps) => {
 	const sectionBest = sectionBestFor(progress, range.key, hand);
 	const learned = sectionLearned(progress, range.key, hand);
-	const nextUp = learned ? suggestNextRange(ranges, progress, hand) : undefined;
+	const playableRanges =
+		hand === "both"
+			? ranges
+			: ranges.filter(
+					(entry) =>
+						entry.key === "all" || rangeHasHand(fullPiece, entry, hand),
+				);
+	const nextUp = learned
+		? suggestNextRange(playableRanges, progress, hand)
+		: undefined;
 	const everythingLearned = learned && allRangesLearned(ranges, progress, hand);
 	const hasHistory =
 		progress.plays > 0 || Object.keys(progress.sections).length > 0;
@@ -706,6 +718,7 @@ export const PracticeSidebar = ({
 			<ProgressCard
 				range={range}
 				ranges={ranges}
+				fullPiece={fullPiece}
 				progress={progress}
 				hand={hand}
 				progressValue={progressValue}

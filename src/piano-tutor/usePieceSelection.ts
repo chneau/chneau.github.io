@@ -124,9 +124,15 @@ export const usePieceSelection = (): PieceSelection => {
 	);
 	const nextRangeKey = useMemo(() => {
 		const index = phrases.findIndex((entry) => entry.key === range.key);
-		const next = index >= 0 ? phrases[index + 1] : undefined;
+		if (index < 0) return null;
+		const next = phrases
+			.slice(index + 1)
+			.find(
+				(entry) =>
+					activeHand === "both" || rangeHasHand(piece, entry, activeHand),
+			);
 		return next?.key ?? null;
-	}, [phrases, range]);
+	}, [phrases, range, activeHand, piece]);
 
 	const rememberRange = useCallback(
 		(nextPieceId: string, key: string) => {
