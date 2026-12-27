@@ -89,7 +89,11 @@ export const EarTab = ({
 					keyboardActive={activeQuiz === "echo"}
 					onActivate={() => activate("echo")}
 				/>
-				<div onPointerUp={() => activate(null)} onFocus={() => activate(null)}>
+				<div
+					style={{ gridColumn: "1 / -1" }}
+					onPointerUp={() => activate(null)}
+					onFocus={() => activate(null)}
+				>
 					<TunerCard microphone={microphone} />
 				</div>
 			</SimpleGrid>
