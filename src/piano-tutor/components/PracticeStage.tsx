@@ -387,11 +387,17 @@ const NowStrip = ({
 				{tempoBpm !== piece.bpm ? <span>{tempoBpm} BPM</span> : null}
 				{activeBar !== null ? (
 					<span>
-						Bar {activeBar} of {piece.bars}
+						Bar {activeBar}
+						<span className="pt-now__bar-of"> of </span>
+						<span className="pt-now__bar-slash">/</span>
+						{piece.bars}
 					</span>
 				) : null}
 				<span>
-					{Math.min(snapshot.stepIndex + 1, total)} / {total}
+					{Math.min(snapshot.stepIndex + 1, total)}
+					<span className="pt-now__step-of"> / </span>
+					<span className="pt-now__step-slash">/</span>
+					{total}
 				</span>
 			</div>
 		</div>

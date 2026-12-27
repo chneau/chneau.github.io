@@ -214,6 +214,7 @@ export const SongPicker = ({
 						document.activeElement.blur();
 					}
 				}}
+				comboboxProps={{ width: "min(calc(100vw - 24px), 340px)" }}
 				maxDropdownHeight={
 					viewportHeight > 0
 						? Math.min(460, Math.max(180, viewportHeight - 150))
