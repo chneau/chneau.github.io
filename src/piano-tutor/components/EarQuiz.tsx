@@ -28,7 +28,8 @@ const promptFor = (quiz: Quiz | null): string => {
 		return `Yes — that was ${noteName(quiz.target)}! Press Next note to carry on.`;
 	}
 	if (quiz.attempts > 0 && quiz.lastGuess !== null) {
-		return `That was ${noteName(quiz.lastGuess)} — not quite. Listen again and try another key.`;
+		const tooHigh = quiz.lastGuess > quiz.target;
+		return `That was ${noteName(quiz.lastGuess)} — too ${tooHigh ? "high" : "low"}. Listen again and try a ${tooHigh ? "lower" : "higher"} key.`;
 	}
 	return "Which note was that?";
 };
