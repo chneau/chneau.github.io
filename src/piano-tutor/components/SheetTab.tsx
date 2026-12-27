@@ -623,14 +623,16 @@ export const SheetTab = ({
 					</Text>
 				</div>
 				<Group gap="xs" className="pt-no-print">
-					<Button
-						variant="default"
-						leftSection={<Printer size={16} />}
-						onClick={() => printSheet("section")}
-						title={`Print only ${range.label.toLowerCase()}`}
-					>
-						Print {range.label}
-					</Button>
+					{range.key === "all" ? null : (
+						<Button
+							variant="default"
+							leftSection={<Printer size={16} />}
+							onClick={() => printSheet("section")}
+							title={`Print only ${range.label.toLowerCase()}`}
+						>
+							Print {range.label}
+						</Button>
+					)}
 					<Button
 						variant="light"
 						leftSection={<Printer size={16} />}
