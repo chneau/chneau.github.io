@@ -63,8 +63,7 @@ export const usePianoActions = ({
 			notifications.show({
 				color: "green",
 				title: "Song saved",
-				message:
-					"Title, tempo and time signature were updated — notes and progress were kept.",
+				message: "Song details saved — notes and progress were kept.",
 			});
 		}
 		resetLoop();
