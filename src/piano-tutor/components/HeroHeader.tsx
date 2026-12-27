@@ -7,21 +7,22 @@ type HeroHeaderProps = {
 	readonly phrasesCount: number;
 	readonly bestAccuracy: number;
 	readonly learnedSections: number;
+	readonly learnableSections: number;
 	readonly hand: HandMode;
 	readonly streak: number;
 };
 
 const learnedLabel = (
 	learnedSections: number,
-	phrasesCount: number,
+	learnableSections: number,
 	hand: HandMode,
 ): string => {
 	const scope =
 		hand === "right" ? "right-hand" : hand === "left" ? "left-hand" : "";
-	if (learnedSections >= phrasesCount) {
+	if (learnedSections >= learnableSections) {
 		return scope ? `All ${scope} sections learned` : "All sections learned";
 	}
-	return `${learnedSections}/${phrasesCount} ${scope ? `${scope} ` : ""}sections learned`;
+	return `${learnedSections}/${learnableSections} ${scope ? `${scope} ` : ""}sections learned`;
 };
 
 export const HeroHeader = ({
@@ -29,6 +30,7 @@ export const HeroHeader = ({
 	phrasesCount,
 	bestAccuracy,
 	learnedSections,
+	learnableSections,
 	hand,
 	streak,
 }: HeroHeaderProps) => (
@@ -76,9 +78,9 @@ export const HeroHeader = ({
 			{learnedSections > 0 ? (
 				<Badge
 					variant="light"
-					color={learnedSections >= phrasesCount ? "green" : "teal"}
+					color={learnedSections >= learnableSections ? "green" : "teal"}
 				>
-					{learnedLabel(learnedSections, phrasesCount, hand)}
+					{learnedLabel(learnedSections, learnableSections, hand)}
 				</Badge>
 			) : null}
 		</Group>

@@ -17,7 +17,12 @@ import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
-import { type HandMode, type Piece, rangeHasHand } from "./pieces";
+import {
+	type HandMode,
+	type PhraseRange,
+	type Piece,
+	rangeHasHand,
+} from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { dayStreak } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, sectionLearned } from "./progress";
@@ -34,6 +39,17 @@ import { useSectionShortcuts } from "./useSectionShortcuts";
 type TabKey = "practice" | "sheet" | "ear";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
+
+const handPhrasesFor = (
+	phrases: readonly PhraseRange[],
+	piece: Piece,
+	hand: HandMode,
+): readonly PhraseRange[] =>
+	hand === "both"
+		? phrases
+		: phrases.filter(
+				(entry) => entry.key === "all" || rangeHasHand(piece, entry, hand),
+			);
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
 	{
@@ -84,6 +100,7 @@ type HeroSectionProps = {
 	readonly phrasesCount: number;
 	readonly bestAccuracy: number;
 	readonly learnedSections: number;
+	readonly learnableSections: number;
 	readonly hand: HandMode;
 	readonly streak: number;
 	readonly pieces: readonly Piece[];
@@ -100,6 +117,7 @@ const HeroSection = ({
 	phrasesCount,
 	bestAccuracy,
 	learnedSections,
+	learnableSections,
 	hand,
 	streak,
 	pieces,
@@ -116,6 +134,7 @@ const HeroSection = ({
 			phrasesCount={phrasesCount}
 			bestAccuracy={bestAccuracy}
 			learnedSections={learnedSections}
+			learnableSections={learnableSections}
 			hand={hand}
 			streak={streak}
 		/>
@@ -197,7 +216,11 @@ const PianoTutorPage = () => {
 	);
 	const recording = usePracticeRecording(sliceMidis);
 	const pieceProgress = recording.progress[piece.id] ?? EMPTY_PROGRESS;
-	const learnedSections = phrases.filter((entry) =>
+	const learnablePhrases = useMemo(
+		() => handPhrasesFor(phrases, piece, hand),
+		[phrases, hand, piece],
+	);
+	const learnedSections = learnablePhrases.filter((entry) =>
 		sectionLearned(pieceProgress, entry.key, hand),
 	).length;
 	const streak = dayStreak(recording.log, Date.now());
@@ -252,15 +275,7 @@ const PianoTutorPage = () => {
 	});
 
 	const rangeKeys = useMemo(
-		() =>
-			ranges
-				.filter(
-					(entry) =>
-						entry.key === "all" ||
-						hand === "both" ||
-						rangeHasHand(piece, entry, hand),
-				)
-				.map((entry) => entry.key),
+		() => handPhrasesFor(ranges, piece, hand).map((entry) => entry.key),
 		[ranges, hand, piece],
 	);
 	useSectionShortcuts({
@@ -302,6 +317,7 @@ const PianoTutorPage = () => {
 							phrasesCount={phrases.length}
 							bestAccuracy={pieceProgress.bestAccuracy}
 							learnedSections={learnedSections}
+							learnableSections={learnablePhrases.length}
 							hand={hand}
 							streak={streak}
 							pieces={pieces}
