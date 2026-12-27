@@ -183,6 +183,7 @@ export const SheetFollowCard = ({
 							size="xs"
 							variant="subtle"
 							aria-keyshortcuts="R"
+							title="Restart follow from the top (R)"
 							leftSection={<RotateCcw size={14} />}
 							onClick={onRestart}
 						>
