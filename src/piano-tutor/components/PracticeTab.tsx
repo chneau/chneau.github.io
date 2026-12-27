@@ -726,6 +726,7 @@ export const PracticeTab = ({
 	});
 	const { snapshot } = session;
 	const playRef = useRef<HTMLButtonElement | null>(null);
+	const [autoStarting, setAutoStarting] = useState(false);
 
 	useEffect(() => {
 		if (focusPlayRequest > 0) playRef.current?.focus();
@@ -767,8 +768,6 @@ export const PracticeTab = ({
 			setAutoStarting(false);
 		};
 	}, [autoRunToken, loopDrill, snapshot.status, session.toggle]);
-
-	const [autoStarting, setAutoStarting] = useState(false);
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
