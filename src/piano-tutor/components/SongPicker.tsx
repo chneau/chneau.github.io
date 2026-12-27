@@ -3,7 +3,7 @@ import { useViewportSize } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { Check, Link2, Music, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { CustomSong } from "../custom-song";
+import { CUSTOM_PIECE_ID, type CustomSong } from "../custom-song";
 import {
 	hasBothHands,
 	type Piece,
@@ -76,6 +76,7 @@ export const SongPicker = ({
 	const [search, setSearch] = useState<string | undefined>(undefined);
 	const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 	const copied = copiedUrl === shareUrl;
+	const isCustomPiece = piece.id === CUSTOM_PIECE_ID;
 	const copiedTimerRef = useRef(0);
 	const { height: viewportHeight } = useViewportSize();
 	useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
@@ -92,7 +93,9 @@ export const SongPicker = ({
 			notifications.show({
 				color: "green",
 				title: "Link copied",
-				message: "It opens this song, section and hand.",
+				message: isCustomPiece
+					? "Custom songs stay on this device — this link opens it here."
+					: "It opens this song, section and hand.",
 			});
 		} catch {
 			notifications.show({
@@ -206,9 +209,17 @@ export const SongPicker = ({
 					onClick={() => void handleCopyLink()}
 					className="pt-no-print pt-hero__copy"
 					aria-label={
-						copied ? "Link copied" : "Copy link to this song and section"
+						copied
+							? "Link copied"
+							: isCustomPiece
+								? "Copy link to this custom song"
+								: "Copy link to this song and section"
 					}
-					title="Copy link to this song and section"
+					title={
+						isCustomPiece
+							? "Copy link to this custom song (only works in this browser)"
+							: "Copy link to this song and section"
+					}
 				>
 					<span className="pt-hero__copy-label">
 						{copied ? "Link copied" : "Copy link"}
