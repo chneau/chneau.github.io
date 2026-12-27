@@ -636,6 +636,7 @@ export const SheetTab = ({
 					)}
 					<Button
 						variant="light"
+						title="Print the full engraved sheet"
 						leftSection={<Printer size={16} />}
 						onClick={() => printSheet("all")}
 					>
