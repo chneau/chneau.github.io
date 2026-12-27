@@ -127,6 +127,10 @@ export const usePracticeSession = ({
 
 	useEffect(() => () => engine.dispose(), [engine]);
 
+	useEffect(() => {
+		engine.setSpeed(speed);
+	}, [engine, speed]);
+
 	useEffect(
 		() =>
 			subscribe((note) => {

@@ -68,6 +68,7 @@ export type PracticeEngine = {
 	readonly playDemo: () => void;
 	readonly toggle: () => void;
 	readonly restart: () => void;
+	readonly setSpeed: (speed: number) => void;
 	readonly press: (midi: number) => KeyVerdict | undefined;
 	readonly dispose: () => void;
 	readonly getTimeBeats: () => number;
@@ -114,8 +115,9 @@ export const createPracticeEngine = (
 	const pulseBeats =
 		config.pulseBeats && config.pulseBeats > 0 ? config.pulseBeats : 1;
 	const pulsesPerBar = Math.max(1, Math.round(beatsPerBar / pulseBeats));
-	const secondsPerBeat = 60 / (config.bpm * config.speed);
-	const beatsPerSecond = 1 / secondsPerBeat;
+	let currentSpeed = config.speed;
+	let secondsPerBeat = 60 / (config.bpm * currentSpeed);
+	let beatsPerSecond = 1 / secondsPerBeat;
 	const lastStep = steps[steps.length - 1];
 	const tempoFinishBeats = Math.max(
 		lengthBeats,
@@ -441,6 +443,20 @@ export const createPracticeEngine = (
 		start();
 	};
 
+	const setSpeed = (nextSpeed: number) => {
+		if (!Number.isFinite(nextSpeed) || nextSpeed <= 0) return;
+		if (Math.abs(nextSpeed - currentSpeed) < 1e-6) return;
+		const previousRate = beatsPerSecond;
+		currentSpeed = nextSpeed;
+		secondsPerBeat = 60 / (config.bpm * currentSpeed);
+		beatsPerSecond = 1 / secondsPerBeat;
+		const ratio = beatsPerSecond / previousRate;
+		followRate = Math.min(
+			beatsPerSecond * 2,
+			Math.max(beatsPerSecond * 0.3, followRate * ratio),
+		);
+	};
+
 	const pressWait = (midi: number): KeyVerdict | undefined => {
 		if (stepIndex >= steps.length) return undefined;
 		const step = steps[stepIndex];
@@ -629,6 +645,7 @@ export const createPracticeEngine = (
 		playDemo,
 		toggle,
 		restart,
+		setSpeed,
 		press,
 		dispose,
 		getTimeBeats: () => timeBeats,
