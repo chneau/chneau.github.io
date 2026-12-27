@@ -68,6 +68,12 @@ export const usePianoActions = ({
 		removeCustom();
 		resetPiece(CUSTOM_PIECE_ID);
 		resetLoop();
+		notifications.show({
+			color: "yellow",
+			title: "Song removed",
+			message:
+				"Your custom song, progress, log, tricky notes, sheet cursor and ear stats were cleared.",
+		});
 		setFocusPlayRequest((count) => count + 1);
 	};
 
