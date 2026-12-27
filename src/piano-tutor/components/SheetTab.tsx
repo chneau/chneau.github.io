@@ -190,7 +190,7 @@ const SheetBars = ({
 										className={`pt-sheet__note${note.hand === "left" ? " pt-sheet__note--left" : ""}${offHand ? " pt-sheet__note--off-hand" : ""}${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
 										title={
 											fumbles > 0
-												? `Tricky note — fumbled ${fumbles}× in practice`
+												? `Tricky note — missed or fumbled ${fumbles}× in practice`
 												: note.hand === "left"
 													? "Left hand note"
 													: "Right hand note"

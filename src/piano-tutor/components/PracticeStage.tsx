@@ -371,7 +371,7 @@ const NowStrip = ({
 				{leadMidi !== undefined && trickyCount > 0 ? (
 					<span
 						className="pt-now__tricky"
-						title={`You fumbled ${noteName(leadMidi)} ${trickyCount}× in practice`}
+						title={`You missed or fumbled ${noteName(leadMidi)} ${trickyCount}× in practice`}
 					>
 						tricky ×{trickyCount}
 					</span>
