@@ -184,6 +184,13 @@ export const usePieceSelection = (): PieceSelection => {
 		[rememberRange, piece.id],
 	);
 
+	useEffect(() => {
+		if (!twoHands || activeHand === "both") return;
+		if (rangeHasHand(piece, range, activeHand)) return;
+		const target = phraseWithHand(piece, phrases, activeHand);
+		if (target) rememberRange(piece.id, target.key);
+	}, [twoHands, activeHand, piece, range, phrases, rememberRange]);
+
 	const openRun = useCallback(
 		(targetPieceId: string, targetRangeKey: string, targetHand: HandMode) => {
 			const nextPiece = pieces.find((entry) => entry.id === targetPieceId);
