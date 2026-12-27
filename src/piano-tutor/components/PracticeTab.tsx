@@ -64,7 +64,7 @@ import {
 	sectionLearned,
 } from "../progress";
 import type { TrickyCounts } from "../tricky";
-import type { MicrophoneController } from "../useMicrophone";
+import type { MicrophoneController, MicrophoneStatus } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
 import {
 	useLetterNamesShortcut,
@@ -161,6 +161,7 @@ type ControlsProps = {
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
 	readonly micOn: boolean;
+	readonly micStatus: MicrophoneStatus;
 	readonly lettersOn: boolean;
 	readonly canHear: boolean;
 	readonly canPlay: boolean;
@@ -368,6 +369,7 @@ const ControlGroup = ({
 	metronomeOn,
 	restartOnWrong,
 	micOn,
+	micStatus,
 	lettersOn,
 	onModeChange,
 	onSpeedChange,
@@ -503,9 +505,17 @@ const ControlGroup = ({
 		) : null}
 		<ToggleButton
 			active={micOn}
-			labelOff="Microphone off — tap to listen to your piano"
+			labelOff={
+				micStatus === "requesting"
+					? "Waiting for microphone permission — tap to cancel"
+					: "Microphone off — tap to listen to your piano"
+			}
 			labelOn="Microphone on — listening to your piano"
-			ariaOff="Turn microphone on"
+			ariaOff={
+				micStatus === "requesting"
+					? "Cancel microphone request"
+					: "Turn microphone on"
+			}
 			ariaOn="Turn microphone off"
 			onClick={onToggleMic}
 		>
@@ -542,6 +552,7 @@ const PracticeControls = ({
 	metronomeOn,
 	restartOnWrong,
 	micOn,
+	micStatus,
 	lettersOn,
 	canHear,
 	canPlay,
@@ -628,6 +639,7 @@ const PracticeControls = ({
 				metronomeOn={metronomeOn}
 				restartOnWrong={restartOnWrong}
 				micOn={micOn}
+				micStatus={micStatus}
 				lettersOn={lettersOn}
 				onModeChange={onModeChange}
 				onSpeedChange={onSpeedChange}
@@ -766,7 +778,8 @@ export const PracticeTab = ({
 
 	const [micCheckOpen, setMicCheckOpen] = useState(false);
 	const handleToolbarMicToggle = () => {
-		const turningOn = microphone.status !== "listening";
+		const turningOn =
+			microphone.status === "off" || microphone.status === "error";
 		microphone.toggle();
 		if (turningOn && loadMicCalibration() === null) setMicCheckOpen(true);
 	};
@@ -860,6 +873,7 @@ export const PracticeTab = ({
 					metronomeOn={metronomeOn}
 					restartOnWrong={restartOnWrong}
 					micOn={microphone.status === "listening"}
+					micStatus={microphone.status}
 					lettersOn={showLetters}
 					canHear={expected.length > 0}
 					canPlay={total > 0}

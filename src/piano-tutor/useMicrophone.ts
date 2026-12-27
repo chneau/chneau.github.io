@@ -220,7 +220,7 @@ export const useMicrophone = (): MicrophoneController => {
 	}, [teardown]);
 
 	const toggle = useCallback(() => {
-		if (streamRef.current) stop();
+		if (streamRef.current || startingRef.current) stop();
 		else start();
 	}, [start, stop]);
 
