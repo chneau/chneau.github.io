@@ -714,10 +714,11 @@ const TrickyNotesCard = ({
 	readonly onHandChange: (hand: HandMode) => void;
 	readonly onRangeChange: (key: string) => void;
 }) => {
-	const entries = topTricky(counts, 5);
+	const [showAll, setShowAll] = useState(false);
 	const total = Object.entries(counts).filter(
 		([key, count]) => Number.isFinite(Number(key)) && count > 0,
 	).length;
+	const entries = topTricky(counts, showAll ? total : 5);
 	const hidden = Math.max(0, total - entries.length);
 	return (
 		<Card withBorder padding="md">
@@ -777,6 +778,16 @@ const TrickyNotesCard = ({
 							? `Showing the 5 most-fumbled of ${total} tricky notes — tap one to jump to its section.`
 							: "Tap a note to jump to its section."}
 					</Text>
+					{total > 5 ? (
+						<Button
+							size="xs"
+							variant="subtle"
+							mt={4}
+							onClick={() => setShowAll((on) => !on)}
+						>
+							{showAll ? "Show top 5 only" : `Show all ${total} tricky notes`}
+						</Button>
+					) : null}
 					<Button
 						size="xs"
 						variant="light"
