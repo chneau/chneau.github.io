@@ -5,17 +5,25 @@ import { Check, Link2, Music, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CUSTOM_PIECE_ID, type CustomSong } from "../custom-song";
 import {
+	type HandMode,
 	hasBothHands,
 	type Piece,
 	phrasesOf,
+	rangeHasHand,
 	singleHandInRange,
 } from "../pieces";
-import { EMPTY_PROGRESS, type ProgressMap, sectionMastered } from "../progress";
+import {
+	EMPTY_PROGRESS,
+	handBestAccuracy,
+	type ProgressMap,
+	sectionLearned,
+} from "../progress";
 import { CustomSongModal } from "./CustomSongModal";
 
 type SongPickerProps = {
 	readonly pieces: readonly Piece[];
 	readonly piece: Piece;
+	readonly hand: HandMode;
 	readonly progress: ProgressMap;
 	readonly customSong: CustomSong | null;
 	readonly shareUrl: string;
@@ -36,16 +44,19 @@ const normalize = (value: string): string =>
 		.replace(/\p{Diacritic}/gu, "")
 		.toLowerCase();
 
-const optionMetaFor = (entry: Piece, progress: ProgressMap) => {
+const optionMetaFor = (entry: Piece, progress: ProgressMap, hand: HandMode) => {
 	const entryProgress = progress[entry.id] ?? EMPTY_PROGRESS;
-	const best = entryProgress.bestAccuracy;
-	const sections = phrasesOf(entry);
+	const best = handBestAccuracy(entry, entryProgress, hand);
+	const sections = phrasesOf(entry).filter(
+		(phrase) => hand === "both" || rangeHasHand(entry, phrase, hand),
+	);
 	const allLearned =
 		sections.length > 0 &&
 		sections.every((phrase) =>
-			sectionMastered(
+			sectionLearned(
 				entryProgress,
 				phrase.key,
+				hand,
 				singleHandInRange(entry, phrase),
 			),
 		);
@@ -71,6 +82,7 @@ const optionMetaFor = (entry: Piece, progress: ProgressMap) => {
 export const SongPicker = ({
 	pieces,
 	piece,
+	hand,
 	progress,
 	customSong,
 	shareUrl,
@@ -133,7 +145,9 @@ export const SongPicker = ({
 						if (!entry) {
 							return normalize(String(option.label ?? "")).includes(query);
 						}
-						return optionMetaFor(entry, progress).searchText.includes(query);
+						return optionMetaFor(entry, progress, hand).searchText.includes(
+							query,
+						);
 					});
 				}}
 				data={pieces.map((entry) => ({
@@ -155,7 +169,7 @@ export const SongPicker = ({
 				renderOption={({ option }) => {
 					const entry = pieces.find((item) => item.id === option.value);
 					if (!entry) return option.label;
-					const { best, allLearned } = optionMetaFor(entry, progress);
+					const { best, allLearned } = optionMetaFor(entry, progress, hand);
 					return (
 						<Group
 							justify="space-between"

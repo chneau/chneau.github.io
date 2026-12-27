@@ -196,6 +196,7 @@ const HeroSection = ({
 		<SongPicker
 			pieces={pieces}
 			piece={piece}
+			hand={hand}
 			progress={progress}
 			customSong={customSong}
 			shareUrl={shareUrl}
