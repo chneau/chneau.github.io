@@ -29,7 +29,7 @@ export const useSheetPrint = (): {
 		let timer = 0;
 		const frame = requestAnimationFrame(() => {
 			window.print();
-			timer = window.setTimeout(clear, 1000);
+			timer = window.setTimeout(clear, 30000);
 		});
 		return () => {
 			cancelAnimationFrame(frame);
