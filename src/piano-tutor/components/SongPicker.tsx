@@ -1,6 +1,7 @@
 import { Badge, Button, Group, Select, Stack, Text } from "@mantine/core";
 import { useViewportSize } from "@mantine/hooks";
-import { Music, Pencil } from "lucide-react";
+import { notifications } from "@mantine/notifications";
+import { Link2, Music, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { CustomSong } from "../custom-song";
 import { hasBothHands, type Piece, phrasesOf } from "../pieces";
@@ -12,6 +13,7 @@ type SongPickerProps = {
 	readonly piece: Piece;
 	readonly progress: ProgressMap;
 	readonly customSong: CustomSong | null;
+	readonly shareUrl: string;
 	readonly onPieceChange: (value: string | null) => void;
 	readonly onCustomSave: (song: CustomSong) => void;
 	readonly onCustomRemove: () => void;
@@ -34,6 +36,7 @@ export const SongPicker = ({
 	piece,
 	progress,
 	customSong,
+	shareUrl,
 	onPieceChange,
 	onCustomSave,
 	onCustomRemove,
@@ -41,6 +44,22 @@ export const SongPicker = ({
 	const [customOpen, setCustomOpen] = useState(false);
 	const [search, setSearch] = useState<string | undefined>(undefined);
 	const { height: viewportHeight } = useViewportSize();
+	const handleCopyLink = async () => {
+		try {
+			await navigator.clipboard.writeText(shareUrl);
+			notifications.show({
+				color: "green",
+				title: "Link copied",
+				message: "It opens this song, section and hand.",
+			});
+		} catch {
+			notifications.show({
+				color: "red",
+				title: "Couldn't copy the link",
+				message: shareUrl,
+			});
+		}
+	};
 	return (
 		<div className="pt-hero__pick">
 			<Select
@@ -133,19 +152,30 @@ export const SongPicker = ({
 					);
 				}}
 			/>
-			<Button
-				variant="subtle"
-				size="xs"
-				mt={6}
-				leftSection={customSong ? <Pencil size={14} /> : <Music size={14} />}
-				onClick={() => setCustomOpen(true)}
-				className="pt-no-print"
-				aria-label={customSong ? "Edit my song" : "Practice your own song"}
-			>
-				<span className="pt-hero__own-label">
-					{customSong ? "Edit my song" : "Practice your own song…"}
-				</span>
-			</Button>
+			<Group gap={4} mt={6} wrap="wrap">
+				<Button
+					variant="subtle"
+					size="xs"
+					leftSection={customSong ? <Pencil size={14} /> : <Music size={14} />}
+					onClick={() => setCustomOpen(true)}
+					className="pt-no-print"
+					aria-label={customSong ? "Edit my song" : "Practice your own song"}
+				>
+					<span className="pt-hero__own-label">
+						{customSong ? "Edit my song" : "Practice your own song…"}
+					</span>
+				</Button>
+				<Button
+					variant="subtle"
+					size="xs"
+					leftSection={<Link2 size={14} />}
+					onClick={() => void handleCopyLink()}
+					className="pt-no-print pt-hero__copy"
+					aria-label="Copy link to this song and section"
+				>
+					<span className="pt-hero__copy-label">Copy link</span>
+				</Button>
+			</Group>
 			{customOpen ? (
 				<CustomSongModal
 					initialSong={customSong}

@@ -1143,7 +1143,8 @@
 		padding-inline: 9px;
 	}
 
-	.pt-hero__own-label {
+	.pt-hero__own-label,
+	.pt-hero__copy-label {
 		display: none;
 	}
 

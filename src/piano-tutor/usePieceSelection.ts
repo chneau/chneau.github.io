@@ -26,6 +26,7 @@ import {
 	wholeRange,
 } from "./pieces";
 import { clearSheetFollowForPiece } from "./sheet-follow";
+import { readSharedSelection } from "./url-state";
 
 const fallbackPiece = PIECES[0] as Piece;
 
@@ -54,9 +55,18 @@ type PieceSelection = {
 };
 
 export const usePieceSelection = (): PieceSelection => {
+	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
+		loadCustomSong(),
+	);
+	const [shared] = useState(() => {
+		const parsed = readSharedSelection();
+		if (!parsed) return null;
+		if (parsed.pieceId === CUSTOM_PIECE_ID) return customSong ? parsed : null;
+		return PIECES.some((entry) => entry.id === parsed.pieceId) ? parsed : null;
+	});
 	const [storedHand, setStoredHand] = usePersistentState<string>(
 		"piano-tutor:hand",
-		"both",
+		shared?.hand ?? "both",
 	);
 	const handMode: HandMode =
 		storedHand === "left" || storedHand === "right" ? storedHand : "both";
@@ -66,14 +76,11 @@ export const usePieceSelection = (): PieceSelection => {
 	);
 	const [pieceId, setPieceId] = usePersistentState<string>(
 		"piano-tutor:piece",
-		fallbackPiece.id,
-	);
-	const [customSong, setCustomSong] = useState<CustomSong | null>(() =>
-		loadCustomSong(),
+		shared?.pieceId ?? fallbackPiece.id,
 	);
 	const [rangeKey, setRangeKey] = usePersistentState<string>(
 		"piano-tutor:range",
-		"phrase-0",
+		shared?.rangeKey ?? "phrase-0",
 	);
 	const [rangeByPiece, setRangeByPiece] = usePersistentState<
 		Readonly<Record<string, string>>

@@ -21,6 +21,7 @@ import type { HandMode, Piece } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { dayStreak } from "./practice-log";
 import { EMPTY_PROGRESS, type ProgressMap, sectionLearned } from "./progress";
+import { selectionUrl } from "./url-state";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -88,6 +89,7 @@ type HeroSectionProps = {
 	readonly pieces: readonly Piece[];
 	readonly progress: ProgressMap;
 	readonly customSong: CustomSong | null;
+	readonly shareUrl: string;
 	readonly onPieceChange: (value: string | null) => void;
 	readonly onCustomSave: (song: CustomSong) => void;
 	readonly onCustomRemove: () => void;
@@ -103,6 +105,7 @@ const HeroSection = ({
 	pieces,
 	progress,
 	customSong,
+	shareUrl,
 	onPieceChange,
 	onCustomSave,
 	onCustomRemove,
@@ -121,6 +124,7 @@ const HeroSection = ({
 			piece={piece}
 			progress={progress}
 			customSong={customSong}
+			shareUrl={shareUrl}
 			onPieceChange={onPieceChange}
 			onCustomSave={onCustomSave}
 			onCustomRemove={onCustomRemove}
@@ -288,6 +292,7 @@ const PianoTutorPage = () => {
 							pieces={pieces}
 							progress={recording.progress}
 							customSong={customSong}
+							shareUrl={selectionUrl(piece.id, range.key, hand)}
 							onPieceChange={handlePieceChange}
 							onCustomSave={handleCustomSave}
 							onCustomRemove={handleCustomRemove}
