@@ -219,15 +219,27 @@ const SheetBars = ({
 const useFollowRestartShortcut = (
 	enabled: boolean,
 	onRestart: () => void,
+	onHear?: () => void,
 ): void => {
+	const hearRef = useRef(onHear);
+	useEffect(() => {
+		hearRef.current = onHear;
+	});
 	useEffect(() => {
 		if (!enabled) return;
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
 				return;
-			if (event.key.toLowerCase() !== "r") return;
 			if (isTypingTarget(event.target)) return;
 			if (hasBlockingDialog()) return;
+			const key = event.key.toLowerCase();
+			if (event.shiftKey && key === "h") {
+				if (!hearRef.current) return;
+				event.preventDefault();
+				hearRef.current();
+				return;
+			}
+			if (event.shiftKey || key !== "r") return;
 			event.preventDefault();
 			onRestart();
 		};
@@ -579,12 +591,13 @@ export const SheetTab = ({
 
 	const { scope: printScope, print: printSheet } = useSheetPrint();
 
-	useFollowRestartShortcut(follow, resetFollow);
-
 	const followExpected = useMemo(
 		() => (follow ? remainingMidis(followState, followSteps) : NO_MIDIS),
 		[follow, followState, followSteps],
 	);
+	useFollowRestartShortcut(follow, resetFollow, () => {
+		for (const midi of followExpected) onStrike(midi);
+	});
 
 	const handleKeyStrike = (midi: number) => {
 		onStrike(midi);

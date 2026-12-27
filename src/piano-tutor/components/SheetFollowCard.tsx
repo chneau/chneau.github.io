@@ -170,7 +170,8 @@ export const SheetFollowCard = ({
 							size="xs"
 							variant="light"
 							leftSection={<Volume2 size={14} />}
-							title="Plays the next note(s) for you — it doesn't advance the follow highlight"
+							title="Plays the next note(s) for you (Shift+H) — it doesn't advance the follow highlight"
+							aria-keyshortcuts="Shift+H"
 							disabled={remaining.length === 0}
 							onClick={() => {
 								for (const midi of remaining) onPlayNote(midi);
