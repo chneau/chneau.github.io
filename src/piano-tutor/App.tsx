@@ -392,9 +392,9 @@ const PianoTutorPage = () => {
 					maw={1280}
 					mx="auto"
 					px={{ base: "sm", sm: "md", lg: "xl" }}
-					py="md"
+					py={{ base: 8, sm: "md" }}
 				>
-					<Stack gap="md">
+					<Stack gap="md" className="pt-page__stack">
 						<HeroSection
 							piece={piece}
 							phrasesCount={phrases.length}
@@ -431,7 +431,7 @@ const PianoTutorPage = () => {
 								</Tabs.Tab>
 							</Tabs.List>
 
-							<Tabs.Panel value="practice" pt="md">
+							<Tabs.Panel value="practice" pt={{ base: 8, sm: "md" }}>
 								<PracticeTab
 									key={`${piece.id}|${piece.revision ?? 0}|${range.key}|${hand}|${otherHandOn ? "duo" : "solo"}|${mode}`}
 									piece={practicePiece}
@@ -496,7 +496,7 @@ const PianoTutorPage = () => {
 								/>
 							</Tabs.Panel>
 
-							<Tabs.Panel value="sheet" pt="md">
+							<Tabs.Panel value="sheet" pt={{ base: 8, sm: "md" }}>
 								<SheetTab
 									key={`${piece.id}|${piece.revision ?? 0}`}
 									piece={piece}
@@ -513,7 +513,7 @@ const PianoTutorPage = () => {
 								/>
 							</Tabs.Panel>
 
-							<Tabs.Panel value="ear" pt="md">
+							<Tabs.Panel value="ear" pt={{ base: 8, sm: "md" }}>
 								<EarPanel
 									piece={piece}
 									microphone={microphone}

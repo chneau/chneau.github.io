@@ -1303,6 +1303,58 @@
 		display: none;
 	}
 
+	.pt-page__stack {
+		gap: 8px;
+	}
+
+	.pt-hero__badges {
+		margin-top: 6px;
+		gap: 6px 8px;
+	}
+
+	.pt-tabs .pt-sheet {
+		gap: 10px;
+	}
+
+	.pt-tabs .pt-sheet__engraved,
+	.pt-tabs .pt-sheet__follow,
+	.pt-tabs .pt-sheet__keys,
+	.pt-tabs .pt-sheet__jump {
+		padding: 12px;
+	}
+
+	.pt-tabs .mantine-Tabs-list {
+		flex-wrap: nowrap;
+	}
+
+	.pt-tabs .mantine-Tabs-tab {
+		flex: 1 1 0;
+		justify-content: center;
+		min-width: 0;
+		padding-inline: 6px;
+		font-size: 13px;
+	}
+
+	.pt-tabs .mantine-Tabs-tabSection {
+		display: none;
+	}
+
+	.pt-sheet__head .mantine-Group-root {
+		gap: 6px;
+	}
+
+	.pt-sheet__head .mantine-Button-root {
+		padding-inline: 10px;
+	}
+
+	.pt-sheet__head .mantine-Button-section {
+		display: none;
+	}
+
+	.pt-mobile-sections {
+		margin-bottom: 0;
+	}
+
 	.pt-practice__main {
 		gap: 7px;
 	}
