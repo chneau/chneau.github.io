@@ -47,6 +47,7 @@ export const usePianoActions = ({
 	const handlePieceChange = (value: string | null) => {
 		selectPiece(value);
 		resetLoop();
+		setFocusPlayRequest((count) => count + 1);
 	};
 
 	const handleCustomSave = (song: CustomSong) => {
