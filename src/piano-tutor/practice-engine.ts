@@ -69,6 +69,8 @@ export type PracticeEngine = {
 	readonly toggle: () => void;
 	readonly restart: () => void;
 	readonly setSpeed: (speed: number) => void;
+	readonly setMetronome: (on: boolean) => void;
+	readonly setRestartOnWrong: (on: boolean) => void;
 	readonly press: (midi: number) => KeyVerdict | undefined;
 	readonly dispose: () => void;
 	readonly getTimeBeats: () => number;
@@ -102,15 +104,9 @@ export const createPracticeEngine = (
 	config: PracticeEngineConfig,
 	callbacks: PracticeEngineCallbacks,
 ): PracticeEngine => {
-	const {
-		steps,
-		mode,
-		lengthBeats,
-		beatsPerBar,
-		accompaniment = [],
-		metronome,
-		restartOnWrong,
-	} = config;
+	const { steps, mode, lengthBeats, beatsPerBar, accompaniment = [] } = config;
+	let metronomeOn = config.metronome;
+	let restartOnWrongOn = config.restartOnWrong;
 	const countInBeats = Math.max(1, beatsPerBar);
 	const pulseBeats =
 		config.pulseBeats && config.pulseBeats > 0 ? config.pulseBeats : 1;
@@ -296,7 +292,7 @@ export const createPracticeEngine = (
 				changed = true;
 			}
 		}
-		if (metronome && (runKind === "demo" || mode === "tempo")) {
+		if (metronomeOn && (runKind === "demo" || mode === "tempo")) {
 			const pulseNow = Math.floor(timeBeats / pulseBeats + 1e-9);
 			while (metronomePulse < pulseNow) {
 				metronomePulse += 1;
@@ -443,6 +439,14 @@ export const createPracticeEngine = (
 		start();
 	};
 
+	const setMetronome = (on: boolean) => {
+		metronomeOn = on;
+	};
+
+	const setRestartOnWrong = (on: boolean) => {
+		restartOnWrongOn = on;
+	};
+
 	const setSpeed = (nextSpeed: number) => {
 		if (!Number.isFinite(nextSpeed) || nextSpeed <= 0) return;
 		if (Math.abs(nextSpeed - currentSpeed) < 1e-6) return;
@@ -499,7 +503,7 @@ export const createPracticeEngine = (
 		if (!step || !remainingForStep) return undefined;
 		const matchIndex = remainingForStep.indexOf(midi);
 		if (matchIndex < 0) {
-			if (restartOnWrong) {
+			if (restartOnWrongOn) {
 				const expected = [...remainingForStep];
 				resetRun();
 				tricky.push(...expected);
@@ -646,6 +650,8 @@ export const createPracticeEngine = (
 		toggle,
 		restart,
 		setSpeed,
+		setMetronome,
+		setRestartOnWrong,
 		press,
 		dispose,
 		getTimeBeats: () => timeBeats,

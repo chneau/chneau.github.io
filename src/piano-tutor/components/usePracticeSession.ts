@@ -131,6 +131,14 @@ export const usePracticeSession = ({
 		engine.setSpeed(speed);
 	}, [engine, speed]);
 
+	useEffect(() => {
+		engine.setMetronome(metronome);
+	}, [engine, metronome]);
+
+	useEffect(() => {
+		engine.setRestartOnWrong(restartOnWrong);
+	}, [engine, restartOnWrong]);
+
 	useEffect(
 		() =>
 			subscribe((note) => {
