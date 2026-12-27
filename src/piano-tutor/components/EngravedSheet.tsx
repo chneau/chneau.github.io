@@ -385,6 +385,7 @@ type EngravedSheetProps = {
 	readonly showLetters?: boolean;
 	readonly onToggleLetters?: () => void;
 	readonly onRestartFollow?: () => void;
+	readonly renderPrint?: boolean;
 };
 
 export const EngravedSheet = ({
@@ -400,6 +401,7 @@ export const EngravedSheet = ({
 	showLetters = true,
 	onToggleLetters,
 	onRestartFollow,
+	renderPrint = true,
 }: EngravedSheetProps) => {
 	const focusIndex = useMemo(() => {
 		if (focusBeat === undefined) return null;
@@ -468,7 +470,9 @@ export const EngravedSheet = ({
 					/>
 				</div>
 			</Card>
-			<PrintSheet piece={piece} tricky={tricky} showLetters={showLetters} />
+			{renderPrint ? (
+				<PrintSheet piece={piece} tricky={tricky} showLetters={showLetters} />
+			) : null}
 		</>
 	);
 };

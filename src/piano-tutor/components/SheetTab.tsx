@@ -39,9 +39,32 @@ import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
 import { useSheetFollow } from "../useSheetFollow";
+import { useSheetPrint } from "../useSheetPrint";
 import { EngravedSheet, SectionPrintSheet } from "./EngravedSheet";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
+
+const SheetSectionPrint = ({
+	active,
+	piece,
+	range,
+	tricky,
+	showLetters,
+}: {
+	readonly active: boolean;
+	readonly piece: Piece;
+	readonly range: PhraseRange;
+	readonly tricky: ReadonlySet<number>;
+	readonly showLetters: boolean;
+}) =>
+	active ? (
+		<SectionPrintSheet
+			piece={piece}
+			range={range}
+			tricky={tricky}
+			showLetters={showLetters}
+		/>
+	) : null;
 
 const FLASH_MS = 260;
 const NO_MIDIS: readonly number[] = [];
@@ -552,21 +575,7 @@ export const SheetTab = ({
 		? followPrompt(followState, followSteps, followHand)
 		: undefined;
 
-	useEffect(() => {
-		const clearPrintScope = () => {
-			delete document.body.dataset.printScope;
-		};
-		window.addEventListener("afterprint", clearPrintScope);
-		return () => {
-			window.removeEventListener("afterprint", clearPrintScope);
-			clearPrintScope();
-		};
-	}, []);
-
-	const printSheet = (scope: "all" | "section") => {
-		document.body.dataset.printScope = scope;
-		window.print();
-	};
+	const { request: printRequest, print: printSheet } = useSheetPrint();
 
 	useFollowRestartShortcut(follow, resetFollow);
 
@@ -707,9 +716,11 @@ export const SheetTab = ({
 				onRestartFollow={
 					follow && followState.cursor > 0 ? resetFollow : undefined
 				}
+				renderPrint={printRequest !== null}
 			/>
 
-			<SectionPrintSheet
+			<SheetSectionPrint
+				active={printRequest === "section"}
 				piece={piece}
 				range={range}
 				tricky={trickySet}
