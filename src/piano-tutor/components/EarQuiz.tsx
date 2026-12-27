@@ -150,6 +150,8 @@ export const EarQuiz = ({
 	};
 
 	const resetQuiz = () => {
+		window.clearTimeout(flashTimerRef.current);
+		setFlash(null);
 		setQuiz(null);
 		setStats(EMPTY_EAR_STATS);
 	};
@@ -208,7 +210,7 @@ export const EarQuiz = ({
 					</Button>
 					<ConfirmButton
 						label="Reset"
-						confirmLabel="Tap again to reset"
+						confirmLabel="Tap again to reset quiz and stats"
 						icon={<RotateCcw size={14} />}
 						onConfirm={resetQuiz}
 					/>

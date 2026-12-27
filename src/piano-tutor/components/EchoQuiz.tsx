@@ -199,6 +199,8 @@ export const EchoQuiz = ({
 
 	const reset = () => {
 		stopTimers();
+		window.clearTimeout(flashTimerRef.current);
+		setFlash(null);
 		setState(null);
 		setStats(EMPTY_ECHO_STATS);
 	};
@@ -298,7 +300,7 @@ export const EchoQuiz = ({
 					) : null}
 					<ConfirmButton
 						label="Reset"
-						confirmLabel="Tap again to reset"
+						confirmLabel="Tap again to reset quiz and stats"
 						icon={<RotateCcw size={14} />}
 						onConfirm={reset}
 					/>
