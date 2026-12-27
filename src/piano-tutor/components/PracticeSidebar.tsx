@@ -109,8 +109,7 @@ const MidiStatus = ({ midi }: { readonly midi: MidiController }) => {
 			</Text>
 		) : (
 			<Text size="xs" c="dimmed" role="status" aria-live="polite">
-				No keyboard detected yet — plug one in and it will appear here
-				automatically.
+				No keyboard detected yet — it will appear here automatically.
 			</Text>
 		);
 	}
