@@ -413,16 +413,27 @@ const handsTextOf = (piece: Piece): string => {
 const SheetFooter = ({
 	usedMidis,
 	piece,
+	hand,
 }: {
 	readonly usedMidis: readonly number[];
 	readonly piece: Piece;
-}) => (
-	<Text size="xs" c="dimmed" className="pt-sheet__foot">
-		{noteName(usedMidis[0] ?? 60)} to{" "}
-		{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
-		{piece.notes.length === 1 ? "note" : "notes"} · {handsTextOf(piece)}
-	</Text>
-);
+	readonly hand: HandMode;
+}) => {
+	const handCount =
+		hand === "both"
+			? piece.notes.length
+			: piece.notes.filter((note) =>
+					hand === "left" ? note.hand === "left" : note.hand !== "left",
+				).length;
+	return (
+		<Text size="xs" c="dimmed" className="pt-sheet__foot">
+			{noteName(usedMidis[0] ?? 60)} to{" "}
+			{noteName(usedMidis[usedMidis.length - 1] ?? 60)} · {piece.notes.length}{" "}
+			{piece.notes.length === 1 ? "note" : "notes"} · {handsTextOf(piece)}
+			{hand === "both" ? "" : ` · ${handCount} in the ${hand} hand`}
+		</Text>
+	);
+};
 
 export const SheetTab = ({
 	piece,
@@ -696,7 +707,7 @@ export const SheetTab = ({
 				onPickBar={handlePickBar}
 			/>
 
-			<SheetFooter usedMidis={usedMidis} piece={piece} />
+			<SheetFooter usedMidis={usedMidis} piece={piece} hand={hand} />
 		</Stack>
 	);
 };
