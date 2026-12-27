@@ -163,6 +163,7 @@ const PasteImport = ({
 			{open ? (
 				<Stack gap="xs">
 					<Textarea
+						autoFocus
 						label="Paste sheet text"
 						description="Paste an ABC tune or MusicXML text — both hands, chords and repeats are kept."
 						placeholder={
