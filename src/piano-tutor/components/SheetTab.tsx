@@ -13,6 +13,7 @@ import {
 	type Piece,
 	type PieceNote,
 	type PracticeStep,
+	pieceForHand,
 	pitchLetter,
 	rangeHasHand,
 	singleHandInRange,
@@ -213,6 +214,7 @@ const useFollowRestartShortcut = (
 
 const SheetKeysCard = ({
 	piece,
+	hand,
 	letters,
 	usedMidis,
 	expectedMidis,
@@ -223,6 +225,7 @@ const SheetKeysCard = ({
 	onStrike,
 }: {
 	readonly piece: Piece;
+	readonly hand: HandMode;
 	readonly letters: readonly string[];
 	readonly usedMidis: readonly number[];
 	readonly expectedMidis: readonly number[];
@@ -237,7 +240,11 @@ const SheetKeysCard = ({
 }) => (
 	<Card withBorder padding="md" className="pt-no-print pt-sheet__keys">
 		<Group justify="space-between" gap="xs" mb="xs">
-			<Text fw={600}>The keys this piece uses</Text>
+			<Text fw={600}>
+				{hand === "both"
+					? "The keys this piece uses"
+					: `The keys the ${hand} hand uses`}
+			</Text>
 			<Group gap={6}>
 				{trickyNotes.length > 0 ? (
 					<Badge variant="light" color="red">
@@ -456,9 +463,23 @@ export const SheetTab = ({
 	onStrike,
 }: SheetTabProps) => {
 	const bars = useMemo(() => barsOf(piece), [piece]);
-	const usedMidis = useMemo(() => uniqueMidis(piece.notes), [piece]);
-	const letters = useMemo(() => usedKeyLetters(piece.notes), [piece]);
-	const trickyNotes = useMemo(() => topTricky(tricky, 5), [tricky]);
+	const keyPiece = useMemo(
+		() => (hand === "both" ? piece : pieceForHand(piece, hand)),
+		[piece, hand],
+	);
+	const usedMidis = useMemo(() => uniqueMidis(keyPiece.notes), [keyPiece]);
+	const fullUsedMidis = useMemo(() => uniqueMidis(piece.notes), [piece]);
+	const letters = useMemo(() => usedKeyLetters(keyPiece.notes), [keyPiece]);
+	const trickyNotes = useMemo(() => {
+		if (hand === "both") return topTricky(tricky, 5);
+		const allowed = new Set(usedMidis);
+		return topTricky(
+			Object.fromEntries(
+				Object.entries(tricky).filter(([midi]) => allowed.has(Number(midi))),
+			),
+			5,
+		);
+	}, [tricky, hand, usedMidis]);
 	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
 	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
 	const followHand = hand;
@@ -622,7 +643,8 @@ export const SheetTab = ({
 			</div>
 
 			<SheetKeysCard
-				piece={piece}
+				piece={keyPiece}
+				hand={hand}
 				letters={letters}
 				usedMidis={usedMidis}
 				expectedMidis={followExpected}
@@ -714,7 +736,7 @@ export const SheetTab = ({
 				onPickBar={handlePickBar}
 			/>
 
-			<SheetFooter usedMidis={usedMidis} piece={piece} hand={hand} />
+			<SheetFooter usedMidis={fullUsedMidis} piece={piece} hand={hand} />
 		</Stack>
 	);
 };
