@@ -248,7 +248,7 @@ const NotesStep = ({
 export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 	const [phase, setPhase] = useState<"room" | "notes">("room");
 	const [noiseLevel, setNoiseLevel] = useState<number | null>(null);
-	const { status, start, error, reloadCalibration } = microphone;
+	const { status, start, stop, error, reloadCalibration } = microphone;
 	useEffect(() => {
 		if (status === "off") start();
 	}, [status, start]);
@@ -256,11 +256,15 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 		setNoiseLevel(noise);
 		setPhase("notes");
 	}, []);
+	const handleClose = () => {
+		if (status === "requesting") stop();
+		onClose();
+	};
 	const listening = status === "listening";
 	return (
 		<Modal
 			opened
-			onClose={onClose}
+			onClose={handleClose}
 			title="Microphone check"
 			centered
 			size="lg"
