@@ -4,6 +4,7 @@ import {
 	Badge,
 	Button,
 	Group,
+	Loader,
 	SegmentedControl,
 	Select,
 	Text,
@@ -355,6 +356,11 @@ const ToggleButton = ({
 	</Tooltip>
 );
 
+const micIconFor = (status: MicrophoneStatus, micOn: boolean) => {
+	if (status === "requesting") return <Loader size={16} />;
+	return micOn ? <Mic size={16} /> : <MicOff size={16} />;
+};
+
 const ControlGroup = ({
 	mode,
 	speed,
@@ -522,7 +528,7 @@ const ControlGroup = ({
 			ariaOn="Turn microphone off"
 			onClick={onToggleMic}
 		>
-			{micOn ? <Mic size={16} /> : <MicOff size={16} />}
+			{micIconFor(micStatus, micOn)}
 		</ToggleButton>
 		<ToggleButton
 			active={soundOn}
