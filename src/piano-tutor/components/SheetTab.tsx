@@ -669,6 +669,48 @@ export const SheetTab = ({
 				</Group>
 			</div>
 
+			<EngravedSheet
+				piece={piece}
+				highlightIndex={highlightIndex}
+				focusBeat={!follow && range.startBar > 1 ? range.startBeat : undefined}
+				doneCount={follow && !followFullIndex ? followState.cursor : 0}
+				doneIndices={doneIndices}
+				wrong={flash?.verdict === "wrong"}
+				tricky={trickySet}
+				onPickStep={handlePickBar}
+				pickAction={follow ? "start following here" : "tap to practise"}
+				showLetters={showLetters}
+				onToggleLetters={() => setShowLetters(!showLetters)}
+				onRestartFollow={
+					follow && followState.cursor > 0 ? resetFollow : undefined
+				}
+				renderPrint={printScope === "all"}
+			/>
+
+			<SheetSectionPrint
+				active={printScope === "section"}
+				piece={piece}
+				range={range}
+				tricky={trickySet}
+				showLetters={showLetters}
+			/>
+
+			<SheetFollowCard
+				follow={follow}
+				onFollowChange={handleFollowChange}
+				state={followState}
+				steps={followSteps}
+				hand={followHand}
+				twoHands={twoHands}
+				onHandChange={onHandChange}
+				microphone={microphone}
+				onRestart={resetFollow}
+				onPlayNote={onStrike}
+				onOpenPractice={
+					followDone ? () => onPracticeRange(range.key) : undefined
+				}
+			/>
+
 			<SheetKeysCard
 				piece={keyPiece}
 				hand={hand}
@@ -698,48 +740,6 @@ export const SheetTab = ({
 				sectionProgress={sectionProgress}
 				hand={hand}
 				onPracticeRange={onPracticeRange}
-			/>
-
-			<SheetFollowCard
-				follow={follow}
-				onFollowChange={handleFollowChange}
-				state={followState}
-				steps={followSteps}
-				hand={followHand}
-				twoHands={twoHands}
-				onHandChange={onHandChange}
-				microphone={microphone}
-				onRestart={resetFollow}
-				onPlayNote={onStrike}
-				onOpenPractice={
-					followDone ? () => onPracticeRange(range.key) : undefined
-				}
-			/>
-
-			<EngravedSheet
-				piece={piece}
-				highlightIndex={highlightIndex}
-				focusBeat={!follow && range.startBar > 1 ? range.startBeat : undefined}
-				doneCount={follow && !followFullIndex ? followState.cursor : 0}
-				doneIndices={doneIndices}
-				wrong={flash?.verdict === "wrong"}
-				tricky={trickySet}
-				onPickStep={handlePickBar}
-				pickAction={follow ? "start following here" : "tap to practise"}
-				showLetters={showLetters}
-				onToggleLetters={() => setShowLetters(!showLetters)}
-				onRestartFollow={
-					follow && followState.cursor > 0 ? resetFollow : undefined
-				}
-				renderPrint={printScope === "all"}
-			/>
-
-			<SheetSectionPrint
-				active={printScope === "section"}
-				piece={piece}
-				range={range}
-				tricky={trickySet}
-				showLetters={showLetters}
 			/>
 
 			<SheetLegend

@@ -37,15 +37,26 @@ const isKeysCardVisible = (): boolean => {
 	return visible >= 48;
 };
 
-const applyDoneColors = (
+const applySheetColors = (
 	result: EngraveResult,
 	done: number | ReadonlySet<number>,
+	current: number | null,
 ): void => {
 	result.labels.forEach((label, index) => {
 		if (!label) return;
 		const base = label.getAttribute("data-base") ?? "#2563eb";
 		const played = typeof done === "number" ? index < done : done.has(index);
 		label.setAttribute("fill", played ? "#16a34a" : base);
+		if (!played && index === current) {
+			label.setAttribute("stroke", "#ffd166");
+			label.setAttribute("stroke-width", "2.8");
+		} else if (label.getAttribute("data-tricky") === "1") {
+			label.setAttribute("stroke", "#e5484d");
+			label.setAttribute("stroke-width", "1.8");
+		} else {
+			label.removeAttribute("stroke");
+			label.removeAttribute("stroke-width");
+		}
 	});
 };
 
@@ -72,6 +83,7 @@ const SheetCanvas = ({
 	const doneRef = useRef<number | ReadonlySet<number>>(
 		doneIndices ?? doneCount,
 	);
+	const currentRef = useRef<number | null>(highlightIndex);
 
 	useEffect(() => {
 		const element = hostRef.current;
@@ -105,7 +117,7 @@ const SheetCanvas = ({
 			pickAction,
 			tempoBpm,
 		);
-		applyDoneColors(result, doneRef.current);
+		applySheetColors(result, doneRef.current, currentRef.current);
 		sheetRef.current = result;
 		setSheet(result);
 	}, [
@@ -123,8 +135,10 @@ const SheetCanvas = ({
 	useEffect(() => {
 		const done = doneIndices ?? doneCount;
 		doneRef.current = done;
-		if (sheetRef.current) applyDoneColors(sheetRef.current, done);
-	}, [doneCount, doneIndices]);
+		currentRef.current = highlightIndex;
+		if (sheetRef.current)
+			applySheetColors(sheetRef.current, done, highlightIndex);
+	}, [doneCount, doneIndices, highlightIndex]);
 
 	const focusedRef = useRef(false);
 
@@ -185,10 +199,20 @@ const SheetCanvas = ({
 				const scale = container.scrollHeight / sheet.height;
 				const center = ((current.top + current.bottom) / 2) * scale;
 				const max = container.scrollHeight - container.clientHeight;
-				container.scrollTo({
-					top: Math.max(0, Math.min(max, center - container.clientHeight / 2)),
-					behavior: "smooth",
-				});
+				const targetScroll = Math.max(
+					0,
+					Math.min(max, center - container.clientHeight / 2),
+				);
+				container.scrollTo({ top: targetScroll, behavior: "smooth" });
+				if (isKeysCardVisible()) return;
+				const rect = container.getBoundingClientRect();
+				const noteY = rect.top + center - targetScroll;
+				if (noteY < 60 || noteY > window.innerHeight - 100) {
+					window.scrollTo({
+						top: Math.max(0, window.scrollY + rect.top - 80),
+						behavior: "smooth",
+					});
+				}
 				return;
 			}
 			if (isKeysCardVisible()) return;
@@ -412,11 +436,7 @@ export const EngravedSheet = ({
 	}, [piece.notes, focusBeat]);
 	return (
 		<>
-			<Card
-				withBorder
-				padding="md"
-				className={`pt-sheet__engraved${piece.bars > 24 ? " pt-sheet__engraved--long" : ""}`}
-			>
+			<Card withBorder padding="md" className="pt-sheet__engraved">
 				<Group
 					justify="space-between"
 					align="center"
@@ -450,12 +470,9 @@ export const EngravedSheet = ({
 						) : null}
 					</Group>
 				</Group>
-				<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
-					Generated in your browser from the song’s notes. Tap any note to
-					practise its section — or, with “Follow my playing” on, to start
-					following from there. Turn letter names off to read the plain notes
-					(or press N). With follow on the highlight follows the note your
-					microphone hears and played notes turn green.
+				<Text size="sm" c="dimmed" mt={4} mb="xs" className="pt-no-print">
+					Tap a note to practise (or start following). The gold ring marks your
+					next note; played labels turn green — N hides letter names.
 				</Text>
 				<div className="pt-engrave">
 					<SheetCanvas

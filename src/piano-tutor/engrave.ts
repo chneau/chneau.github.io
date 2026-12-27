@@ -324,6 +324,7 @@ const appendLabel = (
 	pill.setAttribute("fill", fill);
 	pill.setAttribute("data-base", fill);
 	if (tricky) {
+		pill.setAttribute("data-tricky", "1");
 		pill.setAttribute("stroke", "#e5484d");
 		pill.setAttribute("stroke-width", "1.8");
 	}

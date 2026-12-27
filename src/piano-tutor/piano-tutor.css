@@ -877,8 +877,8 @@
 	position: relative;
 }
 
-.pt-sheet__engraved--long .pt-engrave {
-	max-height: 80vh;
+.pt-sheet__engraved .pt-engrave {
+	max-height: 72vh;
 	overflow: auto;
 	scrollbar-width: thin;
 }
@@ -1109,37 +1109,8 @@
 }
 
 @media (max-width: 640px) {
-	.pt-sheet__head {
-		order: 0;
-	}
-
-	.pt-sheet__follow {
-		order: 1;
-	}
-
-	.pt-sheet__engraved {
-		order: 2;
-	}
-
-	.pt-sheet__keys {
-		order: 3;
-	}
-
-	.pt-sheet__jump {
-		order: 4;
-	}
-
-	.pt-sheet__legend {
-		order: 5;
-	}
-
-	.pt-sheet__bars,
-	.pt-sheet__barlist {
-		order: 6;
-	}
-
-	.pt-sheet__foot {
-		order: 7;
+	.pt-sheet__engraved .pt-engrave {
+		max-height: 58vh;
 	}
 
 	.pt-hero__blurb,

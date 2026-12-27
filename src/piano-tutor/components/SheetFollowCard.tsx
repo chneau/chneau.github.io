@@ -109,21 +109,33 @@ export const SheetFollowCard = ({
 	return (
 		<Card withBorder padding="md" className="pt-no-print pt-sheet__follow">
 			<Text fw={600}>Play along on the sheet</Text>
-			<Switch
-				mt="xs"
-				checked={follow}
-				onChange={(event) => onFollowChange(event.currentTarget.checked)}
-				label="Follow my playing"
-				description="Play on your piano — the microphone, a MIDI keyboard, the keys below or typing A–' light each note as you go. Tap any note on the sheet below to start from it."
-			/>
-			<Switch
-				mt="xs"
-				checked={microphone.status === "listening"}
-				disabled={microphone.status === "requesting"}
-				onChange={handleMicToggle}
-				label="Microphone"
-				description="Listens to your own piano for this sheet."
-			/>
+			<Group gap="xs" mt="xs" align="center">
+				<Switch
+					size="sm"
+					checked={follow}
+					onChange={(event) => onFollowChange(event.currentTarget.checked)}
+					label="Follow my playing"
+				/>
+				<Switch
+					size="sm"
+					checked={microphone.status === "listening"}
+					disabled={microphone.status === "requesting"}
+					onChange={handleMicToggle}
+					label="Microphone"
+				/>
+				<Button
+					size="xs"
+					variant="subtle"
+					leftSection={<Mic size={14} />}
+					onClick={openCheck}
+				>
+					{calibrated ? "Mic check again" : "Check microphone"}
+				</Button>
+			</Group>
+			<Text size="xs" c="dimmed" mt={6}>
+				Play on your piano — the microphone, a MIDI keyboard, the on-screen keys
+				or typing A–' light each note as you go.
+			</Text>
 			{microphone.status === "requesting" ? (
 				<Group gap="xs" mt="xs" align="center">
 					<Text size="xs" c="dimmed" role="status" aria-live="polite">
@@ -149,15 +161,6 @@ export const SheetFollowCard = ({
 					</Group>
 				</Alert>
 			) : null}
-			<Button
-				size="xs"
-				variant="subtle"
-				mt={6}
-				leftSection={<Mic size={14} />}
-				onClick={openCheck}
-			>
-				{calibrated ? "Mic check again" : "Check microphone"}
-			</Button>
 			{checkOpen ? (
 				<MicCheckModal
 					microphone={microphone}
