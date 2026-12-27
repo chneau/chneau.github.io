@@ -291,7 +291,7 @@ const ProgressCard = ({
 			{hasHistory ? (
 				<ConfirmButton
 					label="Reset this song's progress"
-					confirmLabel="Tap again to clear best, log, tricky notes, sheet cursor and ear stats"
+					confirmLabel="Tap again to clear best, log, tricky notes, sheet cursor, ear stats and loop speed"
 					onConfirm={onReset}
 					size="xs"
 					fullWidth
