@@ -380,10 +380,25 @@ const lowestBassSteps = (piece: Piece): number => {
 		: 0;
 };
 
+const highestBassStepsAbove = (piece: Piece): number => {
+	const diatonicOf = (midi: number): number =>
+		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
+	const highestBass = piece.notes
+		.filter((note) => note.hand === "left")
+		.reduce(
+			(high, note) => Math.max(high, note.midi),
+			Number.NEGATIVE_INFINITY,
+		);
+	return Number.isFinite(highestBass)
+		? Math.max(0, diatonicOf(highestBass) - diatonicOf(57))
+		: 0;
+};
+
 const geometryOf = (
 	piece: Piece,
 ): {
 	readonly grand: boolean;
+	readonly bassOffset: number;
 	readonly systemPitch: number;
 	readonly bottomExtent: number;
 } => {
@@ -392,6 +407,7 @@ const geometryOf = (
 		if (singleClefOf(piece) !== "bass") {
 			return {
 				grand,
+				bassOffset: GRAND_STAVE_OFFSET,
 				systemPitch: LINE_DISTANCE * 8,
 				bottomExtent: 154,
 			};
@@ -400,16 +416,22 @@ const geometryOf = (
 			8 * LINE_DISTANCE + lowestBassSteps(piece) * (LINE_DISTANCE / 2);
 		return {
 			grand,
+			bassOffset: GRAND_STAVE_OFFSET,
 			systemPitch: lowestRel + 4,
 			bottomExtent: lowestRel + 56,
 		};
 	}
+	const bassOffset = Math.max(
+		GRAND_STAVE_OFFSET,
+		4 * LINE_DISTANCE + 12 + highestBassStepsAbove(piece) * (LINE_DISTANCE / 2),
+	);
 	const grandLowestRel =
-		GRAND_STAVE_OFFSET +
+		bassOffset +
 		8 * LINE_DISTANCE +
 		lowestBassSteps(piece) * (LINE_DISTANCE / 2);
 	return {
 		grand,
+		bassOffset,
 		systemPitch: grandLowestRel + 4,
 		bottomExtent: grandLowestRel + 56,
 	};
@@ -466,7 +488,7 @@ export const renderEngravedSheet = (
 	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
 	const bassNotes = piece.notes.filter((note) => note.hand === "left");
-	const { grand, systemPitch, bottomExtent } = geometryOf(piece);
+	const { grand, bassOffset, systemPitch, bottomExtent } = geometryOf(piece);
 	const primaryClef: Clef = grand ? "treble" : singleClefOf(piece);
 	const topPad = primaryClef === "bass" && !grand ? 28 : 12;
 	const height = topPad + (systemCount - 1) * systemPitch + bottomExtent;
@@ -510,7 +532,7 @@ export const renderEngravedSheet = (
 		const usableTotal = logicalWidth - marginX * 2;
 		const barWidth = Math.max(120, (usableTotal - extra) / barsInSystem);
 		const y = topPad + systemIndex * systemPitch;
-		const bassY = y + GRAND_STAVE_OFFSET;
+		const bassY = y + bassOffset;
 		const ties: StaveTie[] = [];
 		const drawn: Array<{
 			readonly note: StaveNote;
