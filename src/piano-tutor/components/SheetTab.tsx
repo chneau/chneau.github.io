@@ -263,7 +263,7 @@ const SheetKeysCard = ({
 		<Keyboard
 			low={piece.range[0]}
 			high={piece.range[1]}
-			label={`Keys used in ${piece.title} — tap to hear them`}
+			label={`Keys used in ${piece.title}${hand === "both" ? "" : ` for the ${hand} hand`} — tap to hear them`}
 			used={usedMidis}
 			expected={expectedMidis}
 			flash={flash}

@@ -470,7 +470,7 @@ export const PracticeStage = ({
 			<Keyboard
 				low={sectionRange[0]}
 				high={sectionRange[1]}
-				label={`Piano keys for ${piece.title}`}
+				label={`Piano keys for ${piece.title} — ${range.label}${hand === "both" ? "" : ` · ${hand} hand`}`}
 				expected={expected}
 				flash={flash}
 				onStrike={strike}
