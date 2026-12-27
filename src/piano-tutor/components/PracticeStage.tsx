@@ -1,6 +1,13 @@
 import { Badge, Button, Group, Text } from "@mantine/core";
 import { Play } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type KeyboardEvent as ReactKeyboardEvent,
+	type ReactNode,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import {
 	beatCountLabel,
 	groupSteps,
@@ -32,6 +39,13 @@ import { Keyboard } from "./Keyboard";
 import { StageCanvas } from "./StageCanvas";
 import type { PracticeSession } from "./usePracticeSession";
 
+const focusableIn = (dialog: HTMLDialogElement): readonly HTMLElement[] =>
+	Array.from(
+		dialog.querySelectorAll<HTMLElement>(
+			'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+		),
+	);
+
 const OverlayDialog = ({
 	titleId,
 	children,
@@ -43,6 +57,20 @@ const OverlayDialog = ({
 	useEffect(() => {
 		dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
 	}, []);
+	const onKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
+		if (event.key !== "Tab") return;
+		const items = focusableIn(event.currentTarget);
+		const first = items[0];
+		const last = items[items.length - 1];
+		if (!first || !last) return;
+		if (event.shiftKey && document.activeElement === first) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && document.activeElement === last) {
+			event.preventDefault();
+			first.focus();
+		}
+	};
 	return (
 		<div className="pt-overlay">
 			<dialog
@@ -51,6 +79,7 @@ const OverlayDialog = ({
 				className="pt-overlay__card"
 				aria-modal="true"
 				aria-labelledby={titleId}
+				onKeyDown={onKeyDown}
 			>
 				{children}
 			</dialog>
