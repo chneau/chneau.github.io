@@ -223,13 +223,11 @@ const ProgressCard = ({
 	const onlyHand = onlyHandOf(range);
 	const sectionBest = sectionBestForHand(progress, range.key, hand, onlyHand);
 	const learned = sectionLearned(progress, range.key, hand, onlyHand);
-	const playableRanges =
-		hand === "both"
-			? ranges
-			: ranges.filter(
-					(entry) =>
-						entry.key === "all" || rangeHasHand(fullPiece, entry, hand),
-				);
+	const playableRanges = ranges.filter(
+		(entry) =>
+			entry.key !== "all" &&
+			(hand === "both" || rangeHasHand(fullPiece, entry, hand)),
+	);
 	const nextUp = learned
 		? suggestNextRange(playableRanges, progress, hand, onlyHandOf)
 		: undefined;
