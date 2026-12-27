@@ -1,11 +1,12 @@
 import { Badge, Group, Text, Title } from "@mantine/core";
 import { Flame, Lightbulb } from "lucide-react";
 import type { HandMode, Piece } from "../pieces";
+import { handBestAccuracy, type PieceProgress } from "../progress";
 
 type HeroHeaderProps = {
 	readonly piece: Piece;
 	readonly phrasesCount: number;
-	readonly bestAccuracy: number;
+	readonly progress: PieceProgress;
 	readonly learnedSections: number;
 	readonly learnableSections: number;
 	readonly hand: HandMode;
@@ -28,7 +29,7 @@ const learnedLabel = (
 export const HeroHeader = ({
 	piece,
 	phrasesCount,
-	bestAccuracy,
+	progress,
 	learnedSections,
 	learnableSections,
 	hand,
@@ -41,6 +42,7 @@ export const HeroHeader = ({
 			: piece.notes.filter((note) =>
 					hand === "left" ? note.hand === "left" : note.hand !== "left",
 				).length;
+	const bestAccuracy = handBestAccuracy(piece, progress, hand);
 	return (
 		<div>
 			<Group gap="xs" align="center">

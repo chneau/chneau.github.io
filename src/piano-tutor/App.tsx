@@ -155,7 +155,6 @@ const PAGE_FOOTER = (
 type HeroSectionProps = {
 	readonly piece: Piece;
 	readonly phrasesCount: number;
-	readonly bestAccuracy: number;
 	readonly learnedSections: number;
 	readonly learnableSections: number;
 	readonly hand: HandMode;
@@ -172,7 +171,6 @@ type HeroSectionProps = {
 const HeroSection = ({
 	piece,
 	phrasesCount,
-	bestAccuracy,
 	learnedSections,
 	learnableSections,
 	hand,
@@ -189,7 +187,7 @@ const HeroSection = ({
 		<HeroHeader
 			piece={piece}
 			phrasesCount={phrasesCount}
-			bestAccuracy={bestAccuracy}
+			progress={progress[piece.id] ?? EMPTY_PROGRESS}
 			learnedSections={learnedSections}
 			learnableSections={learnableSections}
 			hand={hand}
@@ -377,7 +375,6 @@ const PianoTutorPage = () => {
 						<HeroSection
 							piece={piece}
 							phrasesCount={phrases.length}
-							bestAccuracy={pieceProgress.bestAccuracy}
 							learnedSections={learnedSections}
 							learnableSections={learnablePhrases.length}
 							hand={hand}

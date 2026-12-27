@@ -1,4 +1,10 @@
-import type { HandMode, PhraseRange } from "./pieces";
+import {
+	type HandMode,
+	type PhraseRange,
+	type Piece,
+	rangesOf,
+	singleHandInRange,
+} from "./pieces";
 import type { PracticeResult } from "./practice-engine";
 
 export type PieceProgress = {
@@ -99,6 +105,21 @@ export const allRangesLearned = (
 			: sectionBestForHand(progress, range.key, hand, onlyHand) >=
 					LEARNED_THRESHOLD;
 	});
+
+export const handBestAccuracy = (
+	piece: Piece,
+	progress: PieceProgress,
+	hand: HandMode,
+): number => {
+	if (hand === "both") return progress.bestAccuracy;
+	return rangesOf(piece).reduce((best, range) => {
+		const onlyHand = singleHandInRange(piece, range);
+		if (onlyHand !== null && onlyHand !== hand) return best;
+		const shared =
+			onlyHand === hand ? sectionBestFor(progress, range.key, "both") : 0;
+		return Math.max(best, sectionBestFor(progress, range.key, hand), shared);
+	}, 0);
+};
 
 export const recordPractice = (
 	map: ProgressMap,
