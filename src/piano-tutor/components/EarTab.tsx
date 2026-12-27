@@ -73,6 +73,7 @@ export const EarTab = ({
 					key={`ear-${piece.id}-${piece.revision ?? 0}-${hand}`}
 					piece={quizPiece}
 					tricky={tricky}
+					statsKey={`${piece.id}:${piece.revision ?? 0}:${hand}`}
 					quizId="ear"
 					activeRef={activeRef}
 					keyboardActive={activeQuiz === "ear"}
@@ -82,6 +83,7 @@ export const EarTab = ({
 					key={`echo-${piece.id}-${piece.revision ?? 0}-${hand}`}
 					piece={quizPiece}
 					tricky={tricky}
+					statsKey={`${piece.id}:${piece.revision ?? 0}:${hand}`}
 					quizId="echo"
 					activeRef={activeRef}
 					keyboardActive={activeQuiz === "echo"}

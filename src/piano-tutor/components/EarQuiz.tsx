@@ -1,6 +1,7 @@
 import { Badge, Button, Card, Group, Text, Title } from "@mantine/core";
 import { Ear, RotateCcw, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { playTone, primeAudio } from "../audio";
 import type { EarActiveRef, EarQuizId } from "../ear-coordination";
 import { useNoteInput } from "../note-input";
@@ -20,6 +21,8 @@ type EarStats = {
 	readonly firstTry: number;
 	readonly streak: number;
 };
+
+const EMPTY_EAR_STATS: EarStats = { answered: 0, firstTry: 0, streak: 0 };
 
 const FLASH_MS = 260;
 
@@ -43,6 +46,7 @@ const primaryLabelFor = (quiz: Quiz | null): string => {
 export const EarQuiz = ({
 	piece,
 	tricky,
+	statsKey,
 	quizId,
 	activeRef,
 	keyboardActive,
@@ -50,6 +54,7 @@ export const EarQuiz = ({
 }: {
 	readonly piece: Piece;
 	readonly tricky: TrickyCounts;
+	readonly statsKey: string;
 	readonly quizId: EarQuizId;
 	readonly activeRef: EarActiveRef;
 	readonly keyboardActive: boolean;
@@ -68,11 +73,10 @@ export const EarQuiz = ({
 		[candidates, tricky],
 	);
 	const [quiz, setQuiz] = useState<Quiz | null>(null);
-	const [stats, setStats] = useState<EarStats>({
-		answered: 0,
-		firstTry: 0,
-		streak: 0,
-	});
+	const [stats, setStats] = usePersistentState<EarStats>(
+		`piano-tutor:ear-stats:${statsKey}`,
+		EMPTY_EAR_STATS,
+	);
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const nonceRef = useRef(0);
 	const flashTimerRef = useRef(0);
@@ -123,7 +127,7 @@ export const EarQuiz = ({
 			setStats((previous) => ({ ...previous, streak: 0 }));
 			triggerFlash(midi, "wrong");
 		},
-		[quiz, triggerFlash],
+		[quiz, triggerFlash, setStats],
 	);
 
 	useEffect(
@@ -146,7 +150,7 @@ export const EarQuiz = ({
 
 	const resetQuiz = () => {
 		setQuiz(null);
-		setStats({ answered: 0, firstTry: 0, streak: 0 });
+		setStats(EMPTY_EAR_STATS);
 	};
 
 	return (

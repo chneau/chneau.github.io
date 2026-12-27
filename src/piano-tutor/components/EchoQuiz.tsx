@@ -1,6 +1,7 @@
 import { Badge, Button, Card, Group, Text, Title } from "@mantine/core";
 import { Repeat, RotateCcw, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { playChime, playTone, primeAudio } from "../audio";
 import type { EarActiveRef, EarQuizId } from "../ear-coordination";
 import { useNoteInput } from "../note-input";
@@ -22,6 +23,8 @@ type EchoStats = {
 	readonly streak: number;
 	readonly best: number;
 };
+
+const EMPTY_ECHO_STATS: EchoStats = { repeated: 0, streak: 0, best: 0 };
 
 const PATTERN_LENGTH = 4;
 const NOTE_GAP_MS = 620;
@@ -58,6 +61,7 @@ const boxClassFor = (state: EchoState, index: number): string => {
 export const EchoQuiz = ({
 	piece,
 	tricky,
+	statsKey,
 	quizId,
 	activeRef,
 	keyboardActive,
@@ -65,6 +69,7 @@ export const EchoQuiz = ({
 }: {
 	readonly piece: Piece;
 	readonly tricky: TrickyCounts;
+	readonly statsKey: string;
 	readonly quizId: EarQuizId;
 	readonly activeRef: EarActiveRef;
 	readonly keyboardActive: boolean;
@@ -80,11 +85,10 @@ export const EchoQuiz = ({
 		[melody, tricky],
 	);
 	const [state, setState] = useState<EchoState | null>(null);
-	const [stats, setStats] = useState<EchoStats>({
-		repeated: 0,
-		streak: 0,
-		best: 0,
-	});
+	const [stats, setStats] = usePersistentState<EchoStats>(
+		`piano-tutor:echo-stats:${statsKey}`,
+		EMPTY_ECHO_STATS,
+	);
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const timersRef = useRef<number[]>([]);
 	const nonceRef = useRef(0);
@@ -173,7 +177,7 @@ export const EchoQuiz = ({
 			}
 			setState({ ...state, position: nextPosition });
 		},
-		[state, triggerFlash],
+		[state, triggerFlash, setStats],
 	);
 
 	useEffect(() => {
@@ -195,7 +199,7 @@ export const EchoQuiz = ({
 	const reset = () => {
 		stopTimers();
 		setState(null);
-		setStats({ repeated: 0, streak: 0, best: 0 });
+		setStats(EMPTY_ECHO_STATS);
 	};
 
 	return (
