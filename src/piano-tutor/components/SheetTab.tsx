@@ -544,8 +544,9 @@ export const SheetTab = ({
 						variant="default"
 						leftSection={<Printer size={16} />}
 						onClick={() => printSheet("section")}
+						title={`Print only ${range.label.toLowerCase()}`}
 					>
-						Print section
+						Print {range.label}
 					</Button>
 					<Button
 						variant="light"
