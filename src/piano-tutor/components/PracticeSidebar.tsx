@@ -528,18 +528,38 @@ const trickyTargetFor = (
 	piece: Piece,
 	ranges: readonly PhraseRange[],
 	midi: number,
+	hand: HandMode,
+	currentRangeKey: string,
 ): TrickyTarget | undefined => {
-	const note = piece.notes.find((entry) => entry.midi === midi);
-	if (!note) return undefined;
-	const range = ranges.find(
-		(entry) =>
-			note.start >= entry.startBeat - 0.001 &&
-			note.start < entry.endBeat - 0.001,
+	const candidates = piece.notes
+		.filter((entry) => entry.midi === midi)
+		.flatMap((note) => {
+			const range = ranges.find(
+				(entry) =>
+					note.start >= entry.startBeat - 0.001 &&
+					note.start < entry.endBeat - 0.001,
+			);
+			return range ? [{ note, range }] : [];
+		});
+	if (candidates.length === 0) return undefined;
+	const here = candidates.filter(
+		(entry) => entry.range.key === currentRangeKey,
 	);
-	if (!range) return undefined;
-	const hand: HandMode =
-		note.hand === "left" || note.hand === "right" ? note.hand : "both";
-	return { range, hand };
+	const pool = here.length > 0 ? here : candidates;
+	const first = pool[0];
+	if (!first) return undefined;
+	const matching = pool.find((entry) => entry.note.hand === hand);
+	const tagged = pool.find(
+		(entry) => entry.note.hand === "left" || entry.note.hand === "right",
+	);
+	const chosen = hand === "both" ? first : (matching ?? tagged ?? first);
+	const chosenHand: HandMode =
+		hand === "both"
+			? "both"
+			: chosen.note.hand === "left" || chosen.note.hand === "right"
+				? chosen.note.hand
+				: hand;
+	return { range: chosen.range, hand: chosenHand };
 };
 
 const TrickyNotesCard = ({
@@ -547,6 +567,7 @@ const TrickyNotesCard = ({
 	piece,
 	ranges,
 	hand,
+	rangeKey,
 	onClear,
 	onOpenEar,
 	onHandChange,
@@ -556,6 +577,7 @@ const TrickyNotesCard = ({
 	readonly piece: Piece;
 	readonly ranges: readonly PhraseRange[];
 	readonly hand: HandMode;
+	readonly rangeKey: string;
 	readonly onClear: () => void;
 	readonly onOpenEar: () => void;
 	readonly onHandChange: (hand: HandMode) => void;
@@ -589,7 +611,13 @@ const TrickyNotesCard = ({
 									{noteName(midi)} ×{count}
 								</Badge>
 							);
-							const target = trickyTargetFor(piece, ranges, midi);
+							const target = trickyTargetFor(
+								piece,
+								ranges,
+								midi,
+								hand,
+								rangeKey,
+							);
 							if (!target) return <span key={midi}>{badge}</span>;
 							return (
 								<UnstyledButton
@@ -699,6 +727,7 @@ export const PracticeSidebar = ({
 				piece={fullPiece}
 				ranges={ranges}
 				hand={hand}
+				rangeKey={range.key}
 				onClear={onClearTricky}
 				onOpenEar={onOpenEar}
 				onHandChange={onHandChange}
