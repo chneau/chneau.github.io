@@ -31,6 +31,28 @@ import { readSharedSelection, selectionHash } from "./url-state";
 
 const fallbackPiece = PIECES[0] as Piece;
 
+const sameNotes = (
+	left: CustomSong["notes"],
+	right: CustomSong["notes"],
+): boolean =>
+	left.length === right.length &&
+	left.every((note, index) => {
+		const other = right[index];
+		return (
+			other !== undefined &&
+			note.midi === other.midi &&
+			note.start === other.start &&
+			note.duration === other.duration &&
+			note.hand === other.hand
+		);
+	});
+
+const sameCustomContent = (left: CustomSong, right: CustomSong): boolean =>
+	left.bpm === right.bpm &&
+	left.beatsPerBar === right.beatsPerBar &&
+	(left.meter ?? "") === (right.meter ?? "") &&
+	sameNotes(left.notes, right.notes);
+
 const skipInitialHashSync = (): boolean => {
 	if (typeof window === "undefined") return true;
 	return window.location.hash === "";
@@ -56,7 +78,7 @@ type PieceSelection = {
 	readonly selectPiece: (value: string | null) => void;
 	readonly selectRange: (key: string) => void;
 	readonly openRun: (pieceId: string, rangeKey: string, hand: HandMode) => void;
-	readonly saveCustom: (song: CustomSong) => void;
+	readonly saveCustom: (song: CustomSong) => boolean;
 	readonly removeCustom: () => void;
 };
 
@@ -261,6 +283,13 @@ export const usePieceSelection = (): PieceSelection => {
 
 	const saveCustom = useCallback(
 		(song: CustomSong) => {
+			if (customSong !== null && sameCustomContent(customSong, song)) {
+				const saved: CustomSong = { ...song, revision: customSong.revision };
+				saveCustomSong(saved);
+				setCustomSong(saved);
+				setPieceId(CUSTOM_PIECE_ID);
+				return false;
+			}
 			const saved: CustomSong = { ...song, revision: Date.now() };
 			clearSheetFollowForPiece(CUSTOM_PIECE_ID);
 			clearEarStatsForPiece(CUSTOM_PIECE_ID, customSong?.revision ?? 0);
@@ -268,6 +297,7 @@ export const usePieceSelection = (): PieceSelection => {
 			setCustomSong(saved);
 			setPieceId(CUSTOM_PIECE_ID);
 			rememberRange(CUSTOM_PIECE_ID, "phrase-0");
+			return true;
 		},
 		[setPieceId, rememberRange, customSong],
 	);

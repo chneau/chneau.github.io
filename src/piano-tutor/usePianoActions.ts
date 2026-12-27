@@ -15,7 +15,7 @@ const revealTabs = () => {
 
 type PianoActionArgs = {
 	readonly selectPiece: (value: string | null) => void;
-	readonly saveCustom: (song: CustomSong) => void;
+	readonly saveCustom: (song: CustomSong) => boolean;
 	readonly removeCustom: () => void;
 	readonly resetPiece: (pieceId: string) => void;
 	readonly resetLoop: () => void;
@@ -52,8 +52,8 @@ export const usePianoActions = ({
 	};
 
 	const handleCustomSave = (song: CustomSong) => {
-		saveCustom(song);
-		resetPiece(CUSTOM_PIECE_ID);
+		const contentChanged = saveCustom(song);
+		if (contentChanged) resetPiece(CUSTOM_PIECE_ID);
 		resetLoop();
 	};
 
