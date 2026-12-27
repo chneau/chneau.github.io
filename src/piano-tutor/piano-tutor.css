@@ -175,9 +175,13 @@
 	transform: translateY(1px);
 }
 
+.pt-chip:focus-visible {
+	outline: none;
+}
+
 .pt-chip:focus-visible .pt-chip__pill {
 	outline: 2px solid var(--mantine-primary-color-filled);
-	outline-offset: 1px;
+	outline-offset: -2px;
 }
 
 .pt-toolbar-drawer {
