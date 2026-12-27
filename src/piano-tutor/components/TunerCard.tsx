@@ -244,7 +244,7 @@ export const TunerCard = ({
 				it is. Good enough for checking single notes, not a lab instrument.
 			</Text>
 			{microphoneControls(microphone, handleStart)}
-			{microphone.status === "listening" ? (
+			{microphone.status === "listening" || microphone.status === "off" ? (
 				<Button
 					size="xs"
 					variant="subtle"
