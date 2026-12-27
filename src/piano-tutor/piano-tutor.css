@@ -1389,6 +1389,20 @@
 	list-style: none;
 }
 
+.pt-log__more {
+	margin-top: 8px;
+}
+
+.pt-log__more summary {
+	font-size: 12px;
+	color: var(--app-text-muted);
+	cursor: pointer;
+}
+
+.pt-log__more summary:hover {
+	color: var(--app-text);
+}
+
 .pt-log__run {
 	display: flex;
 	align-items: center;

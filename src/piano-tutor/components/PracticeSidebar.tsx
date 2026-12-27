@@ -479,6 +479,62 @@ const InputsCard = ({
 	);
 };
 
+type PracticeRunItemProps = {
+	readonly run: PracticeRun;
+	readonly pieces: readonly Piece[];
+	readonly now: number;
+	readonly onOpenRun: (run: PracticeRun) => void;
+};
+
+const PracticeRunItem = ({
+	run,
+	pieces,
+	now,
+	onOpenRun,
+}: PracticeRunItemProps) => {
+	const piece = pieces.find((entry) => entry.id === run.pieceId);
+	const rangeEntry = piece
+		? rangesOf(piece).find((entry) => entry.key === run.rangeKey)
+		: undefined;
+	const handLabel =
+		run.hand === "right"
+			? "right hand"
+			: run.hand === "left"
+				? "left hand"
+				: "";
+	const row = (
+		<>
+			<span className="pt-log__run-label">
+				{piece?.title ?? run.pieceId} · {rangeEntry?.label ?? run.rangeKey}
+				{handLabel ? ` · ${handLabel}` : ""}
+				<span className="pt-log__run-when">{whenLabel(run.at, now)}</span>
+			</span>
+			<span
+				className={`pt-log__run-score${run.accuracy >= LEARNED_THRESHOLD ? " pt-log__run-score--good" : ""}`}
+			>
+				{run.accuracy}%
+			</span>
+		</>
+	);
+	return (
+		<li>
+			{piece ? (
+				<button
+					type="button"
+					className="pt-log__run pt-log__runbtn"
+					title={`Practise ${piece.title} · ${rangeEntry?.label ?? run.rangeKey}${handLabel ? ` · ${handLabel}` : ""}`}
+					onClick={() => onOpenRun(run)}
+				>
+					{row}
+					<ArrowRight size={12} className="pt-log__run-go" aria-hidden="true" />
+				</button>
+			) : (
+				<span className="pt-log__run">{row}</span>
+			)}
+		</li>
+	);
+};
+
 type PracticeLogCardProps = {
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
@@ -490,7 +546,9 @@ const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
 	const todayRuns = runsOnDay(log, now);
 	const streak = dayStreak(log, now);
 	const days = recentDays(log, now, 7);
-	const recent = recentRuns(log, 4);
+	const allRuns = recentRuns(log, log.length);
+	const recent = allRuns.slice(0, 4);
+	const older = allRuns.slice(4);
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
@@ -506,6 +564,7 @@ const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
 				{days.map((day) => (
 					<li
 						key={day.key}
+						title={`${day.key}: ${day.practiced ? "practised" : "not practised"}${day.isToday ? " (today)" : ""}`}
 						className={`pt-log__day${day.practiced ? " pt-log__day--on" : ""}${day.isToday ? " pt-log__day--today" : ""}`}
 					>
 						<span className="pt-log__dot" aria-hidden="true" />
@@ -531,59 +590,34 @@ const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
 			</div>
 			{recent.length > 0 ? (
 				<ul className="pt-log__runs" aria-label="Recent practice runs">
-					{recent.map((run) => {
-						const piece = pieces.find((entry) => entry.id === run.pieceId);
-						const rangeEntry = piece
-							? rangesOf(piece).find((entry) => entry.key === run.rangeKey)
-							: undefined;
-						const handLabel =
-							run.hand === "right"
-								? "right hand"
-								: run.hand === "left"
-									? "left hand"
-									: "";
-						const row = (
-							<>
-								<span className="pt-log__run-label">
-									{piece?.title ?? run.pieceId} ·{" "}
-									{rangeEntry?.label ?? run.rangeKey}
-									{handLabel ? ` · ${handLabel}` : ""}
-									<span className="pt-log__run-when">
-										{whenLabel(run.at, now)}
-									</span>
-								</span>
-								<span
-									className={`pt-log__run-score${run.accuracy >= LEARNED_THRESHOLD ? " pt-log__run-score--good" : ""}`}
-								>
-									{run.accuracy}%
-								</span>
-							</>
-						);
-						return (
-							<li
-								key={`${run.at}-${run.pieceId}-${run.rangeKey}-${run.hand ?? "both"}`}
-							>
-								{piece ? (
-									<button
-										type="button"
-										className="pt-log__run pt-log__runbtn"
-										title={`Practise ${piece.title} · ${rangeEntry?.label ?? run.rangeKey}${handLabel ? ` · ${handLabel}` : ""}`}
-										onClick={() => onOpenRun(run)}
-									>
-										{row}
-										<ArrowRight
-											size={12}
-											className="pt-log__run-go"
-											aria-hidden="true"
-										/>
-									</button>
-								) : (
-									<span className="pt-log__run">{row}</span>
-								)}
-							</li>
-						);
-					})}
+					{recent.map((run) => (
+						<PracticeRunItem
+							key={`${run.at}-${run.pieceId}-${run.rangeKey}-${run.hand ?? "both"}`}
+							run={run}
+							pieces={pieces}
+							now={now}
+							onOpenRun={onOpenRun}
+						/>
+					))}
 				</ul>
+			) : null}
+			{older.length > 0 ? (
+				<details className="pt-log__more">
+					<summary>
+						Show {older.length} older {older.length === 1 ? "run" : "runs"}
+					</summary>
+					<ul className="pt-log__runs" aria-label="Older practice runs">
+						{older.map((run) => (
+							<PracticeRunItem
+								key={`${run.at}-${run.pieceId}-${run.rangeKey}-${run.hand ?? "both"}`}
+								run={run}
+								pieces={pieces}
+								now={now}
+								onOpenRun={onOpenRun}
+							/>
+						))}
+					</ul>
+				</details>
 			) : null}
 			<Text size="xs" c="dimmed" mt="xs">
 				{log.length === 0
