@@ -43,23 +43,50 @@ const rippleColor = (ripple: StrikeRipple): string => {
 	return RIPPLE_COLOR.onTime;
 };
 
-const rippleDiamond = (ripple: StrikeRipple): boolean =>
-	ripple.kind === "hit" &&
-	(ripple.timing === "early" || ripple.timing === "late");
+const rippleDirection = (ripple: StrikeRipple): -1 | 0 | 1 => {
+	if (ripple.kind !== "hit") return 0;
+	if (ripple.timing === "early") return -1;
+	if (ripple.timing === "late") return 1;
+	return 0;
+};
 
-const drawDiamond = (
+const drawChevron = (
 	ctx: CanvasRenderingContext2D,
 	cx: number,
 	cy: number,
+	direction: -1 | 1,
 	halfWidth: number,
 	halfHeight: number,
 ) => {
 	ctx.beginPath();
-	ctx.moveTo(cx, cy - halfHeight);
-	ctx.lineTo(cx + halfWidth, cy);
-	ctx.lineTo(cx, cy + halfHeight);
-	ctx.lineTo(cx - halfWidth, cy);
-	ctx.closePath();
+	if (direction < 0) {
+		ctx.moveTo(cx - halfWidth, cy + halfHeight);
+		ctx.lineTo(cx, cy - halfHeight);
+		ctx.lineTo(cx + halfWidth, cy + halfHeight);
+	} else {
+		ctx.moveTo(cx - halfWidth, cy - halfHeight);
+		ctx.lineTo(cx, cy + halfHeight);
+		ctx.lineTo(cx + halfWidth, cy - halfHeight);
+	}
+	ctx.stroke();
+};
+
+const drawRippleChevron = (
+	ctx: CanvasRenderingContext2D,
+	cx: number,
+	cy: number,
+	direction: -1 | 1,
+	rgb: string,
+	alpha: number,
+) => {
+	ctx.lineCap = "round";
+	ctx.lineJoin = "round";
+	ctx.strokeStyle = `rgba(10, 11, 16, ${0.6 * alpha})`;
+	ctx.lineWidth = 5.2;
+	drawChevron(ctx, cx, cy, direction, 7, 3.8);
+	ctx.strokeStyle = `rgba(${rgb}, ${0.95 * alpha})`;
+	ctx.lineWidth = 3;
+	drawChevron(ctx, cx, cy, direction, 7, 3.8);
 };
 
 const trackStrikeRipples = (
@@ -109,23 +136,26 @@ const paintStrikeRipples = (
 			Math.min(1, (now - ripple.startedAt) / RIPPLE_MS),
 		);
 		const rgb = rippleColor(ripple);
-		const diamond = rippleDiamond(ripple);
+		const direction = rippleDirection(ripple);
 		for (const midi of ripple.midis) {
 			const lane = layout.lanes.get(midi);
 			if (!lane) continue;
 			const cx = (lane.x + lane.width / 2) * width;
 			const laneW = Math.max(10, lane.width * width);
 			if (reducedMotion) {
-				ctx.strokeStyle = `rgba(${rgb}, 0.9)`;
-				ctx.lineWidth = 2.5;
-				if (diamond) {
-					drawDiamond(ctx, cx, hitY, laneW * 0.55 + 4, 5);
-					ctx.stroke();
-				} else {
-					ctx.fillStyle = `rgba(${rgb}, 0.85)`;
-					ctx.beginPath();
-					ctx.roundRect(cx - laneW * 0.7, hitY - 3, laneW * 1.4, 6, 3);
-					ctx.fill();
+				ctx.fillStyle = `rgba(${rgb}, 0.85)`;
+				ctx.beginPath();
+				ctx.roundRect(cx - laneW * 0.7, hitY - 3, laneW * 1.4, 6, 3);
+				ctx.fill();
+				if (direction !== 0) {
+					drawRippleChevron(
+						ctx,
+						cx,
+						direction < 0 ? hitY - 20 : hitY + 7,
+						direction,
+						rgb,
+						1,
+					);
 				}
 				continue;
 			}
@@ -138,48 +168,38 @@ const paintStrikeRipples = (
 			ctx.fill();
 			ctx.strokeStyle = `rgba(${rgb}, ${0.9 * alpha})`;
 			ctx.lineWidth = 2.5;
-			if (diamond) {
-				drawDiamond(
+			ctx.beginPath();
+			ctx.ellipse(
+				cx,
+				hitY,
+				Math.max(6, laneW * 0.55) + spread,
+				4 + 14 * eased,
+				0,
+				0,
+				Math.PI * 2,
+			);
+			ctx.stroke();
+			ctx.fillStyle = `rgba(${rgb}, ${0.3 * alpha})`;
+			ctx.beginPath();
+			ctx.ellipse(
+				cx,
+				hitY,
+				Math.max(6, laneW * 0.45) + spread * 0.5,
+				3 + 8 * eased,
+				0,
+				0,
+				Math.PI * 2,
+			);
+			ctx.fill();
+			if (direction !== 0) {
+				drawRippleChevron(
 					ctx,
 					cx,
-					hitY,
-					Math.max(7, laneW * 0.55) + spread * 0.8,
-					4 + 12 * eased,
+					direction < 0 ? hitY - 20 - 6 * eased : hitY + 7,
+					direction,
+					rgb,
+					alpha,
 				);
-				ctx.stroke();
-				ctx.fillStyle = `rgba(${rgb}, ${0.18 * alpha})`;
-				drawDiamond(
-					ctx,
-					cx,
-					hitY,
-					Math.max(7, laneW * 0.45) + spread * 0.4,
-					3 + 8 * eased,
-				);
-				ctx.fill();
-			} else {
-				ctx.beginPath();
-				ctx.ellipse(
-					cx,
-					hitY,
-					Math.max(6, laneW * 0.55) + spread,
-					4 + 14 * eased,
-					0,
-					0,
-					Math.PI * 2,
-				);
-				ctx.stroke();
-				ctx.fillStyle = `rgba(${rgb}, ${0.3 * alpha})`;
-				ctx.beginPath();
-				ctx.ellipse(
-					cx,
-					hitY,
-					Math.max(6, laneW * 0.45) + spread * 0.5,
-					3 + 8 * eased,
-					0,
-					0,
-					Math.PI * 2,
-				);
-				ctx.fill();
 			}
 		}
 	}
@@ -200,8 +220,8 @@ const HAND_STYLE: Readonly<
 		{ readonly fill: string; readonly ink: string; readonly label: string }
 	>
 > = {
-	right: { fill: "#c9b0ff", ink: "#17122a", label: "Right hand" },
-	left: { fill: "#7ed7ff", ink: "#06202a", label: "Left hand" },
+	right: { fill: "#c9b0ff", ink: "#17122a", label: "Right" },
+	left: { fill: "#7ed7ff", ink: "#06202a", label: "Left" },
 };
 
 const notePaint = (
@@ -239,7 +259,10 @@ const notePaint = (
 	};
 };
 
-const paintHandLegend = (ctx: CanvasRenderingContext2D, width: number) => {
+const paintHandLegend = (
+	ctx: CanvasRenderingContext2D,
+	width: number,
+): number => {
 	ctx.save();
 	ctx.font = `600 10px ${FONT_STACK}`;
 	const entries = (["right", "left"] as const).map((hand) => ({
@@ -260,7 +283,7 @@ const paintHandLegend = (ctx: CanvasRenderingContext2D, width: number) => {
 	const boxWidth = padX * 2 + contentWidth;
 	if (boxWidth + 16 > width) {
 		ctx.restore();
-		return;
+		return 0;
 	}
 	const x = 8;
 	const y = 8;
@@ -281,6 +304,74 @@ const paintHandLegend = (ctx: CanvasRenderingContext2D, width: number) => {
 		ctx.arc(cx + swatch / 2, cy, swatch / 2, 0, Math.PI * 2);
 		ctx.fill();
 		cx += swatch + labelGap;
+		ctx.fillStyle = "#eceaf7";
+		ctx.fillText(entry.label, cx, cy);
+		cx += entry.textWidth + gap;
+	}
+	ctx.restore();
+	return boxWidth;
+};
+
+const paintTimingLegend = (
+	ctx: CanvasRenderingContext2D,
+	width: number,
+	handLegendWidth: number,
+) => {
+	ctx.save();
+	ctx.font = `600 9px ${FONT_STACK}`;
+	const items = [
+		{ label: "on time", rgb: RIPPLE_COLOR.onTime, direction: 0 },
+		{ label: "early", rgb: RIPPLE_COLOR.early, direction: -1 },
+		{ label: "late", rgb: RIPPLE_COLOR.late, direction: 1 },
+	] as const;
+	const entries = items.map((item) => ({
+		...item,
+		textWidth: ctx.measureText(item.label).width,
+	}));
+	const padX = 6;
+	const gap = 6;
+	const iconWidth = 7;
+	const labelGap = 4;
+	const height = 22;
+	const contentWidth =
+		entries.reduce(
+			(total, entry) => total + iconWidth + labelGap + entry.textWidth,
+			0,
+		) +
+		gap * (entries.length - 1);
+	const boxWidth = padX * 2 + contentWidth;
+	if (boxWidth + 16 > width) {
+		ctx.restore();
+		return;
+	}
+	const x = width - 8 - boxWidth;
+	const y = handLegendWidth > 0 && x < 8 + handLegendWidth + 6 ? 8 + 22 + 4 : 8;
+	ctx.fillStyle = "rgba(11, 12, 18, 0.8)";
+	ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+	ctx.lineWidth = 1;
+	ctx.beginPath();
+	ctx.roundRect(x + 0.5, y + 0.5, boxWidth, height, 11);
+	ctx.fill();
+	ctx.stroke();
+	ctx.textAlign = "left";
+	ctx.textBaseline = "middle";
+	ctx.lineCap = "round";
+	ctx.lineJoin = "round";
+	const cy = y + height / 2 + 0.5;
+	let cx = x + padX;
+	for (const entry of entries) {
+		const color = `rgb(${entry.rgb})`;
+		ctx.strokeStyle = color;
+		ctx.lineWidth = 1.8;
+		const iconCx = cx + iconWidth / 2;
+		if (entry.direction === 0) {
+			ctx.beginPath();
+			ctx.ellipse(iconCx, cy, iconWidth / 2 - 0.5, 2.3, 0, 0, Math.PI * 2);
+			ctx.stroke();
+		} else {
+			drawChevron(ctx, iconCx, cy, entry.direction, 3, 2.2);
+		}
+		cx += iconWidth + labelGap;
 		ctx.fillStyle = "#eceaf7";
 		ctx.fillText(entry.label, cx, cy);
 		cx += entry.textWidth + gap;
@@ -474,7 +565,10 @@ const paintStage = (
 		now,
 		reducedMotion,
 	);
-	if (showLegend) paintHandLegend(ctx, width);
+	const handLegendWidth = showLegend ? paintHandLegend(ctx, width) : 0;
+	if (mode === "tempo" && runKind !== "demo") {
+		paintTimingLegend(ctx, width, handLegendWidth);
+	}
 
 	if (status === "playing" && timeBeats < 0) {
 		const remaining = Math.ceil(-timeBeats);
