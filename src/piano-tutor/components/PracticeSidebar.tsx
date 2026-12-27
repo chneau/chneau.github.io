@@ -465,6 +465,9 @@ const InputsCard = ({
 			<Text size="sm" fw={500} mb={6}>
 				MIDI keyboard
 			</Text>
+			<Text size="xs" c="dimmed" mb="xs">
+				Plug one in and play — works in Practice, Cheat sheet and By ear.
+			</Text>
 			<MidiStatus midi={midi} />
 			<Text size="xs" c="dimmed" mt="sm">
 				The on-screen keys always work by touch or click. Space plays and
