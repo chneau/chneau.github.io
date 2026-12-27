@@ -59,6 +59,13 @@ export const usePianoActions = ({
 				message:
 					"Notes changed — progress, log, tricky notes, sheet cursor, ear stats and loop speed for this song were reset.",
 			});
+		} else {
+			notifications.show({
+				color: "green",
+				title: "Song saved",
+				message:
+					"Title, tempo and time signature were updated — notes and progress were kept.",
+			});
 		}
 		resetLoop();
 		setFocusPlayRequest((count) => count + 1);
