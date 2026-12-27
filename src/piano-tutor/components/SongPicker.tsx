@@ -1,4 +1,12 @@
-import { Badge, Button, Group, Select, Stack, Text } from "@mantine/core";
+import {
+	Badge,
+	Button,
+	CloseButton,
+	Group,
+	Select,
+	Stack,
+	Text,
+} from "@mantine/core";
 import { useViewportSize } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { Check, Link2, Music, Pencil } from "lucide-react";
@@ -161,6 +169,23 @@ export const SongPicker = ({
 				nothingFoundMessage="No songs match that search."
 				searchValue={search}
 				onSearchChange={setSearch}
+				rightSection={
+					search ? (
+						<CloseButton
+							size="xs"
+							aria-label="Clear song search"
+							onMouseDown={(event) => {
+								event.preventDefault();
+								event.stopPropagation();
+							}}
+							onClick={(event) => {
+								event.stopPropagation();
+								setSearch("");
+							}}
+						/>
+					) : undefined
+				}
+				rightSectionPointerEvents={search ? "all" : "none"}
 				selectFirstOptionOnChange
 				onDropdownOpen={() => setSearch("")}
 				onDropdownClose={() => setSearch(undefined)}
