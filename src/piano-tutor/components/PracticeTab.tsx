@@ -393,7 +393,12 @@ const ControlGroup = ({
 			<Repeat size={16} />
 		</ToggleButton>
 		{loopDrill ? (
-			<Badge size="sm" variant="light" color="violet">
+			<Badge
+				size="sm"
+				variant="light"
+				color="violet"
+				title="Clean passes raise the speed by 5%; a slip eases it back down"
+			>
 				Loop {Math.round(speed * 100)}%
 			</Badge>
 		) : null}
