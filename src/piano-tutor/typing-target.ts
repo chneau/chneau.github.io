@@ -24,3 +24,10 @@ export const isTypingTarget = (target: EventTarget | null): boolean => {
 		) !== null
 	);
 };
+
+export const hasBlockingDialog = (allowStageOverlay = false): boolean =>
+	document.querySelector(
+		allowStageOverlay
+			? "dialog[open]:not(.pt-overlay__card), [role='dialog']"
+			: "dialog[open], [role='dialog']",
+	) !== null;

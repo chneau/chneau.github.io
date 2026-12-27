@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { keyboardLayout, noteName } from "../pieces";
-import { isTypingTarget } from "../typing-target";
+import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 
 const KEY_OFFSETS: ReadonlyMap<string, number> = new Map([
 	["a", 0],
@@ -111,7 +111,7 @@ export const Keyboard = ({
 			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
 				return;
 			if (isTypingTarget(event.target)) return;
-			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			if (hasBlockingDialog()) return;
 			const key = event.key.toLowerCase();
 			if (key === "z" || key === "x") {
 				event.preventDefault();

@@ -30,7 +30,7 @@ import {
 	stepIndexForBar,
 } from "../sheet-follow";
 import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
-import { isTypingTarget } from "../typing-target";
+import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
 import { useSheetFollow } from "../useSheetFollow";
 import { EngravedSheet } from "./EngravedSheet";
@@ -177,7 +177,7 @@ const useFollowRestartShortcut = (
 				return;
 			if (event.key.toLowerCase() !== "r") return;
 			if (isTypingTarget(event.target)) return;
-			if (document.querySelector("dialog[open], [role='dialog']")) return;
+			if (hasBlockingDialog()) return;
 			event.preventDefault();
 			onRestart();
 		};

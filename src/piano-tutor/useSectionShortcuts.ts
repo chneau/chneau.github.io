@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { isTypingTarget } from "./typing-target";
+import { hasBlockingDialog, isTypingTarget } from "./typing-target";
 
 type SectionShortcutOptions = {
 	readonly enabled: boolean;
@@ -21,12 +21,7 @@ export const useSectionShortcuts = ({
 				return;
 			if (event.key !== "[" && event.key !== "]") return;
 			if (isTypingTarget(event.target)) return;
-			if (
-				document.querySelector(
-					"dialog[open]:not(.pt-overlay__card), [role='dialog']",
-				)
-			)
-				return;
+			if (hasBlockingDialog(true)) return;
 			const index = keys.indexOf(activeKey);
 			const next =
 				index < 0 ? undefined : keys[event.key === "]" ? index + 1 : index - 1];

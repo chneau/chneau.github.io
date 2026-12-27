@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { PracticeMode } from "./practice-engine";
-import { isTypingTarget } from "./typing-target";
+import { hasBlockingDialog, isTypingTarget } from "./typing-target";
 
 type PracticeShortcutsOptions = {
 	readonly tab: string;
@@ -25,12 +25,7 @@ export const usePracticeShortcuts = ({
 				return;
 			if (tab !== "practice") return;
 			if (isTypingTarget(event.target)) return;
-			if (
-				document.querySelector(
-					"dialog[open]:not(.pt-overlay__card), [role='dialog']",
-				)
-			)
-				return;
+			if (hasBlockingDialog(true)) return;
 			if (event.key === "1" || event.key === "2" || event.key === "3") {
 				event.preventDefault();
 				onResetLoop();
