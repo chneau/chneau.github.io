@@ -126,10 +126,20 @@ const DemoFinishedOverlay = ({
 			Now play it yourself — the notes are the same.
 		</Text>
 		<Group justify="center" mt="md" gap="xs">
-			<Button onClick={onPlay} leftSection={<Play size={16} />}>
+			<Button
+				onClick={onPlay}
+				title="Play it yourself (Space or R)"
+				aria-keyshortcuts="Space R"
+				leftSection={<Play size={16} />}
+			>
 				Play it yourself
 			</Button>
-			<Button variant="light" onClick={onListen}>
+			<Button
+				variant="light"
+				onClick={onListen}
+				title="Listen again (Shift+L)"
+				aria-keyshortcuts="Shift+L"
+			>
 				Listen again
 			</Button>
 		</Group>
@@ -217,15 +227,30 @@ const PracticeFinishedOverlay = ({
 			</Text>
 		) : null}
 		<Group justify="center" mt="md" gap="xs">
-			<Button onClick={onPlayAgain} leftSection={<Play size={16} />}>
+			<Button
+				onClick={onPlayAgain}
+				title="Play again (Space or R)"
+				aria-keyshortcuts="Space R"
+				leftSection={<Play size={16} />}
+			>
 				Play again
 			</Button>
 			{hasNextSection ? (
-				<Button variant="light" onClick={onNextSection}>
+				<Button
+					variant="light"
+					onClick={onNextSection}
+					title="Go to the next section (])"
+					aria-keyshortcuts="]"
+				>
 					Next section →
 				</Button>
 			) : null}
-			<Button variant="subtle" onClick={onListen}>
+			<Button
+				variant="subtle"
+				onClick={onListen}
+				title="Listen to the section (Shift+L)"
+				aria-keyshortcuts="Shift+L"
+			>
 				Listen
 			</Button>
 		</Group>
