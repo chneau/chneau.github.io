@@ -183,7 +183,7 @@ const StageArea = ({ hand, total, ...stage }: StageAreaProps) =>
 			choose Both hands.
 		</Alert>
 	) : (
-		<PracticeStage {...stage} />
+		<PracticeStage {...stage} hand={hand} />
 	);
 
 const PracticeHint = ({

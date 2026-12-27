@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
 	beatCountLabel,
 	groupSteps,
+	type HandMode,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -110,8 +111,12 @@ const TimingBadges = ({ timing }: { readonly timing: TimingCounts }) => {
 	);
 };
 
+const handScopeLabel = (hand: HandMode): string =>
+	hand === "right" ? "Right hand" : hand === "left" ? "Left hand" : "";
+
 const PracticeFinishedOverlay = ({
 	range,
+	hand,
 	snapshot,
 	accuracy,
 	total,
@@ -121,6 +126,7 @@ const PracticeFinishedOverlay = ({
 	onListen,
 }: {
 	readonly range: PhraseRange;
+	readonly hand: HandMode;
 	readonly snapshot: PracticeSnapshot;
 	readonly accuracy: number;
 	readonly total: number;
@@ -131,7 +137,8 @@ const PracticeFinishedOverlay = ({
 }) => (
 	<OverlayDialog titleId="pt-finished-title">
 		<Text id="pt-finished-title" fw={700} fz="lg">
-			{range.label} complete
+			{range.label}
+			{handScopeLabel(hand) ? ` · ${handScopeLabel(hand)}` : ""} complete
 		</Text>
 		<Text className="pt-overlay__score">{accuracy}%</Text>
 		<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
@@ -330,6 +337,7 @@ const sheetCursor = (
 
 type PracticeStageProps = {
 	readonly piece: Piece;
+	readonly hand: HandMode;
 	readonly range: PhraseRange;
 	readonly slice: PieceSlice;
 	readonly session: PracticeSession;
@@ -345,6 +353,7 @@ type PracticeStageProps = {
 
 export const PracticeStage = ({
 	piece,
+	hand,
 	range,
 	slice,
 	session,
@@ -449,6 +458,7 @@ export const PracticeStage = ({
 				) : hidePracticeResult ? null : (
 					<PracticeFinishedOverlay
 						range={range}
+						hand={hand}
 						snapshot={snapshot}
 						accuracy={accuracy}
 						total={total}
