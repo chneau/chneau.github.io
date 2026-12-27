@@ -427,6 +427,8 @@ export const EngravedSheet = ({
 							<Button
 								size="xs"
 								variant="light"
+								aria-label="Restart follow from the top"
+								aria-keyshortcuts="R"
 								leftSection={<RotateCcw size={13} />}
 								onClick={onRestartFollow}
 							>
