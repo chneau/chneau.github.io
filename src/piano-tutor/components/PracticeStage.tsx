@@ -231,6 +231,7 @@ type NowStripProps = {
 	readonly engine: PracticeEngine;
 	readonly total: number;
 	readonly loopSpeed: number | null;
+	readonly tempoBpm: number;
 };
 
 const focusLabelFor = (
@@ -258,6 +259,7 @@ const NowStrip = ({
 	engine,
 	total,
 	loopSpeed,
+	tempoBpm,
 }: NowStripProps) => {
 	const lead = leadNoteOf(activeStep);
 	const leadMidi = lead?.midi;
@@ -302,6 +304,7 @@ const NowStrip = ({
 					meter={piece.meter}
 					active={snapshot.runKind === "demo" || snapshot.mode === "tempo"}
 				/>
+				{tempoBpm !== piece.bpm ? <span>{tempoBpm} BPM</span> : null}
 				{activeBar !== null ? (
 					<span>
 						Bar {activeBar} of {piece.bars}
@@ -413,6 +416,7 @@ export const PracticeStage = ({
 				engine={engine}
 				total={total}
 				loopSpeed={loopSpeed}
+				tempoBpm={tempoBpm}
 			/>
 			{showSheet ? (
 				<div className="pt-sheetstage">
