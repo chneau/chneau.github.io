@@ -182,6 +182,7 @@ export const SheetFollowCard = ({
 						<Button
 							size="xs"
 							variant="subtle"
+							aria-keyshortcuts="R"
 							leftSection={<RotateCcw size={14} />}
 							onClick={onRestart}
 						>

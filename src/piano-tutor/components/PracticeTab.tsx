@@ -545,6 +545,7 @@ const PracticeControls = ({
 				size="md"
 				disabled={!canPlay}
 				title={`${playLabel} (Space)`}
+				aria-keyshortcuts="Space"
 				leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
 				onClick={session.toggle}
 				className="pt-controls__play"
@@ -556,6 +557,7 @@ const PracticeControls = ({
 				variant="light"
 				disabled={!canPlay}
 				title="Listen to the section (Shift+L)"
+				aria-keyshortcuts="Shift+L"
 				leftSection={<Volume2 size={18} />}
 				onClick={session.playDemo}
 			>
@@ -566,6 +568,7 @@ const PracticeControls = ({
 					size={42}
 					variant="default"
 					aria-label="Start again"
+					aria-keyshortcuts="R"
 					onClick={session.restart}
 				>
 					<RotateCcw size={18} />

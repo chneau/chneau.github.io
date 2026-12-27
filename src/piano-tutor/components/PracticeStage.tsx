@@ -65,7 +65,12 @@ const PausedOverlay = ({ onResume }: { readonly onResume: () => void }) => (
 		<Text size="sm" c="dimmed">
 			Your place is kept — press Space, Esc or Carry on to keep going.
 		</Text>
-		<Button mt="md" onClick={onResume} leftSection={<Play size={16} />}>
+		<Button
+			mt="md"
+			onClick={onResume}
+			aria-keyshortcuts="Space Escape"
+			leftSection={<Play size={16} />}
+		>
 			Carry on
 		</Button>
 	</OverlayDialog>
