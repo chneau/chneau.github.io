@@ -67,6 +67,11 @@ export const SheetFollowCard = ({
 		}
 		setCheckOpen(true);
 	};
+	const handleMicToggle = () => {
+		const turningOn = microphone.status !== "listening";
+		microphone.toggle();
+		if (turningOn && loadMicCalibration() === null) setCheckOpen(true);
+	};
 	const handleHandChange = (value: string) => {
 		if (value === "both" || value === "right" || value === "left") {
 			onHandChange(value);
@@ -86,7 +91,7 @@ export const SheetFollowCard = ({
 				mt="xs"
 				checked={microphone.status === "listening"}
 				disabled={microphone.status === "requesting"}
-				onChange={() => microphone.toggle()}
+				onChange={handleMicToggle}
 				label="Microphone"
 				description="Listens to your own piano for this sheet."
 			/>
