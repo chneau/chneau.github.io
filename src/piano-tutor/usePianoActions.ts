@@ -21,7 +21,6 @@ type PianoActionArgs = {
 	readonly resetPiece: (pieceId: string) => void;
 	readonly resetLoop: () => void;
 	readonly selectRange: (key: string) => void;
-	readonly activeRangeKey: string;
 	readonly activePieceId: string;
 	readonly activePieceRevision: number;
 	readonly changeHand: (hand: HandMode) => void;
@@ -37,7 +36,6 @@ export const usePianoActions = ({
 	resetPiece,
 	resetLoop,
 	selectRange,
-	activeRangeKey,
 	activePieceId,
 	activePieceRevision,
 	changeHand,
@@ -79,9 +77,7 @@ export const usePianoActions = ({
 	}, []);
 
 	const handleRangeChange = (key: string) => {
-		if (key !== activeRangeKey) {
-			setFocusPlayRequest((count) => count + 1);
-		}
+		setFocusPlayRequest((count) => count + 1);
 		selectRange(key);
 		resetLoop();
 	};

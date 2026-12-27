@@ -328,7 +328,6 @@ const PianoTutorPage = () => {
 		resetPiece: recording.resetPiece,
 		resetLoop: loopDrill.reset,
 		selectRange,
-		activeRangeKey: range.key,
 		activePieceId: piece.id,
 		activePieceRevision: piece.revision ?? 0,
 		changeHand,
