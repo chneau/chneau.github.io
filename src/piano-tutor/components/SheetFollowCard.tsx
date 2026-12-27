@@ -39,6 +39,35 @@ const FOLLOW_HANDS = [
 	{ label: "Left hand", value: "left" },
 ];
 
+const SheetHandControl = ({
+	follow,
+	hand,
+	onHandChange,
+}: {
+	readonly follow: boolean;
+	readonly hand: HandMode;
+	readonly onHandChange: (hand: HandMode) => void;
+}) => (
+	<>
+		<Text size="xs" fw={600} mt="sm">
+			{follow ? "Follow one hand" : "Hand"}
+		</Text>
+		<SegmentedControl
+			size="xs"
+			fullWidth
+			mt={4}
+			aria-label={follow ? "Hand to follow" : "Hand for this sheet"}
+			data={FOLLOW_HANDS}
+			value={hand}
+			onChange={(value) => {
+				if (value === "both" || value === "right" || value === "left") {
+					onHandChange(value);
+				}
+			}}
+		/>
+	</>
+);
+
 export const SheetFollowCard = ({
 	follow,
 	onFollowChange,
@@ -71,11 +100,6 @@ export const SheetFollowCard = ({
 		const turningOn = microphone.status !== "listening";
 		microphone.toggle();
 		if (turningOn && loadMicCalibration() === null) setCheckOpen(true);
-	};
-	const handleHandChange = (value: string) => {
-		if (value === "both" || value === "right" || value === "left") {
-			onHandChange(value);
-		}
 	};
 	return (
 		<Card withBorder padding="md" className="pt-no-print pt-sheet__follow">
@@ -118,24 +142,15 @@ export const SheetFollowCard = ({
 					}}
 				/>
 			) : null}
+			{twoHands ? (
+				<SheetHandControl
+					follow={follow}
+					hand={hand}
+					onHandChange={onHandChange}
+				/>
+			) : null}
 			{follow ? (
 				<>
-					{twoHands ? (
-						<>
-							<Text size="xs" fw={600} mt="sm">
-								Follow one hand
-							</Text>
-							<SegmentedControl
-								size="xs"
-								fullWidth
-								mt={4}
-								aria-label="Hand to follow"
-								data={FOLLOW_HANDS}
-								value={hand}
-								onChange={handleHandChange}
-							/>
-						</>
-					) : null}
 					<Text
 						role="status"
 						aria-live="polite"
