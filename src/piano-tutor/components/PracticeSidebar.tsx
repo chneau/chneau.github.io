@@ -364,6 +364,19 @@ const SectionList = ({
 					best === 0 && hand !== "both"
 						? sectionBestFor(progress, entry.key, "both")
 						: 0;
+				const partialHand =
+					hand === "both" && !learned
+						? sectionBestFor(progress, entry.key, "right") >=
+								LEARNED_THRESHOLD &&
+							sectionBestFor(progress, entry.key, "left") < LEARNED_THRESHOLD
+							? "right"
+							: sectionBestFor(progress, entry.key, "left") >=
+										LEARNED_THRESHOLD &&
+									sectionBestFor(progress, entry.key, "right") <
+										LEARNED_THRESHOLD
+								? "left"
+								: null
+						: null;
 				return (
 					<button
 						key={entry.key}
@@ -374,6 +387,11 @@ const SectionList = ({
 					>
 						<span>{entry.label}</span>
 						<span className="pt-section__meta">
+							{partialHand ? (
+								<span title={`${partialHand} hand learned`}>
+									{partialHand === "right" ? "R" : "L"} ✓
+								</span>
+							) : null}
 							{learned ? <Check size={14} aria-hidden="true" /> : null}
 							{best > 0
 								? `${best}%`
