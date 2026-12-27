@@ -364,10 +364,12 @@ const SheetLegend = ({
 	twoHands,
 	hasTricky,
 	follow,
+	hand,
 }: {
 	readonly twoHands: boolean;
 	readonly hasTricky: boolean;
 	readonly follow: boolean;
+	readonly hand: HandMode;
 }) => (
 	<div className="pt-sheet__legend">
 		<span>
@@ -382,7 +384,9 @@ const SheetLegend = ({
 				: ""}{" "}
 			{follow
 				? "Tap a bar name to jump there."
-				: "Tap a bar name to practise that section."}
+				: hand === "both"
+					? "Tap a bar name to practise that section."
+					: `Tap a bar name to practise that section; dimmed bars have no ${hand}-hand notes.`}
 		</span>
 	</div>
 );
@@ -661,6 +665,7 @@ export const SheetTab = ({
 				twoHands={hasBothHands(piece)}
 				hasTricky={trickyNotes.length > 0}
 				follow={follow}
+				hand={hand}
 			/>
 
 			<SheetBarSection
