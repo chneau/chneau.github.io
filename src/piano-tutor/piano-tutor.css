@@ -218,7 +218,7 @@
 	display: block;
 	width: 100%;
 	height: clamp(240px, 40vh, 360px);
-	touch-action: none;
+	touch-action: pan-y;
 }
 
 .pt-keyboard {
