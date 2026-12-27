@@ -298,7 +298,7 @@ const SheetJumpCard = ({
 }) => (
 	<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
 		<Text fw={600} mb="xs">
-			Jump to a section
+			Jump to a section{hand === "both" ? "" : ` · ${hand} hand`}
 		</Text>
 		<Group gap="xs">
 			{ranges.map((entry) => (

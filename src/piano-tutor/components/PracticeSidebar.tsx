@@ -331,7 +331,14 @@ const SectionList = ({
 }: SectionListProps) => (
 	<Card withBorder padding="md">
 		<Group justify="space-between" align="center" mb="xs">
-			<Text fw={600}>Sections</Text>
+			<Group gap={6} align="center">
+				<Text fw={600}>Sections</Text>
+				{hand !== "both" ? (
+					<Text size="xs" c="dimmed">
+						{hand} hand
+					</Text>
+				) : null}
+			</Group>
 			<Badge variant="light">
 				{ranges.filter((entry) => entry.key !== "all").length}
 			</Badge>
