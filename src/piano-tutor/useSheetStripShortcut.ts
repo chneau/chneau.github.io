@@ -1,7 +1,9 @@
-import { useEffect } from "react";
+import { type Dispatch, type SetStateAction, useEffect } from "react";
 import { hasBlockingDialog, isTypingTarget } from "./typing-target";
 
-export const useSheetStripShortcut = (onToggle: () => void): void => {
+export const useSheetStripShortcut = (
+	setOn: Dispatch<SetStateAction<boolean>>,
+): void => {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
@@ -9,9 +11,9 @@ export const useSheetStripShortcut = (onToggle: () => void): void => {
 			if (!event.shiftKey || event.key.toLowerCase() !== "s") return;
 			if (isTypingTarget(event.target) || hasBlockingDialog(true)) return;
 			event.preventDefault();
-			onToggle();
+			setOn((on) => !on);
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [onToggle]);
+	}, [setOn]);
 };

@@ -747,7 +747,7 @@ export const PracticeTab = ({
 	}, [autoRunToken, loopDrill, snapshot.status, session.toggle]);
 
 	const [autoStarting, setAutoStarting] = useState(false);
-	useSheetStripShortcut(() => setSheetOn((on) => !on));
+	useSheetStripShortcut(setSheetOn);
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
