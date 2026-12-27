@@ -440,6 +440,15 @@ export const createPracticeEngine = (
 	};
 
 	const setMetronome = (on: boolean) => {
+		if (
+			on &&
+			(status === "playing" || status === "paused") &&
+			(runKind === "demo" || mode === "tempo")
+		) {
+			metronomePulse = Math.floor(timeBeats / pulseBeats + 1e-9);
+		} else if (!on) {
+			metronomePulse = -1;
+		}
 		metronomeOn = on;
 	};
 
