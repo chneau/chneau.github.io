@@ -102,6 +102,66 @@
 	min-width: 112px;
 }
 
+.pt-controls__primary {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.pt-toolbar-drawer {
+	display: flex;
+	flex: 0 0 auto !important;
+	flex-direction: column;
+	height: fit-content !important;
+	max-height: 86dvh;
+	padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.pt-toolbar-drawer__head {
+	flex: none;
+}
+
+.pt-toolbar-drawer__body {
+	min-height: 0;
+	overflow-y: auto;
+	padding-top: 2px;
+}
+
+.pt-toolbar-drawer .mantine-SegmentedControl-root {
+	width: 100%;
+}
+
+.pt-toolbar-drawer .mantine-SegmentedControl-label {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+}
+
+.pt-settings__heading {
+	margin-bottom: 6px;
+	letter-spacing: 0.05em;
+}
+
+.pt-settings__toggle {
+	min-height: 52px;
+	padding: 8px 10px;
+	border: 1px solid var(--app-border);
+	border-radius: var(--app-radius-sm);
+	background: var(--app-surface-2);
+}
+
+.pt-settings__toggle .mantine-Switch-body {
+	align-items: center;
+	gap: 12px;
+}
+
+.pt-settings__label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+}
+
 .pt-stagewrap {
 	position: relative;
 	overflow: hidden;
@@ -1158,25 +1218,35 @@
 		gap: 5px;
 	}
 
+	.pt-controls__primary {
+		gap: 5px;
+	}
+
 	.pt-controls__play {
 		min-width: 0;
 	}
 
-	.pt-controls .mantine-Button-root {
-		height: 34px;
-		padding-inline: 10px;
+	.pt-controls__primary .mantine-Button-root {
+		flex: 1 1 0;
+		min-width: 0;
+		height: 42px;
+		min-height: 42px;
+		padding-inline: 4px;
 		font-size: 13px;
 	}
 
-	.pt-controls .mantine-ActionIcon-root {
-		width: 32px;
-		height: 32px;
-		min-width: 32px;
+	.pt-controls__primary .mantine-Button-section[data-position="left"] {
+		margin-inline-end: 4px;
 	}
 
-	.pt-controls .mantine-SegmentedControl-root {
-		--sc-padding: 4px 9px !important;
-		--sc-font-size: 12px !important;
+	.pt-controls .mantine-ActionIcon-root {
+		width: 40px;
+		height: 40px;
+		min-width: 40px;
+	}
+
+	.pt-stagewrap .pt-engrave--stage {
+		max-height: 190px;
 	}
 
 	.pt-now {
@@ -1208,6 +1278,11 @@
 
 	.pt-keyboard {
 		height: clamp(72px, 20vw, 96px);
+	}
+
+	.pt-toolbar-drawer .mantine-SegmentedControl-root {
+		--sc-padding: 10px 8px !important;
+		--sc-font-size: 12.5px !important;
 	}
 }
 

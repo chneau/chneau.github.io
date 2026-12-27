@@ -10,6 +10,7 @@ import {
 	Text,
 	Tooltip,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import {
 	BookOpen,
 	CaseSensitive,
@@ -23,6 +24,7 @@ import {
 	Play,
 	Repeat,
 	RotateCcw,
+	SlidersHorizontal,
 	Undo2,
 	Volume2,
 	VolumeX,
@@ -56,6 +58,7 @@ import {
 	type PracticeSnapshot,
 } from "../practice-engine";
 import type { PracticeLog, PracticeRun } from "../practice-log";
+import { HAND_OPTIONS, MODE_OPTIONS, SPEED_OPTIONS } from "../practice-options";
 import { hintFor } from "../practice-view";
 import {
 	LEARNED_THRESHOLD,
@@ -72,29 +75,13 @@ import {
 	usePracticeViewShortcuts,
 } from "../usePracticeViewShortcuts";
 import { MicCheckModal } from "./MicCheckModal";
+import {
+	type PracticeControlSettings,
+	PracticeSettingsDrawer,
+} from "./PracticeSettingsDrawer";
 import { PracticeSidebar } from "./PracticeSidebar";
 import { PracticeStage } from "./PracticeStage";
 import { type PracticeSession, usePracticeSession } from "./usePracticeSession";
-
-const MODE_OPTIONS = [
-	{ label: "Wait for me", value: "wait" },
-	{ label: "Follow me", value: "follow" },
-	{ label: "Keep time", value: "tempo" },
-];
-
-const HAND_OPTIONS = [
-	{ label: "Both hands", value: "both" },
-	{ label: "Right hand", value: "right" },
-	{ label: "Left hand", value: "left" },
-];
-
-const SPEED_OPTIONS = [
-	{ label: "½×", value: "0.5" },
-	{ label: "¾×", value: "0.75" },
-	{ label: "1×", value: "1" },
-	{ label: "1¼×", value: "1.25" },
-	{ label: "1½×", value: "1.5" },
-];
 
 const EMPTY_MIDIS: readonly number[] = [];
 
@@ -180,10 +167,7 @@ type ControlsProps = {
 	readonly onHear: () => void;
 };
 
-type ControlGroupProps = Omit<
-	ControlsProps,
-	"snapshot" | "session" | "playRef" | "canHear" | "canPlay" | "onHear"
->;
+type ControlGroupProps = PracticeControlSettings;
 
 type StageAreaProps = ComponentProps<typeof PracticeStage> & {
 	readonly hand: HandMode;
@@ -578,89 +562,127 @@ const PracticeControls = ({
 	onToggleFollowRestart,
 	onHear,
 }: ControlsProps) => {
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const narrow = useMediaQuery("(max-width: 640px)") ?? false;
+	const closeSettings = () => setSettingsOpen(false);
 	const playing = snapshot.status === "playing";
 	const playLabel = playing
 		? "Pause"
 		: snapshot.status === "paused"
 			? "Resume"
 			: "Play";
+	const controlProps: ControlGroupProps = {
+		mode,
+		speed,
+		baseSpeed,
+		loopDrill,
+		hand,
+		twoHands,
+		onHandChange,
+		otherHand,
+		otherHandOn,
+		onToggleOtherHand,
+		showSheet,
+		soundOn,
+		metronomeOn,
+		restartOnWrong,
+		micOn,
+		micStatus,
+		lettersOn,
+		onModeChange,
+		onSpeedChange,
+		onToggleMic: () => {
+			closeSettings();
+			onToggleMic();
+		},
+		onToggleSound,
+		onToggleMetronome,
+		onToggleLoopDrill,
+		onToggleSheet,
+		onToggleLetters,
+		onToggleFollowRestart,
+	};
 	return (
-		<Group gap="xs" wrap="wrap" className="pt-controls">
-			<Button
-				ref={playRef}
-				size="md"
-				disabled={!canPlay}
-				title={`${playLabel} (Space)`}
-				aria-keyshortcuts="Space"
-				leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
-				onClick={session.toggle}
-				className="pt-controls__play"
-			>
-				{playLabel}
-			</Button>
-			<Button
-				size="md"
-				variant="light"
-				disabled={!canPlay}
-				title="Listen to the section (Shift+L)"
-				aria-keyshortcuts="Shift+L"
-				leftSection={<Volume2 size={18} />}
-				onClick={session.playDemo}
-			>
-				Listen
-			</Button>
-			<Tooltip label="Start again (R)">
-				<ActionIcon
-					size={42}
-					variant="default"
-					aria-label="Start again"
-					aria-keyshortcuts="R"
-					onClick={session.restart}
-				>
-					<RotateCcw size={18} />
-				</ActionIcon>
-			</Tooltip>
-			<Tooltip label="Hear the note you need next (Shift+H)">
-				<ActionIcon
-					size={42}
-					variant="default"
-					aria-label="Hear the current note"
-					aria-keyshortcuts="Shift+H"
-					disabled={!canHear}
-					onClick={onHear}
-				>
-					<Ear size={18} />
-				</ActionIcon>
-			</Tooltip>
-			<ControlGroup
-				mode={mode}
-				speed={speed}
-				baseSpeed={baseSpeed}
-				loopDrill={loopDrill}
-				hand={hand}
-				twoHands={twoHands}
-				onHandChange={onHandChange}
-				otherHand={otherHand}
-				otherHandOn={otherHandOn}
-				onToggleOtherHand={onToggleOtherHand}
-				showSheet={showSheet}
-				soundOn={soundOn}
-				metronomeOn={metronomeOn}
-				restartOnWrong={restartOnWrong}
-				micOn={micOn}
-				micStatus={micStatus}
-				lettersOn={lettersOn}
-				onModeChange={onModeChange}
-				onSpeedChange={onSpeedChange}
-				onToggleMic={onToggleMic}
-				onToggleSound={onToggleSound}
-				onToggleMetronome={onToggleMetronome}
-				onToggleLoopDrill={onToggleLoopDrill}
-				onToggleSheet={onToggleSheet}
-				onToggleLetters={onToggleLetters}
-				onToggleFollowRestart={onToggleFollowRestart}
-			/>
-		</Group>
+		<>
+			<Group gap="xs" wrap={narrow ? "nowrap" : "wrap"} className="pt-controls">
+				<Group gap={6} wrap="nowrap" className="pt-controls__primary">
+					<Button
+						ref={playRef}
+						size="md"
+						disabled={!canPlay}
+						title={`${playLabel} (Space)`}
+						aria-keyshortcuts="Space"
+						leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
+						onClick={session.toggle}
+						className="pt-controls__play"
+					>
+						{playLabel}
+					</Button>
+					<Button
+						size="md"
+						variant="light"
+						disabled={!canPlay}
+						title="Listen to the section (Shift+L)"
+						aria-keyshortcuts="Shift+L"
+						leftSection={<Volume2 size={18} />}
+						onClick={session.playDemo}
+					>
+						Listen
+					</Button>
+					<Tooltip label="Start again (R)">
+						<ActionIcon
+							size={42}
+							variant="default"
+							aria-label="Start again"
+							aria-keyshortcuts="R"
+							onClick={session.restart}
+						>
+							<RotateCcw size={18} />
+						</ActionIcon>
+					</Tooltip>
+					<Tooltip label="Hear the note you need next (Shift+H)">
+						<ActionIcon
+							size={42}
+							variant="default"
+							aria-label="Hear the current note"
+							aria-keyshortcuts="Shift+H"
+							disabled={!canHear}
+							onClick={onHear}
+						>
+							<Ear size={18} />
+						</ActionIcon>
+					</Tooltip>
+					{narrow ? (
+						<Tooltip
+							label={
+								loopDrill
+									? "Practice settings — loop drill on"
+									: "Practice settings"
+							}
+						>
+							<ActionIcon
+								size={42}
+								variant={loopDrill ? "light" : "default"}
+								aria-label="Practice settings"
+								aria-haspopup="dialog"
+								aria-expanded={settingsOpen}
+								onClick={() => setSettingsOpen(true)}
+							>
+								<SlidersHorizontal size={18} />
+							</ActionIcon>
+						</Tooltip>
+					) : null}
+				</Group>
+				{narrow ? null : <ControlGroup {...controlProps} />}
+			</Group>
+			{narrow ? (
+				<PracticeSettingsDrawer
+					opened={settingsOpen}
+					onClose={closeSettings}
+					settings={controlProps}
+				/>
+			) : null}
+		</>
 	);
 };
 
