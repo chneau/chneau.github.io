@@ -103,6 +103,7 @@ export const usePianoActions = ({
 	const handleOpenRun = (run: PracticeRun) => {
 		openRun(run.pieceId, run.rangeKey, run.hand ?? "both");
 		resetLoop();
+		setFocusPlayRequest((count) => count + 1);
 		window.setTimeout(revealTabs, 0);
 	};
 
