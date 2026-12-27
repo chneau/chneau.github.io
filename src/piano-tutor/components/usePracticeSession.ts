@@ -175,7 +175,7 @@ export const usePracticeSession = ({
 				if (!event.shiftKey) return;
 				primeAudio();
 				engine.playDemo();
-			} else if (key === "r") {
+			} else if (key === "r" && !event.shiftKey) {
 				primeAudio();
 				engine.restart();
 			}

@@ -86,6 +86,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			{ keys: ["M"], description: "Metronome on / off in Keep time" },
 			{ keys: ["V"], description: "Sound on / off" },
 			{ keys: ["Shift", "D"], description: "Loop drill on / off" },
+			{ keys: ["Shift", "R"], description: "Restart on a slip in Follow" },
 			{ keys: ["Shift", "S"], description: "Sheet strip on / off" },
 			{ keys: ["N"], description: "Letter names on / off" },
 			{ keys: ["−", "+"], description: "Slower / faster speed" },
@@ -237,10 +238,7 @@ const PianoTutorPage = () => {
 		"piano-tutor:follow-restart",
 		true,
 	);
-	const [storedTab, setTab] = usePersistentState<string>(
-		"piano-tutor:tab",
-		"practice",
-	);
+	const [storedTab, setTab] = usePersistentState("piano-tutor:tab", "practice");
 	const tab: TabKey = isTabKey(storedTab) ? storedTab : "practice";
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
 	const theme = useThemeMode();
@@ -359,6 +357,8 @@ const PianoTutorPage = () => {
 			mode === "tempo" ? () => setMetronomeOn((on) => !on) : undefined,
 		onToggleSound: () => setSoundOn((on) => !on),
 		onToggleLoopDrill: loopDrill.toggle,
+		onToggleFollowRestart:
+			mode === "follow" ? () => setFollowRestart((on) => !on) : undefined,
 	});
 
 	return (

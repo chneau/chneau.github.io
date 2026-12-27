@@ -428,8 +428,9 @@ const ControlGroup = ({
 		{mode === "follow" ? (
 			<ToggleButton
 				active={restartOnWrong}
-				labelOff="Restart on a wrong note: off"
-				labelOn="Restart on a wrong note: on"
+				keyShortcut="Shift+R"
+				labelOff="Restart on a wrong note: off (Shift+R)"
+				labelOn="Restart on a wrong note: on (Shift+R)"
 				ariaOff="Turn restart-on-slip on"
 				ariaOn="Turn restart-on-slip off"
 				onClick={onToggleFollowRestart}
