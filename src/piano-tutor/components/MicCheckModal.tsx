@@ -8,6 +8,7 @@ import {
 	Stack,
 	Text,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { Check, Mic } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -296,6 +297,12 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 						onSave={() => {
 							if (noiseLevel !== null) {
 								saveMicCalibration(calibrateFromNoise(noiseLevel));
+								notifications.show({
+									color: "green",
+									title: "Microphone calibrated",
+									message:
+										"Practice will wait for you and follow your playing with the new levels.",
+								});
 							}
 							reloadCalibration();
 							onClose();
