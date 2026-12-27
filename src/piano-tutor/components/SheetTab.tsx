@@ -131,6 +131,7 @@ const SheetBars = ({
 					<button
 						type="button"
 						className="pt-sheet__barnum"
+						aria-current={following ? "step" : undefined}
 						disabled={follow ? !canFollowFrom : !canPractiseSection}
 						title={
 							follow
