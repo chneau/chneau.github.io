@@ -226,7 +226,7 @@ export const EchoQuiz = ({
 			<Text size="sm" c="dimmed" mt={4}>
 				I play a {PATTERN_LENGTH}-note phrase from {piece.title} — you play it
 				back on the keys below, your own piano with the Tuner microphone on, or
-				a MIDI keyboard.
+				a MIDI keyboard (connect it under Play with).
 			</Text>
 			<div className="pt-quiz">
 				<Text
