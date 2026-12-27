@@ -36,6 +36,15 @@ export const sectionMastered = (
 	(sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
 		sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD);
 
+export const sectionLearned = (
+	progress: PieceProgress,
+	rangeKey: string,
+	hand: HandMode = "both",
+): boolean =>
+	hand === "both"
+		? sectionMastered(progress, rangeKey)
+		: sectionBestFor(progress, rangeKey, hand) >= LEARNED_THRESHOLD;
+
 export const sectionOverallBest = (
 	progress: PieceProgress,
 	rangeKey: string,

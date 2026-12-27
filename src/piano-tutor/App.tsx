@@ -17,9 +17,10 @@ import { SheetTab } from "./components/SheetTab";
 import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
-import type { Piece } from "./pieces";
+import type { HandMode, Piece } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
-import { EMPTY_PROGRESS, type ProgressMap, sectionMastered } from "./progress";
+import { dayStreak } from "./practice-log";
+import { EMPTY_PROGRESS, type ProgressMap, sectionLearned } from "./progress";
 import { useLoopDrill } from "./useLoopDrill";
 import { useMicrophone } from "./useMicrophone";
 import { useMidiInput } from "./useMidiInput";
@@ -82,6 +83,8 @@ type HeroSectionProps = {
 	readonly phrasesCount: number;
 	readonly bestAccuracy: number;
 	readonly learnedSections: number;
+	readonly hand: HandMode;
+	readonly streak: number;
 	readonly pieces: readonly Piece[];
 	readonly progress: ProgressMap;
 	readonly customSong: CustomSong | null;
@@ -95,6 +98,8 @@ const HeroSection = ({
 	phrasesCount,
 	bestAccuracy,
 	learnedSections,
+	hand,
+	streak,
 	pieces,
 	progress,
 	customSong,
@@ -108,6 +113,8 @@ const HeroSection = ({
 			phrasesCount={phrasesCount}
 			bestAccuracy={bestAccuracy}
 			learnedSections={learnedSections}
+			hand={hand}
+			streak={streak}
 		/>
 		<SongPicker
 			pieces={pieces}
@@ -187,8 +194,9 @@ const PianoTutorPage = () => {
 	const recording = usePracticeRecording(sliceMidis);
 	const pieceProgress = recording.progress[piece.id] ?? EMPTY_PROGRESS;
 	const learnedSections = phrases.filter((entry) =>
-		sectionMastered(pieceProgress, entry.key),
+		sectionLearned(pieceProgress, entry.key, hand),
 	).length;
+	const streak = dayStreak(recording.log, Date.now());
 
 	useEffect(() => {
 		setSoundEnabled(soundOn);
@@ -271,6 +279,8 @@ const PianoTutorPage = () => {
 							phrasesCount={phrases.length}
 							bestAccuracy={pieceProgress.bestAccuracy}
 							learnedSections={learnedSections}
+							hand={hand}
+							streak={streak}
 							pieces={pieces}
 							progress={recording.progress}
 							customSong={customSong}

@@ -35,7 +35,7 @@ import {
 	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
-	sectionMastered,
+	sectionLearned,
 	suggestNextRange,
 } from "../progress";
 import { type TrickyCounts, topTricky } from "../tricky";
@@ -187,15 +187,6 @@ const ResetProgressButton = ({ onReset }: { readonly onReset: () => void }) => {
 	);
 };
 
-const sectionLearnedFor = (
-	progress: PieceProgress,
-	rangeKey: string,
-	hand: HandMode,
-): boolean =>
-	hand === "both"
-		? sectionMastered(progress, rangeKey)
-		: sectionBestFor(progress, rangeKey, hand) >= LEARNED_THRESHOLD;
-
 const progressSummary = (
 	progress: PieceProgress,
 	rangeKey: string,
@@ -235,7 +226,7 @@ const ProgressCard = ({
 	onReset,
 }: ProgressCardProps) => {
 	const sectionBest = sectionBestFor(progress, range.key, hand);
-	const learned = sectionLearnedFor(progress, range.key, hand);
+	const learned = sectionLearned(progress, range.key, hand);
 	const nextUp = learned ? suggestNextRange(ranges, progress, hand) : undefined;
 	const everythingLearned = learned && allRangesLearned(ranges, progress, hand);
 	const hasHistory =
@@ -318,7 +309,7 @@ const SectionList = ({
 			{ranges.map((entry) => {
 				const best = sectionBestFor(progress, entry.key, hand);
 				const active = entry.key === activeKey;
-				const learned = sectionLearnedFor(progress, entry.key, hand);
+				const learned = sectionLearned(progress, entry.key, hand);
 				const bothBest =
 					best === 0 && hand !== "both"
 						? sectionBestFor(progress, entry.key, "both")

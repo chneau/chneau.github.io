@@ -1,12 +1,27 @@
 import { Badge, Group, Text, Title } from "@mantine/core";
-import { Lightbulb } from "lucide-react";
-import type { Piece } from "../pieces";
+import { Flame, Lightbulb } from "lucide-react";
+import type { HandMode, Piece } from "../pieces";
 
 type HeroHeaderProps = {
 	readonly piece: Piece;
 	readonly phrasesCount: number;
 	readonly bestAccuracy: number;
 	readonly learnedSections: number;
+	readonly hand: HandMode;
+	readonly streak: number;
+};
+
+const learnedLabel = (
+	learnedSections: number,
+	phrasesCount: number,
+	hand: HandMode,
+): string => {
+	const scope =
+		hand === "right" ? "right-hand" : hand === "left" ? "left-hand" : "";
+	if (learnedSections >= phrasesCount) {
+		return scope ? `All ${scope} sections learned` : "All sections learned";
+	}
+	return `${learnedSections}/${phrasesCount} ${scope ? `${scope} ` : ""}sections learned`;
 };
 
 export const HeroHeader = ({
@@ -14,6 +29,8 @@ export const HeroHeader = ({
 	phrasesCount,
 	bestAccuracy,
 	learnedSections,
+	hand,
+	streak,
 }: HeroHeaderProps) => (
 	<div>
 		<Group gap="xs" align="center">
@@ -23,6 +40,15 @@ export const HeroHeader = ({
 			<Badge variant="light" color="violet">
 				{piece.difficulty}
 			</Badge>
+			{streak > 0 ? (
+				<Badge
+					variant="light"
+					color="orange"
+					leftSection={<Flame size={11} aria-hidden="true" />}
+				>
+					{streak}-day streak
+				</Badge>
+			) : null}
 			{bestAccuracy > 0 ? (
 				<Badge variant="light" color="green">
 					Best {bestAccuracy}%
@@ -52,9 +78,7 @@ export const HeroHeader = ({
 					variant="light"
 					color={learnedSections >= phrasesCount ? "green" : "teal"}
 				>
-					{learnedSections >= phrasesCount
-						? "All sections learned"
-						: `${learnedSections}/${phrasesCount} sections learned`}
+					{learnedLabel(learnedSections, phrasesCount, hand)}
 				</Badge>
 			) : null}
 		</Group>
