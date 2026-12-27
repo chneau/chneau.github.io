@@ -165,6 +165,7 @@ export const usePracticeSession = ({
 			}
 			const key = event.key.toLowerCase();
 			if (key === "l") {
+				if (!event.shiftKey) return;
 				primeAudio();
 				engine.playDemo();
 			} else if (key === "r") {

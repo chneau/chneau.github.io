@@ -115,6 +115,7 @@ export const Keyboard = ({
 				return;
 			if (isTypingTarget(event.target)) return;
 			if (hasBlockingDialog()) return;
+			if (event.shiftKey) return;
 			const key = event.key.toLowerCase();
 			if (key === "z" || key === "x") {
 				event.preventDefault();
