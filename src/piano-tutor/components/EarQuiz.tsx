@@ -2,6 +2,7 @@ import { Badge, Button, Card, Group, Text, Title } from "@mantine/core";
 import { Ear, RotateCcw, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playTone, primeAudio } from "../audio";
+import type { EarActiveRef, EarQuizId } from "../ear-coordination";
 import { useNoteInput } from "../note-input";
 import { noteName, type Piece, uniqueMidis } from "../pieces";
 import { focusNotes, pickPracticeNote, type TrickyCounts } from "../tricky";
@@ -42,9 +43,17 @@ const primaryLabelFor = (quiz: Quiz | null): string => {
 export const EarQuiz = ({
 	piece,
 	tricky,
+	quizId,
+	activeRef,
+	keyboardActive,
+	onActivate,
 }: {
 	readonly piece: Piece;
 	readonly tricky: TrickyCounts;
+	readonly quizId: EarQuizId;
+	readonly activeRef: EarActiveRef;
+	readonly keyboardActive: boolean;
+	readonly onActivate: () => void;
 }) => {
 	const { subscribe } = useNoteInput();
 	const candidates = useMemo(
@@ -121,12 +130,14 @@ export const EarQuiz = ({
 		() =>
 			subscribe((midi) => {
 				if (midi < piece.range[0] || midi > piece.range[1]) return;
+				if (activeRef.current !== quizId) return;
 				answer(midi);
 			}),
-		[subscribe, piece.range, answer],
+		[subscribe, piece.range, answer, activeRef, quizId],
 	);
 
 	const handleStrike = (midi: number) => {
+		onActivate();
 		primeAudio();
 		playTone(midi, 0.6, { soft: true });
 		if (quiz && !quiz.answered) answer(midi);
@@ -175,7 +186,11 @@ export const EarQuiz = ({
 				<Group gap="xs" mt="sm">
 					<Button
 						leftSection={<Volume2 size={16} />}
-						onClick={quiz && !quiz.answered ? replayNote : nextNote}
+						onClick={() => {
+							onActivate();
+							if (quiz && !quiz.answered) replayNote();
+							else nextNote();
+						}}
 					>
 						{primaryLabelFor(quiz)}
 					</Button>
@@ -195,6 +210,7 @@ export const EarQuiz = ({
 				used={candidates}
 				expected={quiz?.answered ? [quiz.target] : []}
 				flash={flash}
+				keyboardEnabled={keyboardActive}
 				onStrike={handleStrike}
 			/>
 		</Card>

@@ -2,6 +2,7 @@ import { Badge, Button, Card, Group, Text, Title } from "@mantine/core";
 import { Repeat, RotateCcw, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playChime, playTone, primeAudio } from "../audio";
+import type { EarActiveRef, EarQuizId } from "../ear-coordination";
 import { useNoteInput } from "../note-input";
 import { groupSteps, noteName, type Piece } from "../pieces";
 import { focusNotes, pickTrickyPattern, type TrickyCounts } from "../tricky";
@@ -57,9 +58,17 @@ const boxClassFor = (state: EchoState, index: number): string => {
 export const EchoQuiz = ({
 	piece,
 	tricky,
+	quizId,
+	activeRef,
+	keyboardActive,
+	onActivate,
 }: {
 	readonly piece: Piece;
 	readonly tricky: TrickyCounts;
+	readonly quizId: EarQuizId;
+	readonly activeRef: EarActiveRef;
+	readonly keyboardActive: boolean;
+	readonly onActivate: () => void;
 }) => {
 	const { subscribe } = useNoteInput();
 	const melody = useMemo(
@@ -169,10 +178,14 @@ export const EchoQuiz = ({
 
 	useEffect(() => {
 		if (state?.phase !== "listening") return;
-		return subscribe((midi) => judge(midi));
-	}, [state, subscribe, judge]);
+		return subscribe((midi) => {
+			if (activeRef.current !== quizId) return;
+			judge(midi);
+		});
+	}, [state, subscribe, judge, activeRef, quizId]);
 
 	const handleStrike = (midi: number) => {
+		onActivate();
 		primeAudio();
 		playTone(midi, 0.4, { soft: true });
 		if (state && state.phase === "listening") judge(midi);
@@ -246,7 +259,11 @@ export const EchoQuiz = ({
 				<Group gap="xs" mt="sm">
 					<Button
 						leftSection={<Volume2 size={16} />}
-						onClick={state ? () => playPattern(state.pattern) : startNew}
+						onClick={() => {
+							onActivate();
+							if (state) playPattern(state.pattern);
+							else startNew();
+						}}
 					>
 						{state && state.phase !== "listening"
 							? state.phase === "playing"
@@ -255,7 +272,13 @@ export const EchoQuiz = ({
 							: "Play a pattern"}
 					</Button>
 					{state ? (
-						<Button variant="light" onClick={startNew}>
+						<Button
+							variant="light"
+							onClick={() => {
+								onActivate();
+								startNew();
+							}}
+						>
 							New pattern
 						</Button>
 					) : null}
@@ -274,6 +297,7 @@ export const EchoQuiz = ({
 				label={`Repeat the phrase on the ${piece.title} keyboard`}
 				used={melody}
 				flash={flash}
+				keyboardEnabled={keyboardActive}
 				onStrike={handleStrike}
 			/>
 		</Card>

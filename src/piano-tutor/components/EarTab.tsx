@@ -5,7 +5,8 @@ import {
 	Stack,
 	Text,
 } from "@mantine/core";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { EarQuizId } from "../ear-coordination";
 import { type HandMode, type Piece, pieceForHand } from "../pieces";
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
@@ -40,6 +41,12 @@ export const EarTab = ({
 		() => (hand === "both" ? piece : pieceForHand(piece, hand)),
 		[piece, hand],
 	);
+	const activeRef = useRef<EarQuizId>("ear");
+	const [activeQuiz, setActiveQuiz] = useState<EarQuizId>("ear");
+	const activate = useCallback((quiz: EarQuizId) => {
+		activeRef.current = quiz;
+		setActiveQuiz(quiz);
+	}, []);
 	const handleHandChange = (value: string) => {
 		if (value === "both" || value === "right" || value === "left") {
 			onHandChange(value);
@@ -66,11 +73,19 @@ export const EarTab = ({
 					key={`ear-${piece.id}-${piece.revision ?? 0}-${hand}`}
 					piece={quizPiece}
 					tricky={tricky}
+					quizId="ear"
+					activeRef={activeRef}
+					keyboardActive={activeQuiz === "ear"}
+					onActivate={() => activate("ear")}
 				/>
 				<EchoQuiz
 					key={`echo-${piece.id}-${piece.revision ?? 0}-${hand}`}
 					piece={quizPiece}
 					tricky={tricky}
+					quizId="echo"
+					activeRef={activeRef}
+					keyboardActive={activeQuiz === "echo"}
+					onActivate={() => activate("echo")}
 				/>
 				<TunerCard microphone={microphone} />
 			</SimpleGrid>

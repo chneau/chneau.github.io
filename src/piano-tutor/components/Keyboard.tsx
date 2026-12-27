@@ -43,6 +43,7 @@ type KeyboardProps = {
 	readonly expected?: readonly number[];
 	readonly used?: readonly number[];
 	readonly flash?: KeyFlash | null;
+	readonly keyboardEnabled?: boolean;
 	readonly onStrike?: (midi: number) => void;
 };
 
@@ -53,6 +54,7 @@ export const Keyboard = ({
 	expected,
 	used,
 	flash,
+	keyboardEnabled = true,
 	onStrike,
 }: KeyboardProps) => {
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
@@ -107,6 +109,7 @@ export const Keyboard = ({
 	}, [expected, base, maxShift]);
 
 	useEffect(() => {
+		if (!keyboardEnabled) return;
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
 				return;
@@ -130,7 +133,7 @@ export const Keyboard = ({
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [shiftedBase, maxShift, low, high]);
+	}, [shiftedBase, maxShift, low, high, keyboardEnabled]);
 
 	const handlePointerDown =
 		(midi: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -179,7 +182,7 @@ export const Keyboard = ({
 					if (event.detail === 0) onStrike?.(key.midi);
 				}}
 			>
-				{hints.has(key.midi) ? (
+				{keyboardEnabled && hints.has(key.midi) ? (
 					<span className="pt-key__hint" aria-hidden="true">
 						{hints.get(key.midi)}
 					</span>
