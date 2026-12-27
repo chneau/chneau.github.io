@@ -27,6 +27,15 @@ type SheetCanvasProps = {
 const SPOT_TOP_OFFSET = 40;
 const FIRST_SYSTEM_TOP = 24;
 
+const isKeysCardVisible = (): boolean => {
+	const keys = document.querySelector(".pt-sheet__keys");
+	if (!keys) return false;
+	const rect = keys.getBoundingClientRect();
+	const visible =
+		Math.min(window.innerHeight, rect.bottom) - Math.max(0, rect.top);
+	return visible >= 48;
+};
+
 const applyDoneColors = (
 	result: EngraveResult,
 	done: number | ReadonlySet<number>,
@@ -178,6 +187,7 @@ const SheetCanvas = ({
 				});
 				return;
 			}
+			if (isKeysCardVisible()) return;
 			if (container && sheet.height > 0) {
 				const rect = container.getBoundingClientRect();
 				const scale = container.scrollHeight / sheet.height;
