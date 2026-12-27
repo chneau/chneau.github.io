@@ -453,9 +453,9 @@ export const EngravedSheet = ({
 				<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
 					Generated in your browser from the song’s notes. Tap any note to
 					practise its section — or, with “Follow my playing” on, to start
-					following from there. Turn letter names off to read the plain notes.
-					With follow on the highlight follows the note your microphone hears
-					and played notes turn green.
+					following from there. Turn letter names off to read the plain notes
+					(or press N). With follow on the highlight follows the note your
+					microphone hears and played notes turn green.
 				</Text>
 				<div className="pt-engrave">
 					<SheetCanvas
