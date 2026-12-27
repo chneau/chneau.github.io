@@ -56,6 +56,7 @@ import {
 import type { PracticeLog, PracticeRun } from "../practice-log";
 import { hintFor } from "../practice-view";
 import {
+	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
 	sectionLearned,
@@ -285,8 +286,20 @@ const MobileSectionPicker = ({
 				if (best > 0) {
 					return { value: entry.key, label: `${entry.label} · ${best}%` };
 				}
-				const bothBest =
-					hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
+				if (hand === "both") {
+					const rightLearned =
+						sectionBestFor(progress, entry.key, "right") >= LEARNED_THRESHOLD;
+					const leftLearned =
+						sectionBestFor(progress, entry.key, "left") >= LEARNED_THRESHOLD;
+					if (rightLearned !== leftLearned) {
+						return {
+							value: entry.key,
+							label: `${entry.label} · ${rightLearned ? "R" : "L"} ✓`,
+						};
+					}
+					return { value: entry.key, label: entry.label };
+				}
+				const bothBest = sectionBestFor(progress, entry.key, "both");
 				return {
 					value: entry.key,
 					label:
