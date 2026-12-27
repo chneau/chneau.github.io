@@ -740,6 +740,16 @@
 	text-decoration: underline;
 }
 
+.pt-sheet__barnum:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.pt-sheet__barnum:disabled:hover {
+	color: var(--app-text-muted);
+	text-decoration: none;
+}
+
 .pt-sheet__notes {
 	display: flex;
 	flex-wrap: wrap;

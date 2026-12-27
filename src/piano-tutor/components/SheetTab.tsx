@@ -85,6 +85,7 @@ type SheetBarsProps = {
 	readonly follow: boolean;
 	readonly followState: SheetFollowState;
 	readonly steps: readonly PracticeStep[];
+	readonly beatsPerBar: number;
 	readonly hand: HandMode;
 	readonly tricky: TrickyCounts;
 	readonly onPickBar: (stepBeat: number, bar: number) => void;
@@ -98,6 +99,7 @@ const SheetBars = ({
 	follow,
 	followState,
 	steps,
+	beatsPerBar,
 	hand,
 	tricky,
 	onPickBar,
@@ -106,6 +108,9 @@ const SheetBars = ({
 		{bars.map(({ bar, notes }) => {
 			const inRange = bar >= range.startBar && bar <= range.endBar;
 			const following = activeBarIndex === bar;
+			const canFollowFrom =
+				!follow || stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+			const handScope = hand === "both" ? "" : `${hand}-hand `;
 			return (
 				<div
 					key={bar}
@@ -114,9 +119,12 @@ const SheetBars = ({
 					<button
 						type="button"
 						className="pt-sheet__barnum"
+						disabled={!canFollowFrom}
 						title={
 							follow
-								? `Start following at bar ${bar}`
+								? canFollowFrom
+									? `Start following at bar ${bar}`
+									: `No ${handScope}notes in bar ${bar}`
 								: `Practise ${
 										ranges.find(
 											(entry) => bar >= entry.startBar && bar <= entry.endBar,
@@ -656,6 +664,7 @@ export const SheetTab = ({
 				follow={follow}
 				followState={followState}
 				steps={followSteps}
+				beatsPerBar={piece.beatsPerBar}
 				hand={followHand}
 				tricky={tricky}
 				onPickBar={handlePickBar}
