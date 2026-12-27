@@ -195,9 +195,9 @@ export const usePieceSelection = (): PieceSelection => {
 					? phraseWithHand(nextPiece, phrasesOf(nextPiece), nextHand)
 					: undefined;
 			setPieceId(value);
-			setRangeKey(jump ? jump.key : wanted.key);
+			rememberRange(value, jump ? jump.key : wanted.key);
 		},
-		[setPieceId, setRangeKey, rangeByPiece, pieces, handMode],
+		[setPieceId, rememberRange, rangeByPiece, pieces, handMode],
 	);
 
 	const selectRange = useCallback(
