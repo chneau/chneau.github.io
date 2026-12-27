@@ -339,6 +339,7 @@ const ToggleButton = ({
 			size={34}
 			variant={active ? "light" : "default"}
 			aria-label={active ? ariaOn : ariaOff}
+			aria-pressed={active}
 			aria-keyshortcuts={keyShortcut}
 			onClick={onClick}
 		>
