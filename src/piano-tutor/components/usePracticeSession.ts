@@ -9,7 +9,7 @@ import {
 	type PracticeResult,
 	type PracticeSnapshot,
 } from "../practice-engine";
-import { hasBlockingDialog } from "../typing-target";
+import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 import type { KeyFlash } from "./Keyboard";
 
 type SessionOptions = {
@@ -142,9 +142,10 @@ export const usePracticeSession = ({
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey) return;
 			if (event.repeat) return;
-			if (isInteractiveControl(event.target)) return;
+			if (isTypingTarget(event.target)) return;
 			if (hasBlockingDialog(true)) return;
 			if (event.code === "Space") {
+				if (isInteractiveControl(event.target)) return;
 				event.preventDefault();
 				primeAudio();
 				engine.toggle();
