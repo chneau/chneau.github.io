@@ -595,11 +595,12 @@ const PracticeControls = ({
 					<RotateCcw size={18} />
 				</ActionIcon>
 			</Tooltip>
-			<Tooltip label="Hear the note you need next">
+			<Tooltip label="Hear the note you need next (Shift+H)">
 				<ActionIcon
 					size={42}
 					variant="default"
 					aria-label="Hear the current note"
+					aria-keyshortcuts="Shift+H"
 					disabled={!canHear}
 					onClick={onHear}
 				>
@@ -751,7 +752,6 @@ export const PracticeTab = ({
 	}, [autoRunToken, loopDrill, snapshot.status, session.toggle]);
 
 	const [autoStarting, setAutoStarting] = useState(false);
-	usePracticeViewShortcuts({ setSheetOn, setLettersOn: setShowLetters });
 
 	const expected = useMemo(() => {
 		if (snapshot.status === "finished") return EMPTY_MIDIS;
@@ -770,6 +770,7 @@ export const PracticeTab = ({
 		primeAudio();
 		for (const midi of expected) playTone(midi, 1);
 	};
+	usePracticeViewShortcuts(setSheetOn, setShowLetters, hearNote);
 
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? null : accuracyOf(snapshot);
