@@ -280,6 +280,8 @@ export const CustomSongModal = ({
 		const text = notesToText(fileNotes);
 		setFileNotes(null);
 		setMelody(text.length > 0 ? text : MELODY_EXAMPLE);
+		setImportedName(null);
+		setImportError(null);
 	};
 
 	const applyImport = (
@@ -363,7 +365,7 @@ export const CustomSongModal = ({
 							</Button>
 						)}
 					</FileButton>
-					<Text size="xs" c="dimmed">
+					<Text size="xs" c="dimmed" role="status" aria-live="polite">
 						{importStatus}
 					</Text>
 				</Group>
@@ -438,6 +440,8 @@ export const CustomSongModal = ({
 							onClick={() => {
 								setFileNotes(null);
 								setMelody(MELODY_EXAMPLE);
+								setImportedName(null);
+								setImportError(null);
 							}}
 						>
 							Use example
