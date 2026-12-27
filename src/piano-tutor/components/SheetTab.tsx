@@ -518,6 +518,7 @@ export const SheetTab = ({
 			<EngravedSheet
 				piece={piece}
 				highlightIndex={highlightIndex}
+				focusBeat={!follow && range.startBar > 1 ? range.startBeat : undefined}
 				doneCount={follow && !followFullIndex ? followState.cursor : 0}
 				doneIndices={doneIndices}
 				wrong={flash?.verdict === "wrong"}

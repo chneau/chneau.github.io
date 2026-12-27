@@ -7,12 +7,13 @@ import {
 	printPagesFor,
 	renderEngravedSheet,
 } from "../engrave";
-import type { Piece } from "../pieces";
+import { groupSteps, type Piece } from "../pieces";
 
 type SheetCanvasProps = {
 	readonly piece: Piece;
 	readonly section?: EngraveSection;
 	readonly highlightIndex: number | null;
+	readonly focusIndex?: number | null;
 	readonly doneCount: number;
 	readonly doneIndices?: ReadonlySet<number>;
 	readonly wrong?: boolean;
@@ -42,6 +43,7 @@ const SheetCanvas = ({
 	piece,
 	section,
 	highlightIndex,
+	focusIndex,
 	doneCount,
 	doneIndices,
 	wrong = false,
@@ -110,6 +112,46 @@ const SheetCanvas = ({
 		doneRef.current = done;
 		if (sheetRef.current) applyDoneColors(sheetRef.current, done);
 	}, [doneCount, doneIndices]);
+
+	const focusedRef = useRef(false);
+
+	useEffect(() => {
+		if (!sheet || focusIndex === null || focusIndex === undefined) return;
+		if (focusedRef.current) return;
+		const spot = sheet.spots[focusIndex];
+		if (!spot || (spot.x === 0 && spot.top === 0)) return;
+		const container = hostRef.current?.closest(
+			".pt-engrave",
+		) as HTMLElement | null;
+		if (!container || sheet.height <= 0) return;
+		focusedRef.current = true;
+		const scale = container.scrollHeight / sheet.height;
+		if (container.scrollHeight > container.clientHeight + 1) {
+			const center = ((spot.top + spot.bottom) / 2) * scale;
+			const max = container.scrollHeight - container.clientHeight;
+			container.scrollTo({
+				top: Math.max(0, Math.min(max, center - container.clientHeight / 2)),
+				behavior: "auto",
+			});
+			const rect = container.getBoundingClientRect();
+			window.scrollTo({
+				top: Math.max(0, window.scrollY + rect.top - 80),
+				behavior: "auto",
+			});
+			return;
+		}
+		const rect = container.getBoundingClientRect();
+		const spotTop = window.scrollY + rect.top + spot.top * scale;
+		const spotBottom = window.scrollY + rect.top + spot.bottom * scale;
+		const height = spotBottom - spotTop;
+		window.scrollTo({
+			top: Math.max(
+				0,
+				spotTop - Math.max(90, (window.innerHeight - height) / 2),
+			),
+			behavior: "auto",
+		});
+	}, [sheet, focusIndex]);
 
 	const spot =
 		sheet && highlightIndex !== null ? sheet.spots[highlightIndex] : undefined;
@@ -274,6 +316,7 @@ const PrintSheet = ({
 type EngravedSheetProps = {
 	readonly piece: Piece;
 	readonly highlightIndex: number | null;
+	readonly focusBeat?: number;
 	readonly doneCount: number;
 	readonly doneIndices?: ReadonlySet<number>;
 	readonly wrong?: boolean;
@@ -288,6 +331,7 @@ type EngravedSheetProps = {
 export const EngravedSheet = ({
 	piece,
 	highlightIndex,
+	focusBeat,
 	doneCount,
 	doneIndices,
 	wrong = false,
@@ -297,66 +341,76 @@ export const EngravedSheet = ({
 	showLetters = true,
 	onToggleLetters,
 	onRestartFollow,
-}: EngravedSheetProps) => (
-	<>
-		<Card
-			withBorder
-			padding="md"
-			className={`pt-sheet__engraved${piece.bars > 24 ? " pt-sheet__engraved--long" : ""}`}
-		>
-			<Group
-				justify="space-between"
-				align="center"
-				gap="xs"
-				className="pt-no-print"
+}: EngravedSheetProps) => {
+	const focusIndex = useMemo(() => {
+		if (focusBeat === undefined) return null;
+		const index = groupSteps(piece.notes).findIndex(
+			(step) => step.beat >= focusBeat - 1e-3,
+		);
+		return index >= 0 ? index : null;
+	}, [piece.notes, focusBeat]);
+	return (
+		<>
+			<Card
+				withBorder
+				padding="md"
+				className={`pt-sheet__engraved${piece.bars > 24 ? " pt-sheet__engraved--long" : ""}`}
 			>
-				<Text fw={600}>Engraved sheet (drawn live)</Text>
-				<Group gap="xs" align="center">
-					{onRestartFollow ? (
-						<Button
-							size="xs"
-							variant="light"
-							leftSection={<RotateCcw size={13} />}
-							onClick={onRestartFollow}
-						>
-							Restart
-						</Button>
-					) : null}
-					{onToggleLetters ? (
-						<Switch
-							size="xs"
-							label="Show letter names"
-							checked={showLetters}
-							onChange={onToggleLetters}
-						/>
-					) : null}
+				<Group
+					justify="space-between"
+					align="center"
+					gap="xs"
+					className="pt-no-print"
+				>
+					<Text fw={600}>Engraved sheet (drawn live)</Text>
+					<Group gap="xs" align="center">
+						{onRestartFollow ? (
+							<Button
+								size="xs"
+								variant="light"
+								leftSection={<RotateCcw size={13} />}
+								onClick={onRestartFollow}
+							>
+								Restart
+							</Button>
+						) : null}
+						{onToggleLetters ? (
+							<Switch
+								size="xs"
+								label="Show letter names"
+								checked={showLetters}
+								onChange={onToggleLetters}
+							/>
+						) : null}
+					</Group>
 				</Group>
-			</Group>
-			<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
-				Generated in your browser from the song’s notes. Tap any note to
-				practise its section — or, with “Follow my playing” on, to start
-				following from there. Turn letter names off to read the plain notes.
-				With follow on the highlight follows the note your microphone hears and
-				played notes turn green.
-			</Text>
-			<div className="pt-engrave">
-				<SheetCanvas
-					piece={piece}
-					highlightIndex={highlightIndex}
-					doneCount={doneCount}
-					doneIndices={doneIndices}
-					wrong={wrong}
-					tricky={tricky}
-					onPickStep={onPickStep}
-					pickAction={pickAction}
-					showLetters={showLetters}
-					scrollBlock="center"
-				/>
-			</div>
-		</Card>
-		<PrintSheet piece={piece} tricky={tricky} showLetters={showLetters} />
-	</>
-);
+				<Text size="sm" c="dimmed" mt={4} mb="sm" className="pt-no-print">
+					Generated in your browser from the song’s notes. Tap any note to
+					practise its section — or, with “Follow my playing” on, to start
+					following from there. Turn letter names off to read the plain notes.
+					With follow on the highlight follows the note your microphone hears
+					and played notes turn green.
+				</Text>
+				<div className="pt-engrave">
+					<SheetCanvas
+						piece={piece}
+						highlightIndex={highlightIndex}
+						focusIndex={focusIndex}
+						doneCount={doneCount}
+						doneIndices={doneIndices}
+						wrong={wrong}
+						tricky={tricky}
+						onPickStep={onPickStep}
+						pickAction={pickAction}
+						showLetters={showLetters}
+						scrollBlock="center"
+					/>
+				</div>
+			</Card>
+			<PrintSheet piece={piece} tricky={tricky} showLetters={showLetters} />
+		</>
+	);
+};
 
 type StageSheetProps = {
 	readonly piece: Piece;
