@@ -413,7 +413,7 @@ export const CustomSongModal = ({
 				) : (
 					<Textarea
 						label="Notes"
-						description="Letters A–G, optional # or b and octave (default octave 4)."
+						description="Letters A–G, optional # or b, octave (default 4); add :2 for two beats, - to hold, R to rest."
 						value={melody}
 						onChange={(event) => setMelody(event.currentTarget.value)}
 						minRows={3}
