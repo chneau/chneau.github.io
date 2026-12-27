@@ -23,6 +23,7 @@ import {
 	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
+	sectionBestForHand,
 	sectionLearned,
 } from "../progress";
 import {
@@ -291,7 +292,12 @@ const jumpLabelFor = (
 		hand,
 		singleHandInRange(piece, entry),
 	);
-	const ownBest = sectionBestFor(progress, entry.key, hand);
+	const ownBest = sectionBestForHand(
+		progress,
+		entry.key,
+		hand,
+		singleHandInRange(piece, entry),
+	);
 	const bothBest =
 		hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
 	const mark = learned ? "✓ " : "";

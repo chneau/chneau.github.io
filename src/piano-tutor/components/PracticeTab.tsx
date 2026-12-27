@@ -59,6 +59,7 @@ import {
 	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
+	sectionBestForHand,
 	sectionLearned,
 } from "../progress";
 import type { TrickyCounts } from "../tricky";
@@ -273,13 +274,9 @@ const MobileSectionPicker = ({
 					rangeHasHand(fullPiece, entry, hand),
 			)
 			.map((entry) => {
-				const best = sectionBestFor(progress, entry.key, hand);
-				const learned = sectionLearned(
-					progress,
-					entry.key,
-					hand,
-					singleHandInRange(fullPiece, entry),
-				);
+				const onlyHand = singleHandInRange(fullPiece, entry);
+				const best = sectionBestForHand(progress, entry.key, hand, onlyHand);
+				const learned = sectionLearned(progress, entry.key, hand, onlyHand);
 				if (learned) {
 					return {
 						value: entry.key,

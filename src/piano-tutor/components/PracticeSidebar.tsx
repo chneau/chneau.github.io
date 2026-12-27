@@ -37,6 +37,7 @@ import {
 	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
+	sectionBestForHand,
 	sectionLearned,
 	suggestNextRange,
 } from "../progress";
@@ -214,8 +215,8 @@ const ProgressCard = ({
 }: ProgressCardProps) => {
 	const onlyHandOf = (entry: PhraseRange) =>
 		singleHandInRange(fullPiece, entry);
-	const sectionBest = sectionBestFor(progress, range.key, hand);
 	const onlyHand = onlyHandOf(range);
+	const sectionBest = sectionBestForHand(progress, range.key, hand, onlyHand);
 	const learned = sectionLearned(progress, range.key, hand, onlyHand);
 	const playableRanges =
 		hand === "both"
@@ -351,14 +352,10 @@ const SectionList = ({
 			</Group>
 			<div className="pt-sections" ref={listRef}>
 				{ranges.map((entry) => {
-					const best = sectionBestFor(progress, entry.key, hand);
+					const onlyHand = singleHandInRange(fullPiece, entry);
+					const best = sectionBestForHand(progress, entry.key, hand, onlyHand);
 					const active = entry.key === activeKey;
-					const learned = sectionLearned(
-						progress,
-						entry.key,
-						hand,
-						singleHandInRange(fullPiece, entry),
-					);
+					const learned = sectionLearned(progress, entry.key, hand, onlyHand);
 					const bothBest =
 						best === 0 && hand !== "both"
 							? sectionBestFor(progress, entry.key, "both")
