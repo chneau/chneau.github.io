@@ -10,6 +10,7 @@ import {
 import type {
 	PracticeEngine,
 	StepStatus,
+	TimingCounts,
 	TimingVerdict,
 } from "../practice-engine";
 
@@ -316,13 +317,26 @@ const paintTimingLegend = (
 	ctx: CanvasRenderingContext2D,
 	width: number,
 	handLegendWidth: number,
+	timing: TimingCounts,
 ) => {
 	ctx.save();
 	ctx.font = `600 9px ${FONT_STACK}`;
 	const items = [
-		{ label: "on time", rgb: RIPPLE_COLOR.onTime, direction: 0 },
-		{ label: "early", rgb: RIPPLE_COLOR.early, direction: -1 },
-		{ label: "late", rgb: RIPPLE_COLOR.late, direction: 1 },
+		{
+			label: `${timing.onTime} on time`,
+			rgb: RIPPLE_COLOR.onTime,
+			direction: 0,
+		},
+		{
+			label: `${timing.early} early`,
+			rgb: RIPPLE_COLOR.early,
+			direction: -1,
+		},
+		{
+			label: `${timing.late} late`,
+			rgb: RIPPLE_COLOR.late,
+			direction: 1,
+		},
 	] as const;
 	const entries = items.map((item) => ({
 		...item,
@@ -567,7 +581,7 @@ const paintStage = (
 	);
 	const handLegendWidth = showLegend ? paintHandLegend(ctx, width) : 0;
 	if (mode === "tempo" && runKind !== "demo") {
-		paintTimingLegend(ctx, width, handLegendWidth);
+		paintTimingLegend(ctx, width, handLegendWidth, engine.getSnapshot().timing);
 	}
 
 	if (status === "playing" && timeBeats < 0) {
@@ -598,6 +612,7 @@ type StageCanvasProps = {
 	readonly beatsPerBar: number;
 	readonly engine: PracticeEngine;
 	readonly sectionLabel?: string;
+	readonly keepTime?: boolean;
 };
 
 export const StageCanvas = ({
@@ -607,6 +622,7 @@ export const StageCanvas = ({
 	beatsPerBar,
 	engine,
 	sectionLabel,
+	keepTime = false,
 }: StageCanvasProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
@@ -685,6 +701,10 @@ export const StageCanvas = ({
 			aria-label={`Falling notes for ${sectionLabel ?? "the current section"}${
 				hasBothHands
 					? ". Violet notes are the right hand; blue notes are the left hand"
+					: ""
+			}${
+				keepTime
+					? ". In Keep time: a green ellipse means an on-time hit, an amber upward chevron means early, and an amber downward chevron means late; the top-right legend shows live on-time, early, and late counts"
 					: ""
 			}`}
 		/>

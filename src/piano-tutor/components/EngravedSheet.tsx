@@ -443,7 +443,9 @@ export const EngravedSheet = ({
 					gap="xs"
 					className="pt-no-print"
 				>
-					<Text fw={600}>Engraved sheet (drawn live)</Text>
+					<Text fw={600} title="Rendered live from the notes">
+						Engraved sheet
+					</Text>
 					<Group gap="xs" align="center">
 						{onRestartFollow ? (
 							<Button
