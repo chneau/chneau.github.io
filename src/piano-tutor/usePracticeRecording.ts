@@ -104,7 +104,13 @@ export const usePracticeRecording = (
 		(pieceId: string) => {
 			const before = trickyRef.current;
 			const updated = clearTrickyFor(before, pieceId);
-			if (updated !== before) applyTricky(updated);
+			if (updated === before) return;
+			applyTricky(updated);
+			notifications.show({
+				color: "gray",
+				title: "Tricky notes cleared",
+				message: "They will only come back if you miss them again.",
+			});
 		},
 		[applyTricky],
 	);
