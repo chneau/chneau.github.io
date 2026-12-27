@@ -342,6 +342,7 @@ const SheetJumpCard = ({
 					key={entry.key}
 					size="xs"
 					variant={entry.key === range.key ? "filled" : "light"}
+					aria-pressed={entry.key === range.key}
 					onClick={() => onPracticeRange(entry.key)}
 				>
 					{jumpLabelFor(entry, piece, sectionProgress, hand)}
