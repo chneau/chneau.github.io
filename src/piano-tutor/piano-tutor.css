@@ -1271,20 +1271,31 @@
 
 	.pt-hero__pick {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 4px 8px;
 		max-width: none;
 	}
 
 	.pt-hero__pick .mantine-Select-root {
-		flex: 1;
+		flex: 1 1 100%;
 		min-width: 0;
+	}
+
+	.pt-hero__pick .mantine-Select-wrapper {
+		--input-left-section-width: 32px;
+	}
+
+	.pt-hero__pick > .mantine-Group-root {
+		flex: 1 1 100%;
+		justify-content: flex-end;
+		margin-top: 0 !important;
 	}
 
 	.pt-hero__pick .mantine-Button-root {
 		flex: none;
 		margin-top: 0 !important;
-		padding-inline: 9px;
+		padding-inline: 0;
 	}
 
 	.pt-hero__own-label,

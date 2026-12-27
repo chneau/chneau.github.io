@@ -128,9 +128,15 @@ export const SongPicker = ({
 }: SongPickerProps) => {
 	const [customOpen, setCustomOpen] = useState(false);
 	const [search, setSearch] = useState<string | undefined>(undefined);
+	const [searchOpen, setSearchOpen] = useState(false);
 	const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 	const copied = copiedUrl === shareUrl;
 	const isCustomPiece = piece.id === CUSTOM_PIECE_ID;
+	const searchActive = Boolean(search) && searchOpen;
+	const resetSearch = () => {
+		setSearch(undefined);
+		setSearchOpen(false);
+	};
 	const copiedTimerRef = useRef(0);
 	const { height: viewportHeight } = useViewportSize();
 	useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
@@ -170,7 +176,7 @@ export const SongPicker = ({
 				searchValue={search}
 				onSearchChange={setSearch}
 				rightSection={
-					search ? (
+					searchActive ? (
 						<CloseButton
 							size="xs"
 							aria-label="Clear song search"
@@ -185,10 +191,13 @@ export const SongPicker = ({
 						/>
 					) : undefined
 				}
-				rightSectionPointerEvents={search ? "all" : "none"}
+				rightSectionPointerEvents={searchActive ? "all" : "none"}
 				selectFirstOptionOnChange
-				onDropdownOpen={() => setSearch("")}
-				onDropdownClose={() => setSearch(undefined)}
+				onDropdownOpen={() => {
+					setSearch("");
+					setSearchOpen(true);
+				}}
+				onDropdownClose={resetSearch}
 				filter={({ options, search: queryText }) => {
 					const query = normalize(queryText.trim());
 					if (!query) return options;
@@ -205,11 +214,12 @@ export const SongPicker = ({
 				}}
 				data={pieces.map((entry) => ({
 					value: entry.id,
-					label: `${entry.title} — ${entry.composer}`,
+					label: entry.title,
 				}))}
 				value={piece.id}
 				onChange={(value) => {
 					onPieceChange(value);
+					resetSearch();
 					if (document.activeElement instanceof HTMLElement) {
 						document.activeElement.blur();
 					}
