@@ -8,6 +8,7 @@ import {
 	loadCustomSong,
 	saveCustomSong,
 } from "./custom-song";
+import { clearEarStatsForPiece } from "./ear-coordination";
 import {
 	accompanimentStepsFor,
 	type HandMode,
@@ -262,16 +263,18 @@ export const usePieceSelection = (): PieceSelection => {
 		(song: CustomSong) => {
 			const saved: CustomSong = { ...song, revision: Date.now() };
 			clearSheetFollowForPiece(CUSTOM_PIECE_ID);
+			clearEarStatsForPiece(CUSTOM_PIECE_ID, customSong?.revision ?? 0);
 			saveCustomSong(saved);
 			setCustomSong(saved);
 			setPieceId(CUSTOM_PIECE_ID);
 			rememberRange(CUSTOM_PIECE_ID, "phrase-0");
 		},
-		[setPieceId, rememberRange],
+		[setPieceId, rememberRange, customSong],
 	);
 
 	const removeCustom = useCallback(() => {
 		clearSheetFollowForPiece(CUSTOM_PIECE_ID);
+		clearEarStatsForPiece(CUSTOM_PIECE_ID, customSong?.revision ?? 0);
 		clearCustomSong();
 		setCustomSong(null);
 		if (pieceId === CUSTOM_PIECE_ID) {
@@ -281,7 +284,7 @@ export const usePieceSelection = (): PieceSelection => {
 				rangeByPiece[fallbackPiece.id] ?? "phrase-0",
 			);
 		}
-	}, [pieceId, setPieceId, rememberRange, rangeByPiece]);
+	}, [pieceId, setPieceId, rememberRange, rangeByPiece, customSong]);
 
 	return {
 		pieces,
