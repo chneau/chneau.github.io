@@ -35,6 +35,12 @@ export const HeroHeader = ({
 	streak,
 }: HeroHeaderProps) => {
 	const sectionCount = hand === "both" ? phrasesCount : learnableSections;
+	const noteCount =
+		hand === "both"
+			? piece.notes.length
+			: piece.notes.filter((note) =>
+					hand === "left" ? note.hand === "left" : note.hand !== "left",
+				).length;
 	return (
 		<div>
 			<Group gap="xs" align="center">
@@ -74,7 +80,7 @@ export const HeroHeader = ({
 					{piece.bars} {piece.bars === 1 ? "bar" : "bars"}
 				</Badge>
 				<Badge variant="default">
-					{piece.notes.length} {piece.notes.length === 1 ? "note" : "notes"}
+					{noteCount} {noteCount === 1 ? "note" : "notes"}
 				</Badge>
 				<Badge variant="default">
 					{sectionCount} {sectionCount === 1 ? "section" : "sections"}
