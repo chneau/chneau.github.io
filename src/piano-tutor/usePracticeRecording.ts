@@ -128,7 +128,14 @@ export const usePracticeRecording = (
 		[setProgress, setLog, applyTricky],
 	);
 
-	const clearLog = useCallback(() => setLog(EMPTY_LOG), [setLog]);
+	const clearLog = useCallback(() => {
+		setLog(EMPTY_LOG);
+		notifications.show({
+			color: "gray",
+			title: "Practice log cleared",
+			message: "Progress, tricky notes and ear stats were kept.",
+		});
+	}, [setLog]);
 
 	const trickyFor = useCallback(
 		(pieceId: string) => tricky[pieceId] ?? EMPTY_TRICKY,
