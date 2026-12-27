@@ -773,6 +773,7 @@ export const PracticeTab = ({
 						className="pt-intro"
 						title="New here? Three easy steps"
 						withCloseButton
+						closeButtonLabel="Dismiss getting started tips"
 						onClose={() => setIntroDone(true)}
 						icon={<Lightbulb size={18} />}
 					>
