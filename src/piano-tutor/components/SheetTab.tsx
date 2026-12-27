@@ -38,6 +38,7 @@ import {
 import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
+import { useLetterNamesShortcut } from "../usePracticeViewShortcuts";
 import { useSheetFollow } from "../useSheetFollow";
 import { useSheetPrint } from "../useSheetPrint";
 import { EngravedSheet, SectionPrintSheet } from "./EngravedSheet";
@@ -524,6 +525,7 @@ export const SheetTab = ({
 		"piano-tutor:sheet-letters",
 		true,
 	);
+	useLetterNamesShortcut(setShowLetters);
 	const [flash, setFlash] = useState<KeyFlash | null>(null);
 	const nonceRef = useRef(0);
 	const flashTimerRef = useRef(0);

@@ -66,7 +66,10 @@ import {
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
-import { usePracticeViewShortcuts } from "../usePracticeViewShortcuts";
+import {
+	useLetterNamesShortcut,
+	usePracticeViewShortcuts,
+} from "../usePracticeViewShortcuts";
 import { MicCheckModal } from "./MicCheckModal";
 import { PracticeSidebar } from "./PracticeSidebar";
 import { PracticeStage } from "./PracticeStage";
@@ -772,7 +775,8 @@ export const PracticeTab = ({
 		primeAudio();
 		for (const midi of expected) playTone(midi, 1);
 	};
-	usePracticeViewShortcuts(setSheetOn, setShowLetters, hearNote);
+	usePracticeViewShortcuts(setSheetOn, hearNote);
+	useLetterNamesShortcut(setShowLetters);
 
 	const attempted = snapshot.hits + snapshot.misses + snapshot.wrong;
 	const accuracy = attempted === 0 ? null : accuracyOf(snapshot);

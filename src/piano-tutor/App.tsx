@@ -105,6 +105,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 				keys: ["R"],
 				description: "Restart follow from the top (follow on)",
 			},
+			{ keys: ["N"], description: "Letter names on / off" },
 		],
 	},
 	{

@@ -441,6 +441,7 @@ export const EngravedSheet = ({
 							<Switch
 								size="xs"
 								label="Show letter names"
+								aria-keyshortcuts="N"
 								checked={showLetters}
 								onChange={onToggleLetters}
 							/>
