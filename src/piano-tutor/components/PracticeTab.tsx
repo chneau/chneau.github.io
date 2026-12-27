@@ -544,6 +544,7 @@ const PracticeControls = ({
 				ref={playRef}
 				size="md"
 				disabled={!canPlay}
+				title={`${playLabel} (Space)`}
 				leftSection={playing ? <Pause size={18} /> : <Play size={18} />}
 				onClick={session.toggle}
 				className="pt-controls__play"
@@ -554,6 +555,7 @@ const PracticeControls = ({
 				size="md"
 				variant="light"
 				disabled={!canPlay}
+				title="Listen to the section (Shift+L)"
 				leftSection={<Volume2 size={18} />}
 				onClick={session.playDemo}
 			>

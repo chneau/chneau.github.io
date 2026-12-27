@@ -63,7 +63,7 @@ const PausedOverlay = ({ onResume }: { readonly onResume: () => void }) => (
 			Paused
 		</Text>
 		<Text size="sm" c="dimmed">
-			Your place is kept.
+			Your place is kept — press Space, Esc or Carry on to keep going.
 		</Text>
 		<Button mt="md" onClick={onResume} leftSection={<Play size={16} />}>
 			Carry on
