@@ -81,6 +81,32 @@ const optionMetaFor = (entry: Piece, progress: ProgressMap, hand: HandMode) => {
 	};
 };
 
+const writeClipboard = async (text: string): Promise<boolean> => {
+	if (navigator.clipboard?.writeText) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {}
+	}
+	const area = document.createElement("textarea");
+	area.value = text;
+	area.readOnly = true;
+	area.style.position = "fixed";
+	area.style.opacity = "0";
+	area.style.pointerEvents = "none";
+	document.body.appendChild(area);
+	area.focus();
+	area.select();
+	let copied = false;
+	try {
+		copied = document.execCommand("copy");
+	} catch {
+		copied = false;
+	}
+	area.remove();
+	return copied;
+};
+
 export const SongPicker = ({
 	pieces,
 	piece,
@@ -102,28 +128,27 @@ export const SongPicker = ({
 	useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
 	const handleCopyLink = async () => {
 		const url = shareUrl;
-		try {
-			await navigator.clipboard.writeText(url);
-			setCopiedUrl(url);
-			window.clearTimeout(copiedTimerRef.current);
-			copiedTimerRef.current = window.setTimeout(
-				() => setCopiedUrl((current) => (current === url ? null : current)),
-				2000,
-			);
-			notifications.show({
-				color: "green",
-				title: "Link copied",
-				message: isCustomPiece
-					? "Custom songs stay on this device — this link opens it here."
-					: "It opens this song, section and hand.",
-			});
-		} catch {
+		if (!(await writeClipboard(url))) {
 			notifications.show({
 				color: "red",
 				title: "Couldn't copy the link",
 				message: shareUrl,
 			});
+			return;
 		}
+		setCopiedUrl(url);
+		window.clearTimeout(copiedTimerRef.current);
+		copiedTimerRef.current = window.setTimeout(
+			() => setCopiedUrl((current) => (current === url ? null : current)),
+			2000,
+		);
+		notifications.show({
+			color: "green",
+			title: "Link copied",
+			message: isCustomPiece
+				? "Custom songs stay on this device — this link opens it here."
+				: "It opens this song, section and hand.",
+		});
 	};
 	return (
 		<div className="pt-hero__pick">
