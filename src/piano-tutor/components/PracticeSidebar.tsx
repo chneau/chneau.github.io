@@ -472,11 +472,11 @@ const InputsCard = ({
 			</Text>
 			<MidiStatus midi={midi} />
 			<Text size="xs" c="dimmed" mt="sm">
-				The keys below always work by touch or click. Space plays and pauses,
-				Esc pauses or resumes, Shift+L listens, R starts again, 1–3 switch mode,
-				M toggles the metronome in Keep time, V toggles sound, −/+ change speed,
-				[ / ] change section; type A–' to play notes and Z/X to shift the
-				octave.
+				The on-screen keys always work by touch or click. Space plays and
+				pauses, Esc pauses or resumes, Shift+L listens, R starts again, 1–3
+				switch mode, M toggles the metronome in Keep time, V toggles sound, −/+
+				change speed, [ / ] change section; type A–' to play notes and Z/X to
+				shift the octave.
 			</Text>
 		</Card>
 	);
