@@ -813,6 +813,11 @@
 	color: #1f9d6b;
 }
 
+.pt-sheet__keys-status {
+	margin-top: 8px;
+	font-weight: 600;
+}
+
 .pt-sheetstage {
 	position: relative;
 }

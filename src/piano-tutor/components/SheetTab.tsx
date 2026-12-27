@@ -23,6 +23,7 @@ import {
 	sectionOverallBest,
 } from "../progress";
 import {
+	followPrompt,
 	noteFollowFlags,
 	remainingMidis,
 	type SheetFollowState,
@@ -188,6 +189,8 @@ const SheetKeysCard = ({
 	expectedMidis,
 	trickyNotes,
 	flash,
+	status,
+	statusDone,
 	onStrike,
 }: {
 	readonly piece: Piece;
@@ -199,6 +202,8 @@ const SheetKeysCard = ({
 		readonly count: number;
 	}[];
 	readonly flash: KeyFlash | null;
+	readonly status?: string;
+	readonly statusDone?: boolean;
 	readonly onStrike: (midi: number) => void;
 }) => (
 	<Card withBorder padding="md" className="pt-no-print pt-sheet__keys">
@@ -228,10 +233,19 @@ const SheetKeysCard = ({
 			flash={flash}
 			onStrike={onStrike}
 		/>
-		<Text size="xs" c="dimmed" mt="xs">
-			Tap any key to hear it — the keys this piece uses are tinted, and the next
-			keys to play glow when you follow along.
-		</Text>
+		{status ? (
+			<Text
+				size="sm"
+				className={`pt-follow__prompt pt-sheet__keys-status${statusDone ? " pt-follow__prompt--done" : ""}`}
+			>
+				{status}
+			</Text>
+		) : (
+			<Text size="xs" c="dimmed" mt="xs">
+				Tap any key to hear it — the keys this piece uses are tinted, and the
+				next keys to play glow when you follow along.
+			</Text>
+		)}
 	</Card>
 );
 
@@ -416,6 +430,9 @@ export const SheetTab = ({
 	}, [follow, followFullIndex, followState.cursor]);
 	const followDone =
 		followSteps.length > 0 && followState.cursor >= followSteps.length;
+	const followStatus = follow
+		? followPrompt(followState, followSteps, followHand)
+		: undefined;
 
 	useFollowRestartShortcut(follow, resetFollow);
 
@@ -489,6 +506,8 @@ export const SheetTab = ({
 				expectedMidis={followExpected}
 				trickyNotes={trickyNotes}
 				flash={flash}
+				status={followStatus}
+				statusDone={followDone}
 				onStrike={handleKeyStrike}
 			/>
 
