@@ -158,7 +158,10 @@ const TunerDisplay = ({
 	);
 };
 
-const microphoneControls = (microphone: MicrophoneController) => {
+const microphoneControls = (
+	microphone: MicrophoneController,
+	onStart: () => void,
+) => {
 	if (microphone.status === "listening") {
 		return (
 			<>
@@ -186,7 +189,7 @@ const microphoneControls = (microphone: MicrophoneController) => {
 			<Alert color="red" mt="md">
 				{microphone.error}
 				<Group mt="xs">
-					<Button size="xs" variant="light" onClick={microphone.start}>
+					<Button size="xs" variant="light" onClick={onStart}>
 						Try again
 					</Button>
 				</Group>
@@ -195,43 +198,10 @@ const microphoneControls = (microphone: MicrophoneController) => {
 	}
 	return (
 		<Group mt="md">
-			<Button leftSection={<Mic size={16} />} onClick={microphone.start}>
+			<Button leftSection={<Mic size={16} />} onClick={onStart}>
 				Turn on microphone
 			</Button>
 		</Group>
-	);
-};
-
-const MicrophoneCheck = ({
-	microphone,
-}: {
-	readonly microphone: MicrophoneController;
-}) => {
-	const [open, setOpen] = useState(false);
-	const [calibrated, setCalibrated] = useState(
-		() => loadMicCalibration() !== null,
-	);
-	return (
-		<>
-			<Button
-				size="xs"
-				variant="subtle"
-				mt="xs"
-				leftSection={<Mic size={14} />}
-				onClick={() => setOpen(true)}
-			>
-				{calibrated ? "Mic check again" : "Check microphone"}
-			</Button>
-			{open ? (
-				<MicCheckModal
-					microphone={microphone}
-					onClose={() => {
-						setOpen(false);
-						setCalibrated(loadMicCalibration() !== null);
-					}}
-				/>
-			) : null}
-		</>
 	);
 };
 
@@ -239,23 +209,51 @@ export const TunerCard = ({
 	microphone,
 }: {
 	readonly microphone: MicrophoneController;
-}) => (
-	<Card withBorder padding="md" className="pt-tuner">
-		<Group justify="space-between" align="center">
-			<Title order={2} fz="h3">
-				Tuner
-			</Title>
-			<Badge variant="light" leftSection={<Mic size={12} />}>
-				Microphone
-			</Badge>
-		</Group>
-		<Text size="sm" c="dimmed" mt={4}>
-			Play one note on your piano and the tuner names it and shows how far off
-			it is. Good enough for checking single notes, not a lab instrument.
-		</Text>
-		{microphoneControls(microphone)}
-		{microphone.status === "listening" ? (
-			<MicrophoneCheck microphone={microphone} />
-		) : null}
-	</Card>
-);
+}) => {
+	const [checkOpen, setCheckOpen] = useState(false);
+	const [calibrated, setCalibrated] = useState(
+		() => loadMicCalibration() !== null,
+	);
+	const handleStart = () => {
+		const needsCheck = loadMicCalibration() === null;
+		microphone.start();
+		if (needsCheck) setCheckOpen(true);
+	};
+	return (
+		<Card withBorder padding="md" className="pt-tuner">
+			<Group justify="space-between" align="center">
+				<Title order={2} fz="h3">
+					Tuner
+				</Title>
+				<Badge variant="light" leftSection={<Mic size={12} />}>
+					Microphone
+				</Badge>
+			</Group>
+			<Text size="sm" c="dimmed" mt={4}>
+				Play one note on your piano and the tuner names it and shows how far off
+				it is. Good enough for checking single notes, not a lab instrument.
+			</Text>
+			{microphoneControls(microphone, handleStart)}
+			{microphone.status === "listening" ? (
+				<Button
+					size="xs"
+					variant="subtle"
+					mt="xs"
+					leftSection={<Mic size={14} />}
+					onClick={() => setCheckOpen(true)}
+				>
+					{calibrated ? "Mic check again" : "Check microphone"}
+				</Button>
+			) : null}
+			{checkOpen ? (
+				<MicCheckModal
+					microphone={microphone}
+					onClose={() => {
+						setCheckOpen(false);
+						setCalibrated(loadMicCalibration() !== null);
+					}}
+				/>
+			) : null}
+		</Card>
+	);
+};
