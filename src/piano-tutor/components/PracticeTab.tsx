@@ -455,6 +455,7 @@ const ControlGroup = ({
 				size="sm"
 				data={HAND_OPTIONS}
 				value={hand}
+				title="Practise both hands or one hand at a time"
 				aria-label="Hands to play"
 				onChange={(value) =>
 					onHandChange(

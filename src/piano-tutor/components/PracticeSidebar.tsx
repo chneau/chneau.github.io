@@ -474,8 +474,8 @@ const InputsCard = ({
 				Shift+L listen · Shift+H hear next · R start again · 1–3 mode · M
 				metronome · V sound · Shift+A accompaniment (single hand) · Shift+D loop
 				drill · Shift+R restart on slip (Follow) · Shift+S sheet strip · N
-				letter names · −/+ speed · 0 100% · [ / ] section · A–' play notes · Z/X
-				octave.
+				letter names · −/+ speed · 0 reset speed · [ / ] section · A–' play
+				notes · Z/X octave.
 			</Text>
 			<Text size="xs" c="dimmed" mt={4}>
 				The on-screen keys always work by touch or click.
