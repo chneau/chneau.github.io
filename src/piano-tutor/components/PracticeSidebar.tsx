@@ -208,17 +208,17 @@ const progressSummary = (
 		if (learned && onlyHand) {
 			return `Learned with the ${onlyHand} hand — play it in Both hands to set a both-hands best.`;
 		}
-		return "Finish this section to set a best score.";
+		return `Finish this section at ${LEARNED_THRESHOLD}% or more to learn it.`;
 	}
 	if (best === 0) {
 		const bothBest = sectionBestFor(progress, rangeKey, "both");
 		if (hand !== "both" && bothBest > 0) {
 			return `Best with both hands: ${bothBest}% — finish this section to set a ${hand}-hand best.`;
 		}
-		return "Finish this section to set a best score.";
+		return `Finish this section at ${LEARNED_THRESHOLD}% or more to learn it.`;
 	}
 	const scope = hand === "both" ? "" : ` (${hand} hand)`;
-	return `Best for this section${scope}: ${best}%${learned ? " — learned" : ""}`;
+	return `Best for this section${scope}: ${best}%${learned ? " — learned" : ` — reach ${LEARNED_THRESHOLD}% to learn it.`}`;
 };
 
 const ProgressCard = ({
