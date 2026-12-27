@@ -19,8 +19,8 @@ import {
 } from "../pieces";
 import {
 	type PieceProgress,
-	sectionMastered,
-	sectionOverallBest,
+	sectionBestFor,
+	sectionLearned,
 } from "../progress";
 import {
 	followPrompt,
@@ -111,11 +111,15 @@ const SheetBars = ({
 					<button
 						type="button"
 						className="pt-sheet__barnum"
-						title={`Practise ${
-							ranges.find(
-								(entry) => bar >= entry.startBar && bar <= entry.endBar,
-							)?.label ?? `Bar ${bar}`
-						}`}
+						title={
+							follow
+								? `Start following at bar ${bar}`
+								: `Practise ${
+										ranges.find(
+											(entry) => bar >= entry.startBar && bar <= entry.endBar,
+										)?.label ?? `Bar ${bar}`
+									}`
+						}
 						onClick={() => onPickBar(0, bar)}
 					>
 						Bar {bar}
@@ -249,15 +253,37 @@ const SheetKeysCard = ({
 	</Card>
 );
 
+const jumpLabelFor = (
+	entry: PhraseRange,
+	progress: PieceProgress,
+	hand: HandMode,
+): string => {
+	const learned = sectionLearned(progress, entry.key, hand);
+	const ownBest = sectionBestFor(progress, entry.key, hand);
+	const bothBest =
+		hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
+	const mark = learned ? "✓ " : "";
+	const suffix = learned
+		? ""
+		: ownBest > 0
+			? ` · ${ownBest}%`
+			: bothBest > 0
+				? ` · Both ${bothBest}%`
+				: "";
+	return `${mark}${entry.label}${suffix}`;
+};
+
 const SheetJumpCard = ({
 	ranges,
 	range,
 	sectionProgress,
+	hand,
 	onPracticeRange,
 }: {
 	readonly ranges: readonly PhraseRange[];
 	readonly range: PhraseRange;
 	readonly sectionProgress: PieceProgress;
+	readonly hand: HandMode;
 	readonly onPracticeRange: (key: string) => void;
 }) => (
 	<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
@@ -265,22 +291,16 @@ const SheetJumpCard = ({
 			Jump to a section
 		</Text>
 		<Group gap="xs">
-			{ranges.map((entry) => {
-				const best = sectionOverallBest(sectionProgress, entry.key);
-				const learned = sectionMastered(sectionProgress, entry.key);
-				return (
-					<Button
-						key={entry.key}
-						size="xs"
-						variant={entry.key === range.key ? "filled" : "light"}
-						onClick={() => onPracticeRange(entry.key)}
-					>
-						{learned ? "✓ " : ""}
-						{entry.label}
-						{best > 0 && !learned ? ` · ${best}%` : ""}
-					</Button>
-				);
-			})}
+			{ranges.map((entry) => (
+				<Button
+					key={entry.key}
+					size="xs"
+					variant={entry.key === range.key ? "filled" : "light"}
+					onClick={() => onPracticeRange(entry.key)}
+				>
+					{jumpLabelFor(entry, sectionProgress, hand)}
+				</Button>
+			))}
 		</Group>
 		<Text size="xs" c="dimmed" mt="xs">
 			Pressing a section opens it in the practice view.
@@ -304,9 +324,11 @@ const SheetBarSection = ({
 const SheetLegend = ({
 	twoHands,
 	hasTricky,
+	follow,
 }: {
 	readonly twoHands: boolean;
 	readonly hasTricky: boolean;
+	readonly follow: boolean;
 }) => (
 	<div className="pt-sheet__legend">
 		<span>
@@ -319,7 +341,9 @@ const SheetLegend = ({
 			{hasTricky
 				? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
 				: ""}{" "}
-			Tap a bar name to practise that section.
+			{follow
+				? "Tap a bar name to jump there."
+				: "Tap a bar name to practise that section."}
 		</span>
 	</div>
 );
@@ -515,6 +539,7 @@ export const SheetTab = ({
 				ranges={ranges}
 				range={range}
 				sectionProgress={sectionProgress}
+				hand={hand}
 				onPracticeRange={onPracticeRange}
 			/>
 
@@ -554,6 +579,7 @@ export const SheetTab = ({
 			<SheetLegend
 				twoHands={hasBothHands(piece)}
 				hasTricky={trickyNotes.length > 0}
+				follow={follow}
 			/>
 
 			<SheetBarSection
