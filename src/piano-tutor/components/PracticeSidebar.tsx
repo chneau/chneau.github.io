@@ -149,9 +149,14 @@ const MicStatusNote = ({
 }) => {
 	if (microphone.status === "requesting") {
 		return (
-			<Text size="xs" c="dimmed" mt="xs" role="status" aria-live="polite">
-				Waiting for permission…
-			</Text>
+			<Group gap="xs" mt="xs" align="center">
+				<Text size="xs" c="dimmed" role="status" aria-live="polite">
+					Waiting for permission…
+				</Text>
+				<Button size="xs" variant="subtle" onClick={microphone.stop}>
+					Cancel
+				</Button>
+			</Group>
 		);
 	}
 	if (microphone.status === "error" && microphone.error) {
