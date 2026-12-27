@@ -1382,6 +1382,85 @@
 	}
 }
 
+@media (max-width: 640px) {
+	.mantine-Button-root {
+		min-height: 40px;
+	}
+
+	.mantine-Input-wrapper {
+		--input-height-xs: 42px;
+		--input-height-sm: 42px;
+		--input-height-md: 42px;
+		--input-height-lg: 42px;
+		--input-height-xl: 42px;
+	}
+
+	.mantine-Tabs-tab {
+		min-height: 40px;
+		padding-block: 8px;
+	}
+
+	.mantine-CloseButton-root {
+		--cb-size-xs: 40px;
+		--cb-size-sm: 40px;
+		--cb-size-md: 40px;
+		--cb-size-lg: 40px;
+		--cb-size-xl: 40px;
+		--cb-icon-size: 18px;
+	}
+
+	.mantine-Alert-closeButton {
+		width: 40px;
+		height: 40px;
+		min-width: 40px;
+		min-height: 40px;
+	}
+
+	.mantine-SegmentedControl-label {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 40px;
+	}
+
+	.mantine-Switch-body {
+		align-items: center;
+		min-height: 40px;
+	}
+
+	.mantine-NumberInput-wrapper {
+		--input-right-section-width: 0px;
+	}
+
+	.mantine-NumberInput-controls {
+		display: none;
+	}
+
+	.pt-hero__pick .mantine-Button-root {
+		width: 40px;
+		min-width: 40px;
+		padding-inline: 0;
+	}
+
+	.pt-hero__pick .mantine-Button-section[data-position="left"] {
+		margin-inline-end: 0;
+	}
+
+	.pt-sheet__barlist summary,
+	.pt-log__more summary {
+		display: flex;
+		align-items: center;
+		min-height: 40px;
+	}
+
+	.pt-sheet__barnum {
+		display: inline-flex;
+		align-items: center;
+		min-width: 40px;
+		min-height: 40px;
+	}
+}
+
 @media (max-width: 360px) {
 	.pt-now .pt-beats {
 		display: none;
