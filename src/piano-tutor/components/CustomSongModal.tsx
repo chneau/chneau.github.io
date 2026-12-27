@@ -378,6 +378,7 @@ export const CustomSongModal = ({
 				) : null}
 				<Group grow gap="sm" align="flex-end">
 					<TextInput
+						data-autofocus
 						label="Song name"
 						value={title}
 						onChange={(event) => setTitle(event.currentTarget.value)}
