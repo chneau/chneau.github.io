@@ -36,6 +36,32 @@ const normalize = (value: string): string =>
 		.replace(/\p{Diacritic}/gu, "")
 		.toLowerCase();
 
+const optionMetaFor = (entry: Piece, progress: ProgressMap) => {
+	const entryProgress = progress[entry.id] ?? EMPTY_PROGRESS;
+	const best = entryProgress.bestAccuracy;
+	const sections = phrasesOf(entry);
+	const allLearned =
+		sections.length > 0 &&
+		sections.every((phrase) =>
+			sectionMastered(
+				entryProgress,
+				phrase.key,
+				singleHandInRange(entry, phrase),
+			),
+		);
+	const hands = hasBothHands(entry)
+		? "both hands two hands"
+		: "one hand single hand";
+	const state = allLearned ? "learned" : best > 0 ? "practiced" : "new";
+	return {
+		best,
+		allLearned,
+		searchText: normalize(
+			`${entry.title} ${entry.composer} ${entry.origin} ${entry.difficulty} ${entry.blurb} ${hands} ${state}`,
+		),
+	};
+};
+
 export const SongPicker = ({
 	pieces,
 	piece,
@@ -87,9 +113,7 @@ export const SongPicker = ({
 						if (!entry) {
 							return normalize(String(option.label ?? "")).includes(query);
 						}
-						return normalize(
-							`${entry.title} ${entry.composer} ${entry.origin} ${entry.difficulty} ${entry.blurb}`,
-						).includes(query);
+						return optionMetaFor(entry, progress).searchText.includes(query);
 					});
 				}}
 				data={pieces.map((entry) => ({
@@ -111,18 +135,7 @@ export const SongPicker = ({
 				renderOption={({ option }) => {
 					const entry = pieces.find((item) => item.id === option.value);
 					if (!entry) return option.label;
-					const entryProgress = progress[entry.id] ?? EMPTY_PROGRESS;
-					const best = entryProgress.bestAccuracy;
-					const sections = phrasesOf(entry);
-					const allLearned =
-						sections.length > 0 &&
-						sections.every((phrase) =>
-							sectionMastered(
-								entryProgress,
-								phrase.key,
-								singleHandInRange(entry, phrase),
-							),
-						);
+					const { best, allLearned } = optionMetaFor(entry, progress);
 					return (
 						<Group
 							justify="space-between"
