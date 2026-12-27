@@ -537,9 +537,15 @@ type PracticeLogCardProps = {
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
 	readonly onOpenRun: (run: PracticeRun) => void;
+	readonly onClearLog: () => void;
 };
 
-const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
+const PracticeLogCard = ({
+	log,
+	pieces,
+	onOpenRun,
+	onClearLog,
+}: PracticeLogCardProps) => {
 	const now = Date.now();
 	const todayRuns = runsOnDay(log, now);
 	const streak = dayStreak(log, now);
@@ -624,6 +630,16 @@ const PracticeLogCard = ({ log, pieces, onOpenRun }: PracticeLogCardProps) => {
 						? `Keep it going — ${streak} days in a row.`
 						: "Come back tomorrow to build a streak."}
 			</Text>
+			{log.length > 0 ? (
+				<ConfirmButton
+					label="Clear practice log"
+					confirmLabel="Tap again to clear every logged run (progress and tricky notes are kept)"
+					onConfirm={onClearLog}
+					size="xs"
+					fullWidth
+					mt="xs"
+				/>
+			) : null}
 		</Card>
 	);
 };
@@ -778,6 +794,7 @@ type PracticeSidebarProps = {
 	readonly pieces: readonly Piece[];
 	readonly tricky: TrickyCounts;
 	readonly onClearTricky: () => void;
+	readonly onClearLog: () => void;
 	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
 	readonly onOpenRun: (run: PracticeRun) => void;
@@ -801,6 +818,7 @@ export const PracticeSidebar = ({
 	pieces,
 	tricky,
 	onClearTricky,
+	onClearLog,
 	onResetProgress,
 	onOpenEar,
 	onOpenRun,
@@ -861,7 +879,12 @@ export const PracticeSidebar = ({
 				onHandChange={onHandChange}
 				onRangeChange={onRangeChange}
 			/>
-			<PracticeLogCard log={log} pieces={pieces} onOpenRun={onOpenRun} />
+			<PracticeLogCard
+				log={log}
+				pieces={pieces}
+				onOpenRun={onOpenRun}
+				onClearLog={onClearLog}
+			/>
 			<InputsCard microphone={microphone} midi={midi} />
 		</Stack>
 	</aside>

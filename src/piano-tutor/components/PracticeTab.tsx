@@ -131,6 +131,7 @@ type PracticeTabProps = {
 	readonly onToggleLoopDrill: () => void;
 	readonly onToggleFollowRestart: () => void;
 	readonly onClearTricky: () => void;
+	readonly onClearLog: () => void;
 	readonly onResetProgress: () => void;
 	readonly onOpenEar: () => void;
 	readonly onOpenRun: (run: PracticeRun) => void;
@@ -659,6 +660,7 @@ export const PracticeTab = ({
 	onToggleLoopDrill,
 	onToggleFollowRestart,
 	onClearTricky,
+	onClearLog,
 	onResetProgress,
 	onOpenEar,
 	onOpenRun,
@@ -892,6 +894,7 @@ export const PracticeTab = ({
 				pieces={pieces}
 				tricky={tricky}
 				onClearTricky={onClearTricky}
+				onClearLog={onClearLog}
 				onResetProgress={onResetProgress}
 				onOpenEar={onOpenEar}
 				onOpenRun={onOpenRun}

@@ -468,6 +468,7 @@ const PianoTutorPage = () => {
 										setFollowRestart(!followRestart);
 									}}
 									onClearTricky={() => recording.clearTricky(piece.id)}
+									onClearLog={recording.clearLog}
 									onResetProgress={handleResetProgress}
 									onOpenEar={handleOpenEar}
 									onOpenRun={handleOpenRun}

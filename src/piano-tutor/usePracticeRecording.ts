@@ -26,6 +26,7 @@ type PracticeRecording = {
 		hand: HandMode,
 	) => void;
 	readonly clearTricky: (pieceId: string) => void;
+	readonly clearLog: () => void;
 	readonly resetPiece: (pieceId: string) => void;
 };
 
@@ -127,10 +128,20 @@ export const usePracticeRecording = (
 		[setProgress, setLog, applyTricky],
 	);
 
+	const clearLog = useCallback(() => setLog(EMPTY_LOG), [setLog]);
+
 	const trickyFor = useCallback(
 		(pieceId: string) => tricky[pieceId] ?? EMPTY_TRICKY,
 		[tricky],
 	);
 
-	return { progress, log, trickyFor, recordFinish, clearTricky, resetPiece };
+	return {
+		progress,
+		log,
+		trickyFor,
+		recordFinish,
+		clearTricky,
+		clearLog,
+		resetPiece,
+	};
 };
