@@ -7,17 +7,27 @@ import {
 	type PieceSlice,
 	pitchLetter,
 } from "../pieces";
-import type { PracticeEngine, StepStatus } from "../practice-engine";
+import type {
+	PracticeEngine,
+	StepStatus,
+	TimingVerdict,
+} from "../practice-engine";
 
 const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const VISIBLE_BEATS = 6;
 const HIT_MARGIN = 14;
 const RIPPLE_MS = 420;
-const RIPPLE_COLOR = { hit: "70, 207, 149", miss: "255, 107, 122" } as const;
+const RIPPLE_COLOR = {
+	onTime: "70, 207, 149",
+	early: "255, 184, 77",
+	late: "255, 184, 77",
+	miss: "255, 107, 122",
+} as const;
 
 type StrikeRipple = {
 	readonly midis: readonly number[];
 	readonly kind: "hit" | "miss";
+	readonly timing: TimingVerdict | null;
 	readonly startedAt: number;
 };
 
@@ -26,9 +36,36 @@ type StageEffects = {
 	ripples: StrikeRipple[];
 };
 
+const rippleColor = (ripple: StrikeRipple): string => {
+	if (ripple.kind === "miss") return RIPPLE_COLOR.miss;
+	if (ripple.timing === "early") return RIPPLE_COLOR.early;
+	if (ripple.timing === "late") return RIPPLE_COLOR.late;
+	return RIPPLE_COLOR.onTime;
+};
+
+const rippleDiamond = (ripple: StrikeRipple): boolean =>
+	ripple.kind === "hit" &&
+	(ripple.timing === "early" || ripple.timing === "late");
+
+const drawDiamond = (
+	ctx: CanvasRenderingContext2D,
+	cx: number,
+	cy: number,
+	halfWidth: number,
+	halfHeight: number,
+) => {
+	ctx.beginPath();
+	ctx.moveTo(cx, cy - halfHeight);
+	ctx.lineTo(cx + halfWidth, cy);
+	ctx.lineTo(cx, cy + halfHeight);
+	ctx.lineTo(cx - halfWidth, cy);
+	ctx.closePath();
+};
+
 const trackStrikeRipples = (
 	slice: PieceSlice,
 	statuses: readonly StepStatus[],
+	timings: readonly (TimingVerdict | null)[],
 	effects: StageEffects,
 	now: number,
 ) => {
@@ -42,6 +79,7 @@ const trackStrikeRipples = (
 		effects.ripples.push({
 			midis: step.midis,
 			kind: current === "hit" ? "hit" : "miss",
+			timing: current === "hit" ? (timings[index] ?? null) : null,
 			startedAt: now,
 		});
 	}
@@ -70,17 +108,25 @@ const paintStrikeRipples = (
 			0,
 			Math.min(1, (now - ripple.startedAt) / RIPPLE_MS),
 		);
-		const rgb = RIPPLE_COLOR[ripple.kind];
+		const rgb = rippleColor(ripple);
+		const diamond = rippleDiamond(ripple);
 		for (const midi of ripple.midis) {
 			const lane = layout.lanes.get(midi);
 			if (!lane) continue;
 			const cx = (lane.x + lane.width / 2) * width;
 			const laneW = Math.max(10, lane.width * width);
 			if (reducedMotion) {
-				ctx.fillStyle = `rgba(${rgb}, 0.85)`;
-				ctx.beginPath();
-				ctx.roundRect(cx - laneW * 0.7, hitY - 3, laneW * 1.4, 6, 3);
-				ctx.fill();
+				ctx.strokeStyle = `rgba(${rgb}, 0.9)`;
+				ctx.lineWidth = 2.5;
+				if (diamond) {
+					drawDiamond(ctx, cx, hitY, laneW * 0.55 + 4, 5);
+					ctx.stroke();
+				} else {
+					ctx.fillStyle = `rgba(${rgb}, 0.85)`;
+					ctx.beginPath();
+					ctx.roundRect(cx - laneW * 0.7, hitY - 3, laneW * 1.4, 6, 3);
+					ctx.fill();
+				}
 				continue;
 			}
 			const eased = 1 - (1 - progress) * (1 - progress);
@@ -92,29 +138,49 @@ const paintStrikeRipples = (
 			ctx.fill();
 			ctx.strokeStyle = `rgba(${rgb}, ${0.9 * alpha})`;
 			ctx.lineWidth = 2.5;
-			ctx.beginPath();
-			ctx.ellipse(
-				cx,
-				hitY,
-				Math.max(6, laneW * 0.55) + spread,
-				4 + 14 * eased,
-				0,
-				0,
-				Math.PI * 2,
-			);
-			ctx.stroke();
-			ctx.fillStyle = `rgba(${rgb}, ${0.3 * alpha})`;
-			ctx.beginPath();
-			ctx.ellipse(
-				cx,
-				hitY,
-				Math.max(6, laneW * 0.45) + spread * 0.5,
-				3 + 8 * eased,
-				0,
-				0,
-				Math.PI * 2,
-			);
-			ctx.fill();
+			if (diamond) {
+				drawDiamond(
+					ctx,
+					cx,
+					hitY,
+					Math.max(7, laneW * 0.55) + spread * 0.8,
+					4 + 12 * eased,
+				);
+				ctx.stroke();
+				ctx.fillStyle = `rgba(${rgb}, ${0.18 * alpha})`;
+				drawDiamond(
+					ctx,
+					cx,
+					hitY,
+					Math.max(7, laneW * 0.45) + spread * 0.4,
+					3 + 8 * eased,
+				);
+				ctx.fill();
+			} else {
+				ctx.beginPath();
+				ctx.ellipse(
+					cx,
+					hitY,
+					Math.max(6, laneW * 0.55) + spread,
+					4 + 14 * eased,
+					0,
+					0,
+					Math.PI * 2,
+				);
+				ctx.stroke();
+				ctx.fillStyle = `rgba(${rgb}, ${0.3 * alpha})`;
+				ctx.beginPath();
+				ctx.ellipse(
+					cx,
+					hitY,
+					Math.max(6, laneW * 0.45) + spread * 0.5,
+					3 + 8 * eased,
+					0,
+					0,
+					Math.PI * 2,
+				);
+				ctx.fill();
+			}
 		}
 	}
 	ctx.restore();
@@ -240,9 +306,10 @@ const paintStage = (
 	const runKind = engine.getRunKind();
 	const stepIndex = engine.getStepIndex();
 	const statuses = engine.getStepStatuses();
+	const timings = engine.getStepTimings();
 	const waiting = engine.isWaiting();
 	const now = performance.now();
-	trackStrikeRipples(slice, statuses, effects, now);
+	trackStrikeRipples(slice, statuses, timings, effects, now);
 	const hitY = height - HIT_MARGIN;
 	const pxPerBeat = hitY / VISIBLE_BEATS;
 

@@ -6,6 +6,7 @@ export type RunKind = "practice" | "demo";
 export type StepStatus = "pending" | "hit" | "missed" | "auto";
 export type EngineStatus = "idle" | "playing" | "paused" | "finished";
 export type KeyVerdict = "hit" | "wrong" | "auto";
+export type TimingVerdict = "onTime" | "early" | "late";
 export type NoticeTone = "good" | "warn" | "info";
 
 export type TimingCounts = {
@@ -80,6 +81,7 @@ export type PracticeEngine = {
 	readonly getStepIndex: () => number;
 	readonly isWaiting: () => boolean;
 	readonly getStepStatuses: () => readonly StepStatus[];
+	readonly getStepTimings: () => readonly (TimingVerdict | null)[];
 	readonly getSnapshot: () => PracticeSnapshot;
 };
 
@@ -134,6 +136,7 @@ export const createPracticeEngine = (
 	let stepIndex = 0;
 	let resolveCursor = 0;
 	let stepStatuses: StepStatus[] = steps.map(() => "pending");
+	let stepTimings: Array<TimingVerdict | null> = steps.map(() => null);
 	let pending: number[][] = steps.map((step) => [...step.midis]);
 	let hits = 0;
 	let misses = 0;
@@ -199,6 +202,7 @@ export const createPracticeEngine = (
 
 	const resetRun = () => {
 		stepStatuses = steps.map(() => "pending");
+		stepTimings = steps.map(() => null);
 		pending = steps.map((step) => [...step.midis]);
 		stepIndex = 0;
 		resolveCursor = 0;
@@ -598,14 +602,17 @@ export const createPracticeEngine = (
 					const delta = timeBeats - dueStep.beat;
 					if (Math.abs(delta) <= TIMING_TIGHT_BEATS) {
 						onTime++;
+						stepTimings[bestStep] = "onTime";
 						notice = "Right on time!";
 						noticeTone = "good";
 					} else if (delta < 0) {
 						early++;
+						stepTimings[bestStep] = "early";
 						notice = "A little early";
 						noticeTone = "info";
 					} else {
 						late++;
+						stepTimings[bestStep] = "late";
 						notice = "A little late";
 						noticeTone = "warn";
 					}
@@ -673,6 +680,7 @@ export const createPracticeEngine = (
 			runKind === "practice" &&
 			(mode === "wait" || (mode === "follow" && waiting)),
 		getStepStatuses: () => stepStatuses,
+		getStepTimings: () => stepTimings,
 		getSnapshot: snapshot,
 	};
 };
