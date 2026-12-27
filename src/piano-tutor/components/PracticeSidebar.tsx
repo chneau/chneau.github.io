@@ -21,6 +21,7 @@ import {
 	type Piece,
 	rangeHasHand,
 	rangesOf,
+	singleHandInRange,
 } from "../pieces";
 import {
 	dayStreak,
@@ -228,8 +229,10 @@ const ProgressCard = ({
 	onRangeChange,
 	onReset,
 }: ProgressCardProps) => {
+	const onlyHandOf = (entry: PhraseRange) =>
+		singleHandInRange(fullPiece, entry);
 	const sectionBest = sectionBestFor(progress, range.key, hand);
-	const learned = sectionLearned(progress, range.key, hand);
+	const learned = sectionLearned(progress, range.key, hand, onlyHandOf(range));
 	const playableRanges =
 		hand === "both"
 			? ranges
@@ -238,10 +241,10 @@ const ProgressCard = ({
 						entry.key === "all" || rangeHasHand(fullPiece, entry, hand),
 				);
 	const nextUp = learned
-		? suggestNextRange(playableRanges, progress, hand)
+		? suggestNextRange(playableRanges, progress, hand, onlyHandOf)
 		: undefined;
 	const everythingLearned =
-		learned && allRangesLearned(playableRanges, progress, hand);
+		learned && allRangesLearned(playableRanges, progress, hand, onlyHandOf);
 	const hasHistory =
 		progress.plays > 0 || Object.keys(progress.sections).length > 0;
 	return (
@@ -298,6 +301,7 @@ const ProgressCard = ({
 
 type SectionListProps = {
 	readonly ranges: readonly PhraseRange[];
+	readonly fullPiece: Piece;
 	readonly activeKey: string;
 	readonly progress: PieceProgress;
 	readonly hand: HandMode;
@@ -306,6 +310,7 @@ type SectionListProps = {
 
 const SectionList = ({
 	ranges,
+	fullPiece,
 	activeKey,
 	progress,
 	hand,
@@ -322,7 +327,12 @@ const SectionList = ({
 			{ranges.map((entry) => {
 				const best = sectionBestFor(progress, entry.key, hand);
 				const active = entry.key === activeKey;
-				const learned = sectionLearned(progress, entry.key, hand);
+				const learned = sectionLearned(
+					progress,
+					entry.key,
+					hand,
+					singleHandInRange(fullPiece, entry),
+				);
 				const bothBest =
 					best === 0 && hand !== "both"
 						? sectionBestFor(progress, entry.key, "both")
@@ -731,6 +741,7 @@ export const PracticeSidebar = ({
 			/>
 			<SectionList
 				ranges={ranges}
+				fullPiece={fullPiece}
 				activeKey={range.key}
 				progress={progress}
 				hand={hand}

@@ -520,6 +520,16 @@ export const rangeHasHand = (
 			note.start < range.endBeat - 1e-6,
 	);
 
+export const singleHandInRange = (
+	piece: Piece,
+	range: PhraseRange,
+): Exclude<HandMode, "both"> | null => {
+	const hasLeft = rangeHasHand(piece, range, "left");
+	const hasRight = rangeHasHand(piece, range, "right");
+	if (hasLeft === hasRight) return null;
+	return hasLeft ? "left" : "right";
+};
+
 export const phraseWithHand = (
 	piece: Piece,
 	phrases: readonly PhraseRange[],

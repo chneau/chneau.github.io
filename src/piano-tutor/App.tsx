@@ -22,6 +22,7 @@ import {
 	type PhraseRange,
 	type Piece,
 	rangeHasHand,
+	singleHandInRange,
 } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { dayStreak } from "./practice-log";
@@ -221,7 +222,12 @@ const PianoTutorPage = () => {
 		[phrases, hand, piece],
 	);
 	const learnedSections = learnablePhrases.filter((entry) =>
-		sectionLearned(pieceProgress, entry.key, hand),
+		sectionLearned(
+			pieceProgress,
+			entry.key,
+			hand,
+			singleHandInRange(piece, entry),
+		),
 	).length;
 	const streak = dayStreak(recording.log, Date.now());
 

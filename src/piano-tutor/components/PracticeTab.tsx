@@ -44,6 +44,7 @@ import {
 	type PieceSlice,
 	type PracticeStep,
 	pulseBeatsOf,
+	singleHandInRange,
 } from "../pieces";
 import {
 	accuracyOf,
@@ -54,10 +55,9 @@ import {
 import type { PracticeLog, PracticeRun } from "../practice-log";
 import { hintFor } from "../practice-view";
 import {
-	LEARNED_THRESHOLD,
 	type PieceProgress,
 	sectionBestFor,
-	sectionMastered,
+	sectionLearned,
 } from "../progress";
 import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
@@ -236,12 +236,14 @@ const PracticeHint = ({
 
 const MobileSectionPicker = ({
 	ranges,
+	fullPiece,
 	range,
 	progress,
 	hand,
 	onRangeChange,
 }: {
 	readonly ranges: readonly PhraseRange[];
+	readonly fullPiece: Piece;
 	readonly range: PhraseRange;
 	readonly progress: PieceProgress;
 	readonly hand: HandMode;
@@ -258,10 +260,12 @@ const MobileSectionPicker = ({
 		}}
 		data={ranges.map((entry) => {
 			const best = sectionBestFor(progress, entry.key, hand);
-			const learned =
-				hand === "both"
-					? sectionMastered(progress, entry.key)
-					: best >= LEARNED_THRESHOLD;
+			const learned = sectionLearned(
+				progress,
+				entry.key,
+				hand,
+				singleHandInRange(fullPiece, entry),
+			);
 			if (learned) {
 				return {
 					value: entry.key,
@@ -738,6 +742,7 @@ export const PracticeTab = ({
 				)}
 				<MobileSectionPicker
 					ranges={ranges}
+					fullPiece={fullPiece}
 					range={range}
 					progress={progress}
 					hand={hand}

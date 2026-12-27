@@ -4,7 +4,12 @@ import { notifications } from "@mantine/notifications";
 import { Link2, Music, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { CustomSong } from "../custom-song";
-import { hasBothHands, type Piece, phrasesOf } from "../pieces";
+import {
+	hasBothHands,
+	type Piece,
+	phrasesOf,
+	singleHandInRange,
+} from "../pieces";
 import { EMPTY_PROGRESS, type ProgressMap, sectionMastered } from "../progress";
 import { CustomSongModal } from "./CustomSongModal";
 
@@ -112,7 +117,11 @@ export const SongPicker = ({
 					const allLearned =
 						sections.length > 0 &&
 						sections.every((phrase) =>
-							sectionMastered(entryProgress, phrase.key),
+							sectionMastered(
+								entryProgress,
+								phrase.key,
+								singleHandInRange(entry, phrase),
+							),
 						);
 					return (
 						<Group

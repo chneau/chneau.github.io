@@ -14,6 +14,7 @@ import {
 	type PieceNote,
 	type PracticeStep,
 	pitchLetter,
+	singleHandInRange,
 	uniqueMidis,
 	usedKeyLetters,
 } from "../pieces";
@@ -255,10 +256,16 @@ const SheetKeysCard = ({
 
 const jumpLabelFor = (
 	entry: PhraseRange,
+	piece: Piece,
 	progress: PieceProgress,
 	hand: HandMode,
 ): string => {
-	const learned = sectionLearned(progress, entry.key, hand);
+	const learned = sectionLearned(
+		progress,
+		entry.key,
+		hand,
+		singleHandInRange(piece, entry),
+	);
 	const ownBest = sectionBestFor(progress, entry.key, hand);
 	const bothBest =
 		hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
@@ -275,12 +282,14 @@ const jumpLabelFor = (
 
 const SheetJumpCard = ({
 	ranges,
+	piece,
 	range,
 	sectionProgress,
 	hand,
 	onPracticeRange,
 }: {
 	readonly ranges: readonly PhraseRange[];
+	readonly piece: Piece;
 	readonly range: PhraseRange;
 	readonly sectionProgress: PieceProgress;
 	readonly hand: HandMode;
@@ -298,7 +307,7 @@ const SheetJumpCard = ({
 					variant={entry.key === range.key ? "filled" : "light"}
 					onClick={() => onPracticeRange(entry.key)}
 				>
-					{jumpLabelFor(entry, sectionProgress, hand)}
+					{jumpLabelFor(entry, piece, sectionProgress, hand)}
 				</Button>
 			))}
 		</Group>
@@ -537,6 +546,7 @@ export const SheetTab = ({
 
 			<SheetJumpCard
 				ranges={ranges}
+				piece={piece}
 				range={range}
 				sectionProgress={sectionProgress}
 				hand={hand}

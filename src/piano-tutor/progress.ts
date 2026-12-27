@@ -28,21 +28,35 @@ export const sectionBestFor = (
 	hand: HandMode = "both",
 ): number => progress.sections[sectionKeyFor(rangeKey, hand)] ?? 0;
 
+export type SingleHand = Exclude<HandMode, "both">;
+export type OnlyHandOf = (range: PhraseRange) => SingleHand | null;
+
 export const sectionMastered = (
 	progress: PieceProgress,
 	rangeKey: string,
-): boolean =>
-	sectionBestFor(progress, rangeKey, "both") >= LEARNED_THRESHOLD ||
-	(sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
-		sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD);
+	onlyHand: SingleHand | null = null,
+): boolean => {
+	if (onlyHand !== null) {
+		return (
+			sectionBestFor(progress, rangeKey, "both") >= LEARNED_THRESHOLD ||
+			sectionBestFor(progress, rangeKey, onlyHand) >= LEARNED_THRESHOLD
+		);
+	}
+	return (
+		sectionBestFor(progress, rangeKey, "both") >= LEARNED_THRESHOLD ||
+		(sectionBestFor(progress, rangeKey, "right") >= LEARNED_THRESHOLD &&
+			sectionBestFor(progress, rangeKey, "left") >= LEARNED_THRESHOLD)
+	);
+};
 
 export const sectionLearned = (
 	progress: PieceProgress,
 	rangeKey: string,
 	hand: HandMode = "both",
+	onlyHand: SingleHand | null = null,
 ): boolean =>
 	hand === "both"
-		? sectionMastered(progress, rangeKey)
+		? sectionMastered(progress, rangeKey, onlyHand)
 		: sectionBestFor(progress, rangeKey, hand) >= LEARNED_THRESHOLD;
 
 export const sectionOverallBest = (
@@ -59,10 +73,15 @@ export const suggestNextRange = (
 	ranges: readonly PhraseRange[],
 	progress: PieceProgress,
 	hand: HandMode = "both",
+	onlyHandOf?: OnlyHandOf,
 ): PhraseRange | undefined =>
 	ranges.find((range) =>
 		hand === "both"
-			? !sectionMastered(progress, range.key)
+			? !sectionMastered(
+					progress,
+					range.key,
+					onlyHandOf ? onlyHandOf(range) : null,
+				)
 			: sectionBestFor(progress, range.key, hand) < LEARNED_THRESHOLD,
 	);
 
@@ -70,11 +89,16 @@ export const allRangesLearned = (
 	ranges: readonly PhraseRange[],
 	progress: PieceProgress,
 	hand: HandMode = "both",
+	onlyHandOf?: OnlyHandOf,
 ): boolean =>
 	ranges.length > 0 &&
 	ranges.every((range) =>
 		hand === "both"
-			? sectionMastered(progress, range.key)
+			? sectionMastered(
+					progress,
+					range.key,
+					onlyHandOf ? onlyHandOf(range) : null,
+				)
 			: sectionBestFor(progress, range.key, hand) >= LEARNED_THRESHOLD,
 	);
 
