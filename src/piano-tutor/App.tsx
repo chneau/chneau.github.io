@@ -83,6 +83,19 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			},
 		],
 	},
+	{
+		title: "By ear tab",
+		shortcuts: [
+			{
+				keys: ["A–'"],
+				description: "Answer on the active card with the computer keyboard",
+			},
+			{
+				keys: ["Z", "X"],
+				description: "Shift the typing octave down / up",
+			},
+		],
+	},
 ];
 
 const releasePointerFocus = (event: ReactPointerEvent<HTMLDivElement>) => {
