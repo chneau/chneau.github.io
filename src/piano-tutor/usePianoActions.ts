@@ -54,12 +54,14 @@ export const usePianoActions = ({
 		const contentChanged = saveCustom(song);
 		if (contentChanged) resetPiece(CUSTOM_PIECE_ID);
 		resetLoop();
+		setFocusPlayRequest((count) => count + 1);
 	};
 
 	const handleCustomRemove = () => {
 		removeCustom();
 		resetPiece(CUSTOM_PIECE_ID);
 		resetLoop();
+		setFocusPlayRequest((count) => count + 1);
 	};
 
 	const handleStrike = useCallback((note: number) => {
