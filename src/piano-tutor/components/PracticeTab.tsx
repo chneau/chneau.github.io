@@ -258,7 +258,11 @@ const MobileSectionPicker = ({
 		allowDeselect={false}
 		value={range.key}
 		onChange={(value) => {
-			if (value) onRangeChange(value);
+			if (!value) return;
+			onRangeChange(value);
+			if (document.activeElement instanceof HTMLElement) {
+				document.activeElement.blur();
+			}
 		}}
 		data={ranges
 			.filter(
