@@ -14,6 +14,7 @@ import {
 	type PieceNote,
 	type PracticeStep,
 	pitchLetter,
+	rangeHasHand,
 	singleHandInRange,
 	uniqueMidis,
 	usedKeyLetters,
@@ -569,7 +570,16 @@ export const SheetTab = ({
 			/>
 
 			<SheetJumpCard
-				ranges={ranges}
+				ranges={
+					hand === "both"
+						? ranges
+						: ranges.filter(
+								(entry) =>
+									entry.key === "all" ||
+									entry.key === range.key ||
+									rangeHasHand(piece, entry, hand),
+							)
+				}
 				piece={piece}
 				range={range}
 				sectionProgress={sectionProgress}

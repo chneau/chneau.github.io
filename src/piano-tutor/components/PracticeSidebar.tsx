@@ -741,7 +741,14 @@ export const PracticeSidebar = ({
 		<Stack gap="sm">
 			<ProgressCard
 				range={range}
-				ranges={ranges}
+				ranges={
+					hand === "both"
+						? ranges
+						: ranges.filter(
+								(entry) =>
+									entry.key === "all" || rangeHasHand(fullPiece, entry, hand),
+							)
+				}
 				fullPiece={fullPiece}
 				progress={progress}
 				hand={hand}
@@ -753,7 +760,14 @@ export const PracticeSidebar = ({
 				onReset={onResetProgress}
 			/>
 			<SectionList
-				ranges={ranges}
+				ranges={
+					hand === "both"
+						? ranges
+						: ranges.filter(
+								(entry) =>
+									entry.key === "all" || rangeHasHand(fullPiece, entry, hand),
+							)
+				}
 				fullPiece={fullPiece}
 				activeKey={range.key}
 				progress={progress}

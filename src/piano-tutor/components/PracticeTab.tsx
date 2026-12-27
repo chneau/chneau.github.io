@@ -44,6 +44,7 @@ import {
 	type PieceSlice,
 	type PracticeStep,
 	pulseBeatsOf,
+	rangeHasHand,
 	singleHandInRange,
 } from "../pieces";
 import {
@@ -258,31 +259,40 @@ const MobileSectionPicker = ({
 		onChange={(value) => {
 			if (value) onRangeChange(value);
 		}}
-		data={ranges.map((entry) => {
-			const best = sectionBestFor(progress, entry.key, hand);
-			const learned = sectionLearned(
-				progress,
-				entry.key,
-				hand,
-				singleHandInRange(fullPiece, entry),
-			);
-			if (learned) {
+		data={ranges
+			.filter(
+				(entry) =>
+					hand === "both" ||
+					entry.key === "all" ||
+					entry.key === range.key ||
+					rangeHasHand(fullPiece, entry, hand),
+			)
+			.map((entry) => {
+				const best = sectionBestFor(progress, entry.key, hand);
+				const learned = sectionLearned(
+					progress,
+					entry.key,
+					hand,
+					singleHandInRange(fullPiece, entry),
+				);
+				if (learned) {
+					return {
+						value: entry.key,
+						label:
+							best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`,
+					};
+				}
+				if (best > 0) {
+					return { value: entry.key, label: `${entry.label} · ${best}%` };
+				}
+				const bothBest =
+					hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
 				return {
 					value: entry.key,
-					label: best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`,
+					label:
+						bothBest > 0 ? `${entry.label} · Both ${bothBest}%` : entry.label,
 				};
-			}
-			if (best > 0) {
-				return { value: entry.key, label: `${entry.label} · ${best}%` };
-			}
-			const bothBest =
-				hand === "both" ? 0 : sectionBestFor(progress, entry.key, "both");
-			return {
-				value: entry.key,
-				label:
-					bothBest > 0 ? `${entry.label} · Both ${bothBest}%` : entry.label,
-			};
-		})}
+			})}
 	/>
 );
 
