@@ -402,10 +402,12 @@ export const CustomSongModal = ({
 				{fileNotes ? (
 					<Group justify="space-between" gap="xs" wrap="wrap">
 						<Text size="xs" c="dimmed">
-							Notes came from the imported file — re-import to change them.
+							{isRichNotes(fileNotes)
+								? "Notes came from the imported file — typing instead keeps only one melody line and drops chords or the left hand."
+								: "Notes came from the imported file — re-import to change them."}
 						</Text>
 						<Button variant="subtle" size="xs" onClick={handleTypeInstead}>
-							Type notes instead
+							Type a single line instead
 						</Button>
 					</Group>
 				) : (
