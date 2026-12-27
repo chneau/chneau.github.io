@@ -65,6 +65,7 @@ export const EarTab = ({
 						onChange={handleHandChange}
 						data={EAR_HANDS}
 						aria-label="Hands for ear training"
+						title="Listen for both hands or just one hand of the music"
 					/>
 				</Group>
 			) : null}

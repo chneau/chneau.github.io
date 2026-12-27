@@ -57,6 +57,11 @@ const SheetHandControl = ({
 			fullWidth
 			mt={4}
 			aria-label={follow ? "Hand to follow" : "Hand for this sheet"}
+			title={
+				follow
+					? "Follow one hand of the sheet"
+					: "Choose which hand's notes to show"
+			}
 			data={FOLLOW_HANDS}
 			value={hand}
 			onChange={(value) => {
