@@ -1,3 +1,4 @@
+import { notifications } from "@mantine/notifications";
 import { type Dispatch, type SetStateAction, useCallback } from "react";
 import { playTone, primeAudio } from "./audio";
 import { CUSTOM_PIECE_ID, type CustomSong } from "./custom-song";
@@ -52,7 +53,15 @@ export const usePianoActions = ({
 
 	const handleCustomSave = (song: CustomSong) => {
 		const contentChanged = saveCustom(song);
-		if (contentChanged) resetPiece(CUSTOM_PIECE_ID);
+		if (contentChanged) {
+			resetPiece(CUSTOM_PIECE_ID);
+			notifications.show({
+				color: "yellow",
+				title: "Song updated",
+				message:
+					"Notes changed — progress, log, tricky notes and ear stats for this song were reset.",
+			});
+		}
 		resetLoop();
 		setFocusPlayRequest((count) => count + 1);
 	};
