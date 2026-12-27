@@ -98,13 +98,28 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 	},
 ];
 
+const pointerControlFor = (target: EventTarget): HTMLElement | null =>
+	target instanceof Element
+		? (target.closest<HTMLElement>(
+				"button, input, label, [role='radio'], [role='tab'], [role='button']",
+			) ?? null)
+		: null;
+
 const releasePointerFocus = (event: ReactPointerEvent<HTMLDivElement>) => {
 	if (event.pointerType === "mouse" && event.button !== 0) return;
+	const control = pointerControlFor(event.target);
+	const associated =
+		control instanceof HTMLLabelElement ? control.control : null;
 	window.setTimeout(() => {
 		const active = document.activeElement;
 		if (!(active instanceof HTMLElement)) return;
 		if (!active.closest(".pt-page") || isTypingTarget(active)) return;
-		active.blur();
+		if (
+			control !== null &&
+			(active === control || control.contains(active) || active === associated)
+		) {
+			active.blur();
+		}
 	}, 0);
 };
 
