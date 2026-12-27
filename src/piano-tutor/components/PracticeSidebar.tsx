@@ -647,6 +647,32 @@ const trickyTargetFor = (
 	return { range: chosen.range, hand: chosenHand };
 };
 
+const ClearTrickyButton = ({ onClear }: { readonly onClear: () => void }) => {
+	const [confirming, setConfirming] = useState(false);
+	useEffect(() => {
+		if (!confirming) return;
+		const timer = window.setTimeout(() => setConfirming(false), 4000);
+		return () => window.clearTimeout(timer);
+	}, [confirming]);
+	return (
+		<Button
+			size="xs"
+			variant={confirming ? "light" : "subtle"}
+			color={confirming ? "red" : undefined}
+			onClick={() => {
+				if (confirming) {
+					onClear();
+					setConfirming(false);
+				} else {
+					setConfirming(true);
+				}
+			}}
+		>
+			{confirming ? "Tap again to clear" : "Clear"}
+		</Button>
+	);
+};
+
 const TrickyNotesCard = ({
 	counts,
 	piece,
@@ -673,11 +699,7 @@ const TrickyNotesCard = ({
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
 				<Text fw={600}>Tricky notes</Text>
-				{entries.length > 0 ? (
-					<Button size="xs" variant="subtle" onClick={onClear}>
-						Clear
-					</Button>
-				) : null}
+				{entries.length > 0 ? <ClearTrickyButton onClear={onClear} /> : null}
 			</Group>
 			{entries.length === 0 ? (
 				<Text size="xs" c="dimmed" mt={6}>
