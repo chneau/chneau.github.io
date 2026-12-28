@@ -1339,6 +1339,10 @@
 	background: #121319;
 }
 
+@page {
+	margin: 12mm 12mm 14mm;
+}
+
 @media print {
 	body {
 		background: #ffffff;
@@ -1346,6 +1350,20 @@
 
 	.pt-page {
 		background: #ffffff;
+	}
+
+	.pt-shell {
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+
+	.pt-page__stack {
+		gap: 0 !important;
+	}
+
+	.pt-tabs .mantine-Tabs-panel {
+		padding: 0 !important;
 	}
 
 	.pt-no-print,
@@ -1373,10 +1391,7 @@
 	}
 
 	.pt-sheet__engraved {
-		border: 0 !important;
-		background: transparent !important;
-		padding: 0 !important;
-		box-shadow: none !important;
+		display: none !important;
 	}
 
 	.pt-engrave {
@@ -1414,6 +1429,8 @@
 	.pt-print-page {
 		break-after: page;
 		page-break-after: always;
+		break-inside: avoid;
+		page-break-inside: avoid;
 	}
 
 	.pt-print-page:last-child {
@@ -1857,6 +1874,66 @@
 
 	.pt-overlay__score {
 		font-size: 30px;
+	}
+
+	.mantine-Modal-inner {
+		padding: 8px 12px;
+	}
+
+	.mantine-Modal-content {
+		max-height: calc(100dvh - 16px);
+	}
+
+	.mantine-Modal-header {
+		min-height: 0;
+		padding: 8px 12px;
+	}
+
+	.mantine-Modal-body {
+		padding: 0 12px 10px;
+	}
+
+	.mantine-Modal-body .mantine-Stack-root {
+		--stack-gap: 10px !important;
+	}
+
+	.pt-miccheck__live {
+		padding: 8px 10px;
+	}
+
+	.pt-miccheck__note {
+		min-height: 34px;
+		font-size: 34px;
+	}
+
+	.pt-miccheck__meters {
+		gap: 6px;
+	}
+
+	.pt-toolbar-drawer {
+		max-height: 94dvh;
+		padding-bottom: max(4px, env(safe-area-inset-bottom));
+	}
+
+	.pt-toolbar-drawer__head {
+		padding: 8px 12px;
+	}
+
+	.pt-toolbar-drawer__body {
+		padding: 2px 12px 8px;
+	}
+
+	.pt-toolbar-drawer .pt-settings {
+		--stack-gap: 8px !important;
+	}
+
+	.pt-toolbar-drawer .pt-settings__toggle {
+		min-height: 44px;
+		padding: 6px 8px;
+	}
+
+	.pt-toolbar-drawer .mantine-SegmentedControl-label {
+		min-height: 34px;
 	}
 }
 

@@ -391,6 +391,7 @@ const PianoTutorPage = () => {
 			/>
 			<main id="main" className="pt-main">
 				<Box
+					className="pt-shell"
 					maw={1280}
 					mx="auto"
 					px={{ base: "sm", sm: "md", lg: "xl" }}
