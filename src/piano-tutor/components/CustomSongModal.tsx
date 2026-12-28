@@ -12,7 +12,7 @@ import {
 	TextInput,
 } from "@mantine/core";
 import { ClipboardPaste, Music, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
 	type CustomSong,
 	MELODY_EXAMPLE,
@@ -258,6 +258,7 @@ export const CustomSongModal = ({
 	const [time, setTime] = useState(initial.time);
 	const [importError, setImportError] = useState<string | null>(null);
 	const [importedName, setImportedName] = useState<string | null>(null);
+	const titleSelectPending = useRef(true);
 	const parsed = fileNotes ? null : parseMelody(melody);
 	const { beatsPerBar, meter } = timeSpecOf(time);
 	const timeOptions = timeOptionsFor(time);
@@ -382,6 +383,11 @@ export const CustomSongModal = ({
 						label="Song name"
 						value={title}
 						onChange={(event) => setTitle(event.currentTarget.value)}
+						onFocus={(event) => {
+							if (!titleSelectPending.current) return;
+							titleSelectPending.current = false;
+							event.currentTarget.select();
+						}}
 						maxLength={40}
 					/>
 					<NumberInput

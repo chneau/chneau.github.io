@@ -374,12 +374,7 @@ const ControlGroup = ({
 	onToggleLetters,
 	onToggleFollowRestart,
 }: ControlGroupProps) => (
-	<Group
-		gap="xs"
-		w={{ base: "100%", sm: "auto" }}
-		ml={{ base: 0, sm: "auto" }}
-		style={{ flexWrap: "wrap" }}
-	>
+	<Group gap="xs" w={{ base: "100%", sm: "auto" }} style={{ flexWrap: "wrap" }}>
 		<ToggleButton
 			active={loopDrill}
 			keyShortcut="Shift+D"
