@@ -41,6 +41,7 @@ type SheetFollowCardProps = {
 	readonly onAutoLoopChange: (on: boolean) => void;
 	readonly autoLoopActive: boolean;
 	readonly loopLabel: string | null;
+	readonly loopNewBest: boolean;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
@@ -64,6 +65,7 @@ const FollowActivePanel = ({
 	remaining,
 	done,
 	loopLabel,
+	loopNewBest,
 	hearRef,
 	startRef,
 	practiceRef,
@@ -77,6 +79,7 @@ const FollowActivePanel = ({
 	readonly remaining: readonly number[];
 	readonly done: boolean;
 	readonly loopLabel: string | null;
+	readonly loopNewBest: boolean;
 	readonly hearRef: RefObject<HTMLButtonElement | null>;
 	readonly startRef: RefObject<HTMLButtonElement | null>;
 	readonly practiceRef: RefObject<HTMLButtonElement | null>;
@@ -95,7 +98,12 @@ const FollowActivePanel = ({
 			{prompt}
 		</Text>
 		{loopLabel !== null ? (
-			<Text size="xs" fw={600} c="violet" mt={4}>
+			<Text
+				size="xs"
+				fw={loopNewBest ? 700 : 600}
+				c={loopNewBest ? "green" : "violet"}
+				mt={4}
+			>
 				{loopLabel}
 			</Text>
 		) : null}
@@ -315,6 +323,7 @@ export const SheetFollowCard = ({
 	onAutoLoopChange,
 	autoLoopActive,
 	loopLabel,
+	loopNewBest,
 	onRestart,
 	onPlayNote,
 	onOpenPractice,
@@ -417,6 +426,7 @@ export const SheetFollowCard = ({
 					remaining={remaining}
 					done={done}
 					loopLabel={loopLabel}
+					loopNewBest={loopNewBest}
 					hearRef={hearRef}
 					startRef={startRef}
 					practiceRef={practiceRef}

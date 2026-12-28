@@ -39,6 +39,110 @@ export const initialSheetFollow = (): SheetFollowState => ({
 
 const FOLLOW_MAP_KEY = "piano-tutor:sheet-follow-per-piece";
 const LEGACY_FOLLOW_KEY = "piano-tutor:sheet-follow-progress";
+export const BEST_FOLLOW_KEY = "piano-tutor:sheet-follow-best";
+
+export type BestFollowScores = Readonly<Record<string, number>>;
+export type BestFollowUpdate = {
+	readonly scores: BestFollowScores;
+	readonly best: number;
+	readonly previous: number | null;
+	readonly improved: boolean;
+};
+
+const BEST_HANDS: Readonly<Record<string, true>> = {
+	both: true,
+	left: true,
+	right: true,
+};
+
+export const bestScoreKey = (
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+): string => `${pieceId}:${rangeKey}:${hand}`;
+
+const isValidBestKey = (key: string): boolean => {
+	const parts = key.split(":");
+	const pieceId = parts[0];
+	const rangeKey = parts[1];
+	const hand = parts[2];
+	return (
+		parts.length === 3 &&
+		pieceId !== undefined &&
+		pieceId.length > 0 &&
+		rangeKey !== undefined &&
+		rangeKey.length > 0 &&
+		hand !== undefined &&
+		BEST_HANDS[hand] === true
+	);
+};
+
+export const clampFollowScore = (score: number): number => {
+	if (!Number.isFinite(score)) return 0;
+	return Math.max(0, Math.min(100, Math.round(score)));
+};
+
+export const parseBestFollowScores = (raw: string): BestFollowScores => {
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+		const result: Record<string, number> = {};
+		for (const [key, rawScore] of Object.entries(value)) {
+			if (!isValidBestKey(key)) continue;
+			if (typeof rawScore !== "number" || !Number.isFinite(rawScore)) continue;
+			result[key] = clampFollowScore(rawScore);
+		}
+		return result;
+	} catch {
+		return {};
+	}
+};
+
+export const BEST_FOLLOW_OPTIONS = {
+	deserialize: parseBestFollowScores,
+};
+
+export const bestFollowScore = (
+	scores: BestFollowScores,
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+): number | null => {
+	const value = scores[bestScoreKey(pieceId, rangeKey, hand)];
+	if (typeof value !== "number" || !Number.isFinite(value)) return null;
+	return clampFollowScore(value);
+};
+
+export const recordBestFollowScore = (
+	scores: BestFollowScores,
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+	score: number,
+): BestFollowUpdate => {
+	const key = bestScoreKey(pieceId, rangeKey, hand);
+	const previous = bestFollowScore(scores, pieceId, rangeKey, hand);
+	const clamped = clampFollowScore(score);
+	if (previous !== null && clamped <= previous) {
+		return { scores, best: previous, previous, improved: false };
+	}
+	return {
+		scores: { ...scores, [key]: clamped },
+		best: clamped,
+		previous,
+		improved: true,
+	};
+};
+
+export const clearBestFollowScoresForPiece = (
+	scores: BestFollowScores,
+	pieceId: string,
+): BestFollowScores => {
+	const prefix = `${pieceId}:`;
+	const entries = Object.entries(scores);
+	if (!entries.some(([key]) => key.startsWith(prefix))) return scores;
+	return Object.fromEntries(entries.filter(([key]) => !key.startsWith(prefix)));
+};
 
 export const clearSheetFollowForPiece = (pieceId: string): void => {
 	const stored = readPersisted<Record<string, unknown>>(FOLLOW_MAP_KEY, {});
@@ -57,6 +161,15 @@ export const clearSheetFollowForPiece = (pieceId: string): void => {
 		{},
 	);
 	if (legacy.pieceId === pieceId) removePersisted(LEGACY_FOLLOW_KEY);
+	const best = readPersisted<BestFollowScores>(
+		BEST_FOLLOW_KEY,
+		{},
+		BEST_FOLLOW_OPTIONS,
+	);
+	const cleared = clearBestFollowScoresForPiece(best, pieceId);
+	if (cleared !== best) {
+		writePersisted(BEST_FOLLOW_KEY, cleared, BEST_FOLLOW_OPTIONS);
+	}
 };
 
 export const remainingMidis = (
@@ -168,12 +281,15 @@ export const autoLoopNotice = (loop: number): string =>
 export const autoLoopLabel = (
 	loop: number,
 	score: FollowLoopScore | null,
+	historicalBest: number | null = null,
+	newBest = false,
 ): string => {
-	if (!score) return `Loop ${loop}`;
-	if (score.last === score.best) {
-		return `Loop ${loop} · Best ${score.best}%`;
-	}
-	return `Loop ${loop} · Last ${score.last}% · Best ${score.best}%`;
+	if (score === null && historicalBest === null) return `Loop ${loop}`;
+	const best = Math.max(score?.best ?? 0, historicalBest ?? 0);
+	if (newBest) return `Loop ${loop} · New best ${best}%`;
+	if (score === null) return `Loop ${loop} · Best ${best}%`;
+	if (score.last === best) return `Loop ${loop} · Best ${best}%`;
+	return `Loop ${loop} · Last ${score.last}% · Best ${best}%`;
 };
 
 export const followPrompt = (

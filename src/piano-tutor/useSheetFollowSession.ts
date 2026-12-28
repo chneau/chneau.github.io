@@ -11,16 +11,24 @@ import {
 import {
 	autoLoopLabel,
 	autoLoopNotice,
+	BEST_FOLLOW_KEY,
+	BEST_FOLLOW_OPTIONS,
+	type BestFollowScores,
+	bestFollowScore,
 	type FollowLoopScore,
+	followAccuracy,
 	followPrompt,
+	recordBestFollowScore,
 	remainingMidis,
 	type SheetFollowScope,
+	type SheetFollowState,
 	type SheetFollowVerdict,
 	updateLoopScore,
 } from "./sheet-follow";
 import { useSheetFollow } from "./useSheetFollow";
 
 const NO_MIDIS: readonly number[] = [];
+const EMPTY_BEST_SCORES: BestFollowScores = {};
 const AUTO_LOOP_DELAY_MS = 1400;
 
 type LoopProgress = {
@@ -28,6 +36,13 @@ type LoopProgress = {
 	readonly count: number;
 	readonly last: number | null;
 	readonly best: number | null;
+	readonly newBest: boolean;
+};
+
+type LoopBestUpdate = {
+	readonly scores: BestFollowScores;
+	readonly best: number;
+	readonly newBest: boolean;
 };
 
 const loopProgressFor = (key: string): LoopProgress => ({
@@ -35,6 +50,7 @@ const loopProgressFor = (key: string): LoopProgress => ({
 	count: 0,
 	last: null,
 	best: null,
+	newBest: false,
 });
 
 const loopScoreOf = (progress: LoopProgress): FollowLoopScore | null =>
@@ -84,6 +100,115 @@ const sessionKeyFor = (
 ): string | undefined =>
 	scope === "section" ? `section:${rangeKey}` : undefined;
 
+const historicalBestFor = (
+	bestScores: BestFollowScores,
+	scope: SheetFollowScope,
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+): number | null =>
+	scope === "section"
+		? bestFollowScore(bestScores, pieceId, rangeKey, hand)
+		: null;
+
+const scoreLoop = (
+	bestScores: BestFollowScores,
+	scope: SheetFollowScope,
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+	stepsCompleted: number,
+	wrongPresses: number,
+): LoopBestUpdate => {
+	const score = followAccuracy(stepsCompleted, wrongPresses);
+	if (scope !== "section") {
+		return { scores: bestScores, best: score, newBest: false };
+	}
+	const recorded = recordBestFollowScore(
+		bestScores,
+		pieceId,
+		rangeKey,
+		hand,
+		score,
+	);
+	return {
+		scores: recorded.scores,
+		best: Math.max(
+			bestFollowScore(bestScores, pieceId, rangeKey, hand) ?? 0,
+			recorded.best,
+		),
+		newBest: recorded.improved,
+	};
+};
+
+const nextLoopProgress = (
+	previous: LoopProgress,
+	loopContext: string,
+	stepsCompleted: number,
+	wrongPresses: number,
+	bestUpdate: LoopBestUpdate,
+): LoopProgress => {
+	const base =
+		previous.key === loopContext ? previous : loopProgressFor(loopContext);
+	const session = updateLoopScore(
+		loopScoreOf(base),
+		stepsCompleted,
+		wrongPresses,
+	);
+	return {
+		...base,
+		last: session.last,
+		best: Math.max(session.best, bestUpdate.best),
+		newBest: bestUpdate.newBest,
+	};
+};
+
+const restartedLoopProgress = (
+	previous: LoopProgress,
+	loopContext: string,
+): LoopProgress => {
+	const base =
+		previous.key === loopContext ? previous : loopProgressFor(loopContext);
+	return { ...base, count: base.count + 1, newBest: false };
+};
+
+const doneIndicesFor = (
+	follow: boolean,
+	fullIndex: readonly number[],
+	cursor: number,
+): ReadonlySet<number> | undefined =>
+	follow ? new Set(fullIndex.slice(0, cursor)) : undefined;
+
+const remainingFor = (
+	follow: boolean,
+	state: SheetFollowState,
+	steps: readonly PracticeStep[],
+): readonly number[] => (follow ? remainingMidis(state, steps) : NO_MIDIS);
+
+const promptFor = (
+	loopPending: boolean,
+	loopNumber: number,
+	follow: boolean,
+	state: SheetFollowState,
+	steps: readonly PracticeStep[],
+	hand: HandMode,
+	scope: SheetFollowScope,
+): string | undefined => {
+	if (loopPending) return autoLoopNotice(loopNumber);
+	return follow ? followPrompt(state, steps, hand, scope) : undefined;
+};
+
+const loopLabelFor = (
+	autoLoopActive: boolean,
+	loopNumber: number,
+	score: FollowLoopScore | null,
+	historicalBest: number | null,
+	newBest: boolean,
+): string | null =>
+	autoLoopActive
+		? autoLoopLabel(loopNumber, score, historicalBest, newBest)
+		: null;
+
 type SheetFollowSessionArgs = {
 	readonly piece: Piece;
 	readonly range: PhraseRange;
@@ -105,6 +230,11 @@ export const useSheetFollowSession = ({
 	const [autoLoop, setAutoLoop] = usePersistentState<boolean>(
 		"piano-tutor:sheet-follow-auto-loop",
 		false,
+	);
+	const [bestScores, setBestScores] = usePersistentState<BestFollowScores>(
+		BEST_FOLLOW_KEY,
+		EMPTY_BEST_SCORES,
+		BEST_FOLLOW_OPTIONS,
 	);
 	const autoLoopOn = autoLoop === true;
 	const scope = scopeFor(storedScope, range.key);
@@ -131,20 +261,27 @@ export const useSheetFollowSession = ({
 	}, [loopContext]);
 	const recordLoopScore = useCallback(
 		(stepsCompleted: number, wrongPresses: number) => {
-			setLoopState((previous) => {
-				const base =
-					previous.key === loopContext
-						? previous
-						: loopProgressFor(loopContext);
-				const score = updateLoopScore(
-					loopScoreOf(base),
+			const update = scoreLoop(
+				bestScores,
+				scope,
+				piece.id,
+				range.key,
+				hand,
+				stepsCompleted,
+				wrongPresses,
+			);
+			if (update.newBest) setBestScores(update.scores);
+			setLoopState((previous) =>
+				nextLoopProgress(
+					previous,
+					loopContext,
 					stepsCompleted,
 					wrongPresses,
-				);
-				return { ...base, last: score.last, best: score.best };
-			});
+					update,
+				),
+			);
 		},
-		[loopContext],
+		[bestScores, hand, loopContext, piece.id, range.key, scope, setBestScores],
 	);
 	const handleFollowVerdict = useCallback(
 		(midi: number, wrong: boolean, verdict: SheetFollowVerdict) => {
@@ -191,35 +328,44 @@ export const useSheetFollowSession = ({
 			? (fullIndex[state.cursor] ?? null)
 			: null;
 	const doneIndices = useMemo(
-		() => (follow ? new Set(fullIndex.slice(0, state.cursor)) : undefined),
+		() => doneIndicesFor(follow, fullIndex, state.cursor),
 		[follow, fullIndex, state.cursor],
 	);
 	const done = steps.length > 0 && state.cursor >= steps.length;
 	const autoLoopActive = autoLoopOn && scope === "section";
 	const loopPending = follow && autoLoopActive && done;
 	const loopNumber = currentLoop.count + 1;
-	const loopLabel = autoLoopActive
-		? autoLoopLabel(loopNumber, loopScoreOf(currentLoop))
-		: null;
-	const prompt = loopPending
-		? autoLoopNotice(loopNumber)
-		: follow
-			? followPrompt(state, steps, hand, scope)
-			: undefined;
+	const historicalBest = historicalBestFor(
+		bestScores,
+		scope,
+		piece.id,
+		range.key,
+		hand,
+	);
+	const loopLabel = loopLabelFor(
+		autoLoopActive,
+		loopNumber,
+		loopScoreOf(currentLoop),
+		historicalBest,
+		currentLoop.newBest,
+	);
+	const prompt = promptFor(
+		loopPending,
+		loopNumber,
+		follow,
+		state,
+		steps,
+		hand,
+		scope,
+	);
 	const remaining = useMemo(
-		() => (follow ? remainingMidis(state, steps) : NO_MIDIS),
+		() => remainingFor(follow, state, steps),
 		[follow, state, steps],
 	);
 	useEffect(() => {
 		if (!loopPending) return;
 		const timer = window.setTimeout(() => {
-			setLoopState((previous) => {
-				const base =
-					previous.key === loopContext
-						? previous
-						: loopProgressFor(loopContext);
-				return { ...base, count: base.count + 1 };
-			});
+			setLoopState((previous) => restartedLoopProgress(previous, loopContext));
 			resetFollow();
 		}, AUTO_LOOP_DELAY_MS);
 		return () => window.clearTimeout(timer);
@@ -244,5 +390,6 @@ export const useSheetFollowSession = ({
 		setAutoLoop,
 		autoLoopActive,
 		loopLabel,
+		loopNewBest: autoLoopActive && currentLoop.newBest,
 	};
 };

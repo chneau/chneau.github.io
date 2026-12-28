@@ -3,9 +3,14 @@ import type { PracticeStep } from "./pieces";
 import {
 	autoLoopLabel,
 	autoLoopNotice,
+	bestFollowScore,
+	clampFollowScore,
+	clearBestFollowScoresForPiece,
 	followAccuracy,
 	followPrompt,
 	initialSheetFollow,
+	parseBestFollowScores,
+	recordBestFollowScore,
 	updateLoopScore,
 } from "./sheet-follow";
 
@@ -77,6 +82,122 @@ describe("followPrompt", () => {
 		expect(autoLoopLabel(2, { last: 92, best: 96 })).toBe(
 			"Loop 2 · Last 92% · Best 96%",
 		);
+		expect(autoLoopLabel(1, null, 96)).toBe("Loop 1 · Best 96%");
+		expect(autoLoopLabel(2, { last: 92, best: 96 }, 96, true)).toBe(
+			"Loop 2 · New best 96%",
+		);
+	});
+
+	test("parses persisted best scores safely and clamps values", () => {
+		expect(parseBestFollowScores("not json")).toEqual({});
+		expect(parseBestFollowScores("null")).toEqual({});
+		expect(parseBestFollowScores("[]")).toEqual({});
+		expect(parseBestFollowScores("42")).toEqual({});
+		const parsed = parseBestFollowScores(
+			JSON.stringify({
+				"wet-hands:phrase-0:both": 150,
+				"wet-hands:phrase-1:right": -12,
+				"wet-hands:phrase-1:left": 92.6,
+				"wet-hands:phrase-2:both": "88",
+				"wet-hands:phrase-2:right": null,
+				bad: 80,
+				"wet-hands::both": 80,
+				"wet-hands:phrase-2:sideways": 80,
+				"wet-hands:phrase-2:both:extra": 80,
+			}),
+		);
+		expect(parsed).toEqual({
+			"wet-hands:phrase-0:both": 100,
+			"wet-hands:phrase-1:right": 0,
+			"wet-hands:phrase-1:left": 93,
+		});
+		expect(clampFollowScore(150)).toBe(100);
+		expect(clampFollowScore(-5)).toBe(0);
+		expect(clampFollowScore(92.5)).toBe(93);
+		expect(clampFollowScore(Number.NaN)).toBe(0);
+		expect(clampFollowScore(Number.POSITIVE_INFINITY)).toBe(0);
+	});
+
+	test("updates best scores only when a loop beats the stored best", () => {
+		const first = recordBestFollowScore(
+			{},
+			"wet-hands",
+			"phrase-0",
+			"both",
+			92,
+		);
+		expect(first).toEqual({
+			scores: { "wet-hands:phrase-0:both": 92 },
+			best: 92,
+			previous: null,
+			improved: true,
+		});
+		const lower = recordBestFollowScore(
+			first.scores,
+			"wet-hands",
+			"phrase-0",
+			"both",
+			80,
+		);
+		expect(lower).toEqual({
+			scores: first.scores,
+			best: 92,
+			previous: 92,
+			improved: false,
+		});
+		expect(lower.scores).toBe(first.scores);
+		const tied = recordBestFollowScore(
+			first.scores,
+			"wet-hands",
+			"phrase-0",
+			"both",
+			92,
+		);
+		expect(tied.improved).toBe(false);
+		const higher = recordBestFollowScore(
+			first.scores,
+			"wet-hands",
+			"phrase-0",
+			"both",
+			100,
+		);
+		expect(higher.improved).toBe(true);
+		expect(higher.best).toBe(100);
+		expect(higher.previous).toBe(92);
+		expect(higher.scores["wet-hands:phrase-0:both"]).toBe(100);
+		const clamped = recordBestFollowScore(
+			{},
+			"wet-hands",
+			"phrase-1",
+			"left",
+			150,
+		);
+		expect(clamped.best).toBe(100);
+		expect(bestFollowScore(first.scores, "wet-hands", "phrase-0", "both")).toBe(
+			92,
+		);
+		expect(
+			bestFollowScore(first.scores, "wet-hands", "phrase-0", "right"),
+		).toBeNull();
+		expect(
+			recordBestFollowScore(first.scores, "wet-hands", "phrase-0", "right", 60)
+				.scores,
+		).toEqual({
+			"wet-hands:phrase-0:both": 92,
+			"wet-hands:phrase-0:right": 60,
+		});
+	});
+
+	test("clears best scores for one piece only", () => {
+		const scores = {
+			"wet-hands:phrase-0:both": 92,
+			"wet-hands:phrase-1:right": 80,
+			"canon-in-d:phrase-0:both": 70,
+		};
+		expect(clearBestFollowScoresForPiece(scores, "wet-hands")).toEqual({
+			"canon-in-d:phrase-0:both": 70,
+		});
+		expect(clearBestFollowScoresForPiece(scores, "other")).toBe(scores);
 	});
 
 	test("prompts the next note with section step counts", () => {
