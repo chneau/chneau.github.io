@@ -134,17 +134,31 @@
 	--mantine-color-disabled-color: light-dark(#5f5f66, #a1a1aa);
 }
 
-[role="dialog"] .mantine-Input-input:not(:focus) {
-	border-color: var(--pt-control-border);
-}
-
-[role="dialog"] .mantine-Button-root[data-variant="default"],
-[role="dialog"] .mantine-NumberInput-control {
+.mantine-Input-input:not(:focus):not(:disabled):not([data-disabled]),
+.mantine-Button-root[data-variant="default"]:not(:disabled):not(
+	[data-disabled]
+),
+.mantine-NumberInput-control:not(:disabled):not([data-disabled]) {
 	border-color: var(--pt-control-border);
 }
 
 [role="dialog"] .mantine-Kbd-root {
 	border-color: var(--pt-control-border);
+}
+
+.mantine-SegmentedControl-root {
+	--sc-color: var(--mantine-primary-color-filled);
+	--sc-label-color: var(--mantine-primary-color-contrast);
+}
+
+:root[data-mantine-color-scheme="light"] .mantine-Progress-root {
+	--mantine-color-gray-filled: #74747c;
+	--mantine-color-green-filled: #237032;
+}
+
+:root[data-mantine-color-scheme="dark"] .mantine-Progress-root {
+	--mantine-color-violet-filled: #ab93ff;
+	--mantine-primary-color-filled: #ab93ff;
 }
 
 :root[data-mantine-color-scheme="dark"]
@@ -283,9 +297,9 @@
 	background: var(--app-surface-2);
 }
 
-.pt-toolbar-drawer
-	.mantine-Switch-root[data-checked="false"]
-	.mantine-Switch-track {
+.mantine-Switch-root[data-checked="false"]
+	.mantine-Switch-input:not(:disabled):not([data-disabled])
+	+ .mantine-Switch-track {
 	--switch-bg: var(--pt-control-border);
 }
 
@@ -1132,6 +1146,11 @@
 	border: 1px solid #24262d;
 	border-radius: 12px;
 	background: #101116;
+}
+
+.pt-engrave:focus-visible {
+	outline: 2px solid var(--mantine-primary-color-filled);
+	outline-offset: 2px;
 }
 
 .pt-engrave--stage {
