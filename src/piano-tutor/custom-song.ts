@@ -243,11 +243,17 @@ const toStoredNote = (value: unknown): StoredNote | null => {
 	const [midi, start, duration, hand] = value;
 	if (
 		typeof midi !== "number" ||
-		!Number.isFinite(midi) ||
+		!Number.isInteger(midi) ||
+		midi < 0 ||
+		midi > 127 ||
 		typeof start !== "number" ||
 		!Number.isFinite(start) ||
+		start < 0 ||
+		start > 2000 ||
 		typeof duration !== "number" ||
-		!Number.isFinite(duration)
+		!Number.isFinite(duration) ||
+		duration <= 0 ||
+		duration > 2000
 	) {
 		return null;
 	}
@@ -268,20 +274,34 @@ export const loadCustomSong = (): CustomSong | null => {
 		const parsed = JSON.parse(raw) as StoredSong;
 		if (
 			typeof parsed.title !== "string" ||
+			parsed.title.trim().length === 0 ||
+			parsed.title.length > 200 ||
 			typeof parsed.bpm !== "number" ||
+			!Number.isFinite(parsed.bpm) ||
+			parsed.bpm < 40 ||
+			parsed.bpm > 160 ||
 			typeof parsed.beatsPerBar !== "number" ||
+			!Number.isFinite(parsed.beatsPerBar) ||
+			parsed.beatsPerBar <= 0 ||
+			parsed.beatsPerBar > 16 ||
 			(parsed.meter !== undefined && typeof parsed.meter !== "string") ||
-			(parsed.revision !== undefined && typeof parsed.revision !== "number") ||
+			(parsed.revision !== undefined &&
+				(typeof parsed.revision !== "number" ||
+					!Number.isFinite(parsed.revision))) ||
 			!Array.isArray(parsed.notes) ||
-			parsed.notes.length === 0
+			parsed.notes.length === 0 ||
+			parsed.notes.length > 1000
 		) {
 			return null;
 		}
 		const notes: PieceNote[] = [];
+		let endBeat = 0;
 		for (const raw of parsed.notes) {
 			const note = toStoredNote(raw);
 			if (!note) return null;
 			const [midi, start, duration, hand] = note;
+			endBeat = Math.max(endBeat, start + duration);
+			if (endBeat > 2000) return null;
 			notes.push(
 				hand ? { midi, start, duration, hand } : { midi, start, duration },
 			);

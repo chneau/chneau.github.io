@@ -23,6 +23,53 @@ export const EMPTY_PROGRESS: PieceProgress = {
 	sections: {},
 };
 
+const isFiniteNumber = (value: unknown): value is number =>
+	typeof value === "number" && Number.isFinite(value);
+
+export const parseProgressMap = (raw: string): ProgressMap => {
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+		const result: Record<string, PieceProgress> = {};
+		for (const [pieceId, rawPiece] of Object.entries(value)) {
+			if (
+				!rawPiece ||
+				typeof rawPiece !== "object" ||
+				Array.isArray(rawPiece)
+			) {
+				continue;
+			}
+			const piece = rawPiece as Record<string, unknown>;
+			if (
+				!isFiniteNumber(piece.bestAccuracy) ||
+				!isFiniteNumber(piece.plays) ||
+				!isFiniteNumber(piece.bestStreak)
+			) {
+				continue;
+			}
+			const sections: Record<string, number> = {};
+			if (
+				piece.sections &&
+				typeof piece.sections === "object" &&
+				!Array.isArray(piece.sections)
+			) {
+				for (const [key, best] of Object.entries(piece.sections)) {
+					if (isFiniteNumber(best)) sections[key] = best;
+				}
+			}
+			result[pieceId] = {
+				bestAccuracy: piece.bestAccuracy,
+				plays: piece.plays,
+				bestStreak: piece.bestStreak,
+				sections,
+			};
+		}
+		return result;
+	} catch {
+		return {};
+	}
+};
+
 export const LEARNED_THRESHOLD = 70;
 
 export const sectionKeyFor = (rangeKey: string, hand: HandMode): string =>

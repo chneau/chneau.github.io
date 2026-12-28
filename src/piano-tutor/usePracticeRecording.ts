@@ -4,16 +4,26 @@ import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { playChime } from "./audio";
 import type { HandMode } from "./pieces";
 import type { PracticeResult } from "./practice-engine";
-import { appendRun, EMPTY_LOG, type PracticeLog } from "./practice-log";
-import { type ProgressMap, recordPractice } from "./progress";
+import {
+	appendRun,
+	EMPTY_LOG,
+	type PracticeLog,
+	parsePracticeLog,
+} from "./practice-log";
+import { type ProgressMap, parseProgressMap, recordPractice } from "./progress";
 import {
 	clearTrickyFor,
 	EMPTY_TRICKY,
+	parseTrickyMap,
 	recordTricky,
 	resolveTricky,
 	type TrickyCounts,
 	type TrickyMap,
 } from "./tricky";
+
+const PROGRESS_OPTIONS = { deserialize: parseProgressMap };
+const LOG_OPTIONS = { deserialize: parsePracticeLog };
+const TRICKY_OPTIONS = { deserialize: parseTrickyMap };
 
 type PracticeRecording = {
 	readonly progress: ProgressMap;
@@ -36,14 +46,17 @@ export const usePracticeRecording = (
 	const [progress, setProgress] = usePersistentState<ProgressMap>(
 		"piano-tutor:progress",
 		{},
+		PROGRESS_OPTIONS,
 	);
 	const [log, setLog] = usePersistentState<PracticeLog>(
 		"piano-tutor:log",
 		EMPTY_LOG,
+		LOG_OPTIONS,
 	);
 	const [tricky, setTricky] = usePersistentState<TrickyMap>(
 		"piano-tutor:tricky",
 		{},
+		TRICKY_OPTIONS,
 	);
 	const trickyRef = useRef<TrickyMap>({});
 

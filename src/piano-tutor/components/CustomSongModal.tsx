@@ -448,8 +448,13 @@ export const CustomSongModal = ({
 						{parsed.error}
 					</Alert>
 				) : null}
-				<Group justify="space-between" gap="xs" wrap="wrap">
-					<Group gap="xs">
+				<Group
+					justify="space-between"
+					gap="xs"
+					wrap="wrap"
+					className="pt-customsong__actions"
+				>
+					<Group gap="xs" className="pt-customsong__manage">
 						<Button
 							variant="subtle"
 							size="xs"
@@ -474,13 +479,23 @@ export const CustomSongModal = ({
 							/>
 						) : null}
 					</Group>
-					<Button
-						size="sm"
-						onClick={handleSave}
-						disabled={modeNotes.length === 0}
-					>
-						Save &amp; practice
-					</Button>
+					<Group gap="xs" className="pt-customsong__commit">
+						<Button
+							variant="default"
+							size="sm"
+							className="pt-customsong__cancel"
+							onClick={closeAndRestoreFocus}
+						>
+							Cancel
+						</Button>
+						<Button
+							size="sm"
+							onClick={handleSave}
+							disabled={modeNotes.length === 0}
+						>
+							Save &amp; practice
+						</Button>
+					</Group>
 				</Group>
 			</Stack>
 		</Modal>

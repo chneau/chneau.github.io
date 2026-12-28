@@ -21,6 +21,61 @@ type LegacyFollowProgress = {
 	readonly partial: readonly number[];
 };
 
+const parseStoredFollow = (value: unknown): StoredFollow | null => {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+	const entry = value as Record<string, unknown>;
+	if (
+		typeof entry.cursor !== "number" ||
+		!Number.isFinite(entry.cursor) ||
+		entry.cursor < 0 ||
+		!Array.isArray(entry.partial)
+	) {
+		return null;
+	}
+	const partial = entry.partial.filter(
+		(midi): midi is number => typeof midi === "number" && Number.isFinite(midi),
+	);
+	return { cursor: Math.floor(entry.cursor), partial };
+};
+
+const parseStoredFollowMap = (raw: string): StoredFollowMap => {
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+		const result: Record<string, StoredFollow> = {};
+		for (const [key, entry] of Object.entries(value)) {
+			const parsed = parseStoredFollow(entry);
+			if (parsed) result[key] = parsed;
+		}
+		return result;
+	} catch {
+		return {};
+	}
+};
+
+const parseLegacyFollow = (raw: string): LegacyFollowProgress => {
+	const fallback: LegacyFollowProgress = {
+		pieceId: "",
+		cursor: 0,
+		partial: [],
+	};
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!value || typeof value !== "object" || Array.isArray(value)) {
+			return fallback;
+		}
+		const legacy = value as Record<string, unknown>;
+		if (typeof legacy.pieceId !== "string") return fallback;
+		const parsed = parseStoredFollow(legacy);
+		return parsed ? { pieceId: legacy.pieceId, ...parsed } : fallback;
+	} catch {
+		return fallback;
+	}
+};
+
+const FOLLOW_MAP_OPTIONS = { deserialize: parseStoredFollowMap };
+const LEGACY_FOLLOW_OPTIONS = { deserialize: parseLegacyFollow };
+
 type SheetFollowController = {
 	readonly follow: boolean;
 	readonly setFollow: (on: boolean) => void;
@@ -45,10 +100,12 @@ export const useSheetFollow = (
 	const [stored, setStored] = usePersistentState<StoredFollowMap>(
 		"piano-tutor:sheet-follow-per-piece",
 		{},
+		FOLLOW_MAP_OPTIONS,
 	);
 	const [legacy] = usePersistentState<LegacyFollowProgress>(
 		"piano-tutor:sheet-follow-progress",
 		{ pieceId: "", cursor: 0, partial: [] },
+		LEGACY_FOLLOW_OPTIONS,
 	);
 	const legacyFor = useCallback(
 		(): StoredFollow | undefined =>

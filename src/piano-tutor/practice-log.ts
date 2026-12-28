@@ -21,6 +21,52 @@ export const EMPTY_LOG: PracticeLog = [];
 export const MAX_LOGGED_RUNS = 300;
 const DAY_LETTERS = "SMTWTFS";
 
+const parseRun = (value: unknown): PracticeRun | null => {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+	const run = value as Record<string, unknown>;
+	if (
+		typeof run.at !== "number" ||
+		!Number.isFinite(run.at) ||
+		typeof run.pieceId !== "string" ||
+		typeof run.rangeKey !== "string" ||
+		typeof run.accuracy !== "number" ||
+		!Number.isFinite(run.accuracy)
+	) {
+		return null;
+	}
+	const hand = run.hand;
+	if (
+		hand !== undefined &&
+		hand !== "both" &&
+		hand !== "left" &&
+		hand !== "right"
+	) {
+		return null;
+	}
+	return {
+		at: run.at,
+		pieceId: run.pieceId,
+		rangeKey: run.rangeKey,
+		accuracy: run.accuracy,
+		...(hand === undefined ? {} : { hand }),
+	};
+};
+
+export const parsePracticeLog = (raw: string): PracticeLog => {
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!Array.isArray(value)) return EMPTY_LOG;
+		const runs: PracticeRun[] = [];
+		for (const entry of value) {
+			const run = parseRun(entry);
+			if (run) runs.push(run);
+		}
+		return runs.slice(-MAX_LOGGED_RUNS);
+	} catch {
+		return EMPTY_LOG;
+	}
+};
+
 export const appendRun = (log: PracticeLog, run: PracticeRun): PracticeLog => {
 	const next = [...log, run];
 	return next.length > MAX_LOGGED_RUNS

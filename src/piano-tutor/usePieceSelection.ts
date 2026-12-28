@@ -31,6 +31,22 @@ import { readSharedSelection, selectionHash } from "./url-state";
 
 const fallbackPiece = PIECES[0] as Piece;
 
+const parseRangeMap = (raw: string): Readonly<Record<string, string>> => {
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+		const result: Record<string, string> = {};
+		for (const [pieceId, rangeKey] of Object.entries(value)) {
+			if (typeof rangeKey === "string") result[pieceId] = rangeKey;
+		}
+		return result;
+	} catch {
+		return {};
+	}
+};
+
+const RANGE_MAP_OPTIONS = { deserialize: parseRangeMap };
+
 const sameNotes = (
 	left: CustomSong["notes"],
 	right: CustomSong["notes"],
@@ -114,7 +130,7 @@ export const usePieceSelection = (): PieceSelection => {
 	);
 	const [rangeByPiece, setRangeByPiece] = usePersistentState<
 		Readonly<Record<string, string>>
-	>("piano-tutor:range-by-piece", {});
+	>("piano-tutor:range-by-piece", {}, RANGE_MAP_OPTIONS);
 
 	const pieces = useMemo(
 		() =>

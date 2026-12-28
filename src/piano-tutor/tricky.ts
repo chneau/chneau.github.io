@@ -8,6 +8,33 @@ export type TrickyEntry = {
 
 export const EMPTY_TRICKY: TrickyCounts = {};
 
+export const parseTrickyMap = (raw: string): TrickyMap => {
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+		const result: Record<string, TrickyCounts> = {};
+		for (const [pieceId, rawCounts] of Object.entries(value)) {
+			if (
+				!rawCounts ||
+				typeof rawCounts !== "object" ||
+				Array.isArray(rawCounts)
+			) {
+				continue;
+			}
+			const counts: Record<string, number> = {};
+			for (const [midi, count] of Object.entries(rawCounts)) {
+				if (typeof count === "number" && Number.isFinite(count) && count > 0) {
+					counts[midi] = count;
+				}
+			}
+			if (Object.keys(counts).length > 0) result[pieceId] = counts;
+		}
+		return result;
+	} catch {
+		return {};
+	}
+};
+
 export const trickyMidis = (counts: TrickyCounts): ReadonlySet<number> => {
 	const midis = new Set<number>();
 	for (const [key, count] of Object.entries(counts)) {

@@ -9,6 +9,7 @@ export type PersistOptions<T> = {
 
 type Store = {
 	value: unknown;
+	fallback?: unknown;
 	options?: PersistOptions<unknown>;
 	listeners: Set<() => void>;
 };
@@ -46,6 +47,31 @@ const serialize = <T>(value: T, options?: PersistOptions<T>): string =>
 const deserialize = <T>(value: string, options?: PersistOptions<T>): T =>
 	options?.deserialize ? options.deserialize(value) : (JSON.parse(value) as T);
 
+const matchesShape = (value: unknown, fallback: unknown): boolean => {
+	if (Array.isArray(fallback)) return Array.isArray(value);
+	if (fallback === null) return value === null;
+	if (typeof fallback === "object") {
+		return typeof value === "object" && value !== null && !Array.isArray(value);
+	}
+	if (typeof fallback === "number") {
+		return typeof value === "number" && Number.isFinite(value);
+	}
+	return typeof value === typeof fallback;
+};
+
+const parsePersisted = <T>(
+	raw: string,
+	fallback: T,
+	options?: PersistOptions<T>,
+): T => {
+	try {
+		const value = deserialize(raw, options);
+		return matchesShape(value, fallback) ? value : fallback;
+	} catch {
+		return fallback;
+	}
+};
+
 const notify = (store: Store) => {
 	for (const listener of store.listeners) listener();
 };
@@ -58,14 +84,10 @@ export const readPersisted = <T>(
 	const store = getStore(key);
 	if (store.value === UNINITIALIZED) {
 		if (options) store.options = options as PersistOptions<unknown>;
+		store.fallback = fallback;
 		const raw = readItem(key);
-		let value: T = fallback;
-		if (raw !== null) {
-			try {
-				value = deserialize(raw, options);
-			} catch {}
-		}
-		store.value = value;
+		store.value =
+			raw === null ? fallback : parsePersisted(raw, fallback, options);
 	}
 	return store.value as T;
 };
@@ -117,13 +139,21 @@ if (typeof window !== "undefined") {
 		let value: unknown =
 			event.newValue == null ? UNINITIALIZED : event.newValue;
 		if (event.newValue != null) {
-			try {
-				value = deserialize(
+			if (store.fallback === undefined) {
+				try {
+					value = deserialize(
+						event.newValue,
+						store.options as PersistOptions<unknown> | undefined,
+					);
+				} catch {
+					value = UNINITIALIZED;
+				}
+			} else {
+				value = parsePersisted(
 					event.newValue,
+					store.fallback,
 					store.options as PersistOptions<unknown> | undefined,
 				);
-			} catch {
-				value = UNINITIALIZED;
 			}
 		}
 		store.value = value;
