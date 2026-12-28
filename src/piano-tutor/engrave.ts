@@ -360,6 +360,9 @@ const SHEET_SCALE = 1.45;
 const PRINT_WIDTH = 814;
 const PRINT_MAX_HEIGHT = 1040;
 
+const diatonicOf = (midi: number): number =>
+	Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
+
 const hasLeftAndRight = (piece: Piece): boolean =>
 	piece.notes.some((note) => note.hand === "left") &&
 	piece.notes.some((note) => note.hand !== "left");
@@ -371,8 +374,6 @@ const singleClefOf = (piece: Piece): Clef =>
 		: "treble";
 
 const lowestBassSteps = (piece: Piece): number => {
-	const diatonicOf = (midi: number): number =>
-		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
 	const lowestBass = piece.notes
 		.filter((note) => note.hand === "left")
 		.reduce((low, note) => Math.min(low, note.midi), Number.POSITIVE_INFINITY);
@@ -381,9 +382,17 @@ const lowestBassSteps = (piece: Piece): number => {
 		: 0;
 };
 
+const lowestTrebleSteps = (piece: Piece): number => {
+	const lowest = piece.notes.reduce(
+		(low, note) => Math.min(low, note.midi),
+		Number.POSITIVE_INFINITY,
+	);
+	return Number.isFinite(lowest)
+		? Math.max(0, diatonicOf(64) - diatonicOf(lowest))
+		: 0;
+};
+
 const highestBassStepsAbove = (piece: Piece): number => {
-	const diatonicOf = (midi: number): number =>
-		Math.floor(midi / 12) * 7 + (DIATONIC_STEP[pitchClass(midi)] ?? 0);
 	const highestBass = piece.notes
 		.filter((note) => note.hand === "left")
 		.reduce(
@@ -406,11 +415,13 @@ const geometryOf = (
 	const grand = hasLeftAndRight(piece);
 	if (!grand) {
 		if (singleClefOf(piece) !== "bass") {
+			const steps = lowestTrebleSteps(piece);
+			const lowestRel = 8 * LINE_DISTANCE + steps * (LINE_DISTANCE / 2);
 			return {
 				grand,
 				bassOffset: GRAND_STAVE_OFFSET,
-				systemPitch: LINE_DISTANCE * 8,
-				bottomExtent: 154,
+				systemPitch: steps > 0 ? lowestRel + 4 : LINE_DISTANCE * 8,
+				bottomExtent: lowestRel + 42,
 			};
 		}
 		const lowestRel =

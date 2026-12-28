@@ -10,7 +10,7 @@ import {
 import { useViewportSize } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { Check, Link2, Music, Pencil } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CUSTOM_PIECE_ID, type CustomSong } from "../custom-song";
 import {
 	type HandMode,
@@ -26,12 +26,7 @@ import {
 	type ProgressMap,
 	sectionLearned,
 } from "../progress";
-
-const CustomSongModal = lazy(() =>
-	import("./CustomSongModal").then((module) => ({
-		default: module.CustomSongModal,
-	})),
-);
+import { CustomSongModal } from "./CustomSongModal";
 
 type SongPickerProps = {
 	readonly pieces: readonly Piece[];
@@ -326,20 +321,18 @@ export const SongPicker = ({
 				</Button>
 			</Group>
 			{customOpen ? (
-				<Suspense fallback={null}>
-					<CustomSongModal
-						initialSong={customSong}
-						onSave={(song) => {
-							onCustomSave(song);
-							setCustomOpen(false);
-						}}
-						onRemove={() => {
-							onCustomRemove();
-							setCustomOpen(false);
-						}}
-						onClose={() => setCustomOpen(false)}
-					/>
-				</Suspense>
+				<CustomSongModal
+					initialSong={customSong}
+					onSave={(song) => {
+						onCustomSave(song);
+						setCustomOpen(false);
+					}}
+					onRemove={() => {
+						onCustomRemove();
+						setCustomOpen(false);
+					}}
+					onClose={() => setCustomOpen(false)}
+				/>
 			) : null}
 		</div>
 	);
