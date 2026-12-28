@@ -10,7 +10,7 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { Check, Mic } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	calibrateFromNoise,
 	noiseVerdict,
@@ -18,6 +18,7 @@ import {
 } from "../mic-calibration";
 import { noteName, octaveOf, pitchLetter } from "../pieces";
 import type { MicrophoneController } from "../useMicrophone";
+import { useOpenerFocus } from "../useOpenerFocus";
 
 type LiveReading = {
 	readonly note: number;
@@ -47,6 +48,13 @@ const medianOf = (values: readonly number[]): number => {
 const centsLabel = (cents: number): string => {
 	if (Math.abs(cents) <= 20) return "in tune";
 	return cents > 0 ? `${cents} cents sharp` : `${-cents} cents flat`;
+};
+
+const spokenReading = (live: LiveReading | null): string => {
+	if (!live) return "";
+	const tuning =
+		Math.abs(live.cents) <= 10 ? "in tune" : live.cents > 0 ? "sharp" : "flat";
+	return `${noteName(live.note)} — ${tuning}`;
 };
 
 const QuietStep = ({
@@ -160,7 +168,7 @@ const NotesStep = ({
 					{verdict.text}
 				</Alert>
 			) : null}
-			<div className="pt-miccheck__live" aria-live="polite">
+			<div className="pt-miccheck__live" aria-hidden="true">
 				<span className="pt-miccheck__note">
 					{live ? `${pitchLetter(live.note)}${octaveOf(live.note)}` : "…"}
 				</span>
@@ -170,6 +178,9 @@ const NotesStep = ({
 						: "Play a note and watch it appear here"}
 				</span>
 			</div>
+			<span className="sr-only" role="status" aria-live="polite">
+				{spokenReading(live)}
+			</span>
 			<div className="pt-miccheck__meters">
 				<div>
 					<Text size="xs" c="dimmed">
@@ -248,13 +259,7 @@ const NotesStep = ({
 export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 	const [phase, setPhase] = useState<"room" | "notes">("room");
 	const [noiseLevel, setNoiseLevel] = useState<number | null>(null);
-	const openerRef = useRef<HTMLElement | null>(
-		typeof document !== "undefined" &&
-			document.activeElement instanceof HTMLElement &&
-			document.activeElement !== document.body
-			? document.activeElement
-			: null,
-	);
+	const restoreFocus = useOpenerFocus();
 	const { status, start, stop, error, reloadCalibration } = microphone;
 	useEffect(() => {
 		if (status === "off") start();
@@ -265,11 +270,7 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 	}, []);
 	const closeAndRestoreFocus = () => {
 		onClose();
-		const opener = openerRef.current;
-		if (!opener?.isConnected) return;
-		window.requestAnimationFrame(() => {
-			if (opener.isConnected) opener.focus();
-		});
+		restoreFocus();
 	};
 	const handleClose = () => {
 		if (status === "requesting") stop();
