@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import {
 	groupSteps,
@@ -31,6 +38,8 @@ import { useSheetFollow } from "./useSheetFollow";
 const NO_MIDIS: readonly number[] = [];
 const EMPTY_BEST_SCORES: BestFollowScores = {};
 const AUTO_LOOP_DELAY_MS = 1400;
+
+let cachedLoopProgress: LoopProgress | null = null;
 
 type LoopProgress = {
 	readonly key: string;
@@ -249,14 +258,21 @@ export const useSheetFollowSession = ({
 	);
 	const loopContext = `${piece.id}:${range.key}:${hand}:${scope}`;
 	const statsRef = useRef({ wrong: 0, start: 0 });
-	const [loopState, setLoopState] = useState<LoopProgress>(() =>
-		loopProgressFor(loopContext),
-	);
+	const [loopState, setLoopState] = useState<LoopProgress>(() => {
+		const cached = cachedLoopProgress;
+		if (cached && cached.key === loopContext) return cached;
+		cachedLoopProgress = null;
+		return loopProgressFor(loopContext);
+	});
 	const currentLoop =
 		loopState.key === loopContext ? loopState : loopProgressFor(loopContext);
 	if (loopState.key !== loopContext) {
+		cachedLoopProgress = null;
 		setLoopState(currentLoop);
 	}
+	useLayoutEffect(() => {
+		if (loopState.key === loopContext) cachedLoopProgress = loopState;
+	}, [loopContext, loopState]);
 	useEffect(() => {
 		statsRef.current = { wrong: 0, start: 0 };
 	}, [loopContext]);

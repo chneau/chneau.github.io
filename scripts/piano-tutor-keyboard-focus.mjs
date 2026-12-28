@@ -36,6 +36,39 @@ const active = (page) =>
 		};
 	});
 
+const followPromptText = async (page) =>
+	(await page.locator(".pt-follow__prompt").first().textContent())?.trim() ??
+	"";
+
+const seedOnHash = async (page, hash, entries) => {
+	await page.goto(`${base}${hash}`, { waitUntil: "networkidle" });
+	await page.evaluate((values) => {
+		localStorage.clear();
+		localStorage.setItem("piano-tutor:intro-done", "true");
+		for (const [key, value] of Object.entries(values)) {
+			localStorage.setItem(key, JSON.stringify(value));
+		}
+	}, entries);
+	await page.reload({ waitUntil: "networkidle" });
+	await page.waitForTimeout(350);
+};
+
+const pressPromptNote = async (page) => {
+	const text = await followPromptText(page);
+	const match = text.match(/Play ([A-G][#♯b♭]?\d)/);
+	assert(match, `expected single note prompt, got ${text}`);
+	const key = page.locator(
+		`.pt-sheet__keys button.pt-key[aria-label="${match[1]} key"]`,
+	);
+	assert((await key.count()) === 1, `missing sheet key for ${match[1]}`);
+	await key.dispatchEvent("pointerdown", {
+		pointerId: 1,
+		pointerType: "mouse",
+		button: 0,
+	});
+	await page.waitForTimeout(100);
+};
+
 const seedPage = async (page, entries) => {
 	await page.evaluate((values) => {
 		window.history.replaceState(null, "", window.location.pathname);
@@ -306,6 +339,177 @@ try {
 		`follow completion should hand focus to stage view, got ${JSON.stringify(current)}`,
 	);
 	record("follow-completion-focus");
+
+	await seedOnHash(page, "#canon-in-d/phrase-1/right", {
+		"piano-tutor:tab": "sheet",
+		"piano-tutor:sheet-follow": true,
+		"piano-tutor:sheet-follow-scope": "section",
+	});
+	for (let step = 0; step < 4; step++) await pressPromptNote(page);
+	let resumedPrompt = await followPromptText(page);
+	assert(
+		resumedPrompt === "Play B4 — note 5 of 8.",
+		`follow cursor should advance four notes, got ${resumedPrompt}`,
+	);
+	assert(
+		(await page.locator(".pt-sheet__note.is-done").count()) === 4,
+		"four notes should be marked done before Practice",
+	);
+	await page
+		.getByRole("button", {
+			name: "Practise this section: Bars 5–8, right hand",
+			exact: true,
+		})
+		.click();
+	await page.waitForTimeout(420);
+	assert(
+		(await page.evaluate(() => localStorage.getItem("piano-tutor:tab"))) ===
+			'"practice"',
+		"Practise this section should open Practice",
+	);
+	assert(
+		(await page.evaluate(() => location.hash)) === "#canon-in-d/phrase-1/right",
+		"Practise this section should keep the section/hand hash",
+	);
+	await page.reload({ waitUntil: "networkidle" });
+	await page.waitForTimeout(250);
+	await page.getByRole("tab", { name: /Cheat sheet/ }).click();
+	await page.waitForTimeout(450);
+	resumedPrompt = await followPromptText(page);
+	assert(
+		resumedPrompt === "Play B4 — note 5 of 8.",
+		`returning to Cheat sheet should resume the cursor, got ${resumedPrompt}`,
+	);
+	assert(
+		(await page.locator(".pt-sheet__note.is-done").count()) === 4,
+		"returning to Cheat sheet should restore done-note progress",
+	);
+	assert(
+		(await page.evaluate(() => location.hash)) === "#canon-in-d/phrase-1/right",
+		"returning to Cheat sheet should keep the hash",
+	);
+	assert(
+		(await page.evaluate(() => localStorage.getItem("piano-tutor:range"))) ===
+			'"phrase-1"' &&
+			(await page.evaluate(() => localStorage.getItem("piano-tutor:hand"))) ===
+				'"right"',
+		"returning to Cheat sheet should keep range and hand",
+	);
+	await seedOnHash(page, "#twinkle-twinkle/phrase-0/both", {
+		"piano-tutor:tab": "sheet",
+		"piano-tutor:sheet-follow": true,
+		"piano-tutor:sheet-follow-scope": "section",
+	});
+	await page
+		.locator('.pt-sheet__keys button.pt-key[aria-label="C4 key"]')
+		.dispatchEvent("pointerdown", {
+			pointerId: 1,
+			pointerType: "mouse",
+			button: 0,
+		});
+	await page.waitForTimeout(120);
+	const partialPrompt = await followPromptText(page);
+	assert(
+		partialPrompt.includes("C3 + E3 + G3"),
+		`partial chord prompt should list remaining notes, got ${partialPrompt}`,
+	);
+	await page.getByRole("button", { name: /^Practise this section/ }).click();
+	await page.waitForTimeout(400);
+	await page.getByRole("tab", { name: /Cheat sheet/ }).click();
+	await page.waitForTimeout(450);
+	assert(
+		(await followPromptText(page)) === partialPrompt,
+		`returning to Cheat sheet should restore partial chord state, got ${await followPromptText(page)}`,
+	);
+	assert(
+		(await page.evaluate(() => location.hash)) ===
+			"#twinkle-twinkle/phrase-0/both",
+		"partial chord return should keep the hash",
+	);
+	record("follow-cursor-resume");
+
+	await seedOnHash(page, "#wet-hands/phrase-0/both", {
+		"piano-tutor:tab": "sheet",
+		"piano-tutor:sheet-follow": true,
+		"piano-tutor:sheet-follow-scope": "section",
+		"piano-tutor:sheet-follow-auto-loop": true,
+	});
+	const wetKeys = [
+		"d",
+		"f",
+		"s",
+		"a",
+		"a",
+		"s",
+		"d",
+		"g",
+		"h",
+		"s",
+		"a",
+		"h",
+		"k",
+	];
+	for (const key of wetKeys.slice(0, -1)) {
+		await page.keyboard.press(key);
+		await page.waitForTimeout(45);
+	}
+	await page.getByRole("button", { name: /Hear the next note/ }).focus();
+	await page.keyboard.press(wetKeys[wetKeys.length - 1]);
+	await page.waitForTimeout(220);
+	assert(
+		(await page
+			.locator(".pt-sheet__follow")
+			.getByText("Loop 1 · New best 100%", { exact: true })
+			.count()) === 1,
+		"auto-loop should record loop one",
+	);
+	await page.waitForTimeout(1550);
+	assert(
+		(await followPromptText(page)).includes("note 1 of 13"),
+		"auto-loop should restart the section",
+	);
+	await page.getByRole("tab", { name: /^Practice$/ }).click();
+	await page.waitForTimeout(350);
+	await page.getByRole("tab", { name: /Cheat sheet/ }).click();
+	await page.waitForTimeout(450);
+	assert(
+		(await followPromptText(page)).includes("note 1 of 13"),
+		"loop tab round-trip should restore the cursor",
+	);
+	assert(
+		(await page
+			.locator(".pt-sheet__follow")
+			.getByText("Loop 2 · Best 100%", { exact: true })
+			.count()) === 1,
+		"loop tab round-trip should preserve loop session stats",
+	);
+	assert(
+		(await page.evaluate(() => location.hash)) === "#wet-hands/phrase-0/both",
+		"loop tab round-trip should keep the hash",
+	);
+	await page.locator('input[aria-label="Follow section"]').click();
+	await page.getByRole("option", { name: "Bars 5–8", exact: true }).click();
+	await page.waitForTimeout(280);
+	assert(
+		(await page
+			.locator(".pt-sheet__follow")
+			.getByText("Loop 1", { exact: true })
+			.count()) === 1,
+		"switching sections should reset the loop session",
+	);
+	await page.locator('input[aria-label="Follow section"]').click();
+	await page
+		.getByRole("option", { name: "Bars 1–4 · Best 100%", exact: true })
+		.click();
+	await page.waitForTimeout(280);
+	assert(
+		(await page
+			.locator(".pt-sheet__follow")
+			.getByText("Loop 1 · Best 100%", { exact: true })
+			.count()) === 1,
+		"returning to a section should reset loop session and keep historical best",
+	);
+	record("follow-loop-resume");
 
 	const checkMic = page.getByRole("button", { name: "Check microphone" });
 	await checkMic.focus();
