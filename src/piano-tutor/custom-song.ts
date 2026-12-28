@@ -29,8 +29,8 @@ const LETTER_SEMITONES: Record<string, number> = {
 };
 
 const MAX_NOTES = 400;
-const MAX_DURATION = 8;
 const MAX_TOTAL_BEATS = 2000;
+const MAX_DURATION = MAX_TOTAL_BEATS;
 const MIN_DURATION = 0.25;
 const TOKEN_PATTERN = /^([A-Ga-g])([#b♯♭]?)([0-9]?)(?::([0-9.]+))?$/;
 const REST_PATTERN = /^(?:R|r|rest|0)(?::([0-9.]+))?$/;
@@ -195,23 +195,50 @@ export const parseMelody = (text: string): MelodyParseResult => {
 	};
 };
 
+type TextOnset = {
+	readonly start: number;
+	readonly midi: number;
+	readonly duration: number;
+	readonly lead: boolean;
+};
+
 export const notesToText = (notes: readonly PieceNote[]): string => {
-	const parts: string[] = [];
-	let cursor = 0;
+	const onsets = new Map<number, TextOnset>();
 	for (const note of notes) {
-		const start = Math.max(cursor, Math.round(note.start / QUANTUM) * QUANTUM);
-		const gap = Math.round((start - cursor) / QUANTUM) * QUANTUM;
-		if (gap >= QUANTUM) {
-			parts.push(gap === 1 ? "R" : `R:${gap}`);
-		}
+		const start = Math.max(0, Math.round(note.start / QUANTUM) * QUANTUM);
 		const duration = Math.max(
 			QUANTUM,
 			Math.round(note.duration / QUANTUM) * QUANTUM,
 		);
+		const key = Math.round(start / QUANTUM);
+		const lead = note.hand !== "left";
+		const existing = onsets.get(key);
+		if (
+			!existing ||
+			(lead && !existing.lead) ||
+			(lead === existing.lead && note.midi > existing.midi)
+		) {
+			onsets.set(key, { start, midi: note.midi, duration, lead });
+		}
+	}
+	const selected = [...onsets.values()].sort(
+		(left, right) => left.start - right.start,
+	);
+	const parts: string[] = [];
+	let cursor = 0;
+	selected.forEach((note, index) => {
+		const next = selected[index + 1];
+		const duration = next
+			? Math.min(note.duration, Math.max(QUANTUM, next.start - note.start))
+			: note.duration;
+		const gap = Math.round((note.start - cursor) / QUANTUM) * QUANTUM;
+		if (gap >= QUANTUM) {
+			parts.push(gap === 1 ? "R" : `R:${gap}`);
+		}
 		const name = `${pitchLetter(note.midi)}${octaveOf(note.midi)}`;
 		parts.push(duration === 1 ? name : `${name}:${duration}`);
-		cursor = start + duration;
-	}
+		cursor = note.start + duration;
+	});
 	return parts.join(" ");
 };
 
