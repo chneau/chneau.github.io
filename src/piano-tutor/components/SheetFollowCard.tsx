@@ -11,7 +11,7 @@ import {
 import { Mic, Play, RotateCcw, Volume2 } from "lucide-react";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
-import type { HandMode, PhraseRange, PracticeStep } from "../pieces";
+import type { HandMode, PracticeStep } from "../pieces";
 import {
 	remainingMidis,
 	type SheetFollowScope,
@@ -33,7 +33,7 @@ type SheetFollowCardProps = {
 	readonly onScopeChange: (scope: SheetFollowScope) => void;
 	readonly sectionAvailable: boolean;
 	readonly sectionLabel: string;
-	readonly sections: readonly PhraseRange[];
+	readonly sections: readonly FollowSectionOption[];
 	readonly sectionKey: string;
 	readonly onSectionChange: (key: string) => void;
 	readonly prompt?: string;
@@ -152,6 +152,11 @@ const FollowActivePanel = ({
 	</>
 );
 
+type FollowSectionOption = {
+	readonly value: string;
+	readonly label: string;
+};
+
 const SheetScopeControl = ({
 	scope,
 	sectionLabel,
@@ -164,7 +169,7 @@ const SheetScopeControl = ({
 }: {
 	readonly scope: SheetFollowScope;
 	readonly sectionLabel: string;
-	readonly sections: readonly PhraseRange[];
+	readonly sections: readonly FollowSectionOption[];
 	readonly sectionKey: string;
 	readonly onScopeChange: (scope: SheetFollowScope) => void;
 	readonly onSectionChange: (key: string) => void;
@@ -198,10 +203,7 @@ const SheetScopeControl = ({
 						aria-label="Follow section"
 						allowDeselect={false}
 						value={sectionKey}
-						data={sections.map((entry) => ({
-							value: entry.key,
-							label: entry.label,
-						}))}
+						data={sections}
 						maxDropdownHeight={240}
 						onChange={(value) => {
 							if (!value) return;

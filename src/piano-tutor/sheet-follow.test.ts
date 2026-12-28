@@ -8,6 +8,7 @@ import {
 	clearBestFollowScoresForPiece,
 	followAccuracy,
 	followPrompt,
+	followSectionOptionLabel,
 	initialSheetFollow,
 	parseBestFollowScores,
 	recordBestFollowScore,
@@ -85,6 +86,19 @@ describe("followPrompt", () => {
 		expect(autoLoopLabel(1, null, 96)).toBe("Loop 1 · Best 96%");
 		expect(autoLoopLabel(2, { last: 92, best: 96 }, 96, true)).toBe(
 			"Loop 2 · New best 96%",
+		);
+	});
+
+	test("adds persisted bests to section picker labels", () => {
+		expect(followSectionOptionLabel("Bars 1–4", null)).toBe("Bars 1–4");
+		expect(followSectionOptionLabel("Bars 1–4", 96)).toBe(
+			"Bars 1–4 · Best 96%",
+		);
+		expect(followSectionOptionLabel("Bars 5–8", 150)).toBe(
+			"Bars 5–8 · Best 100%",
+		);
+		expect(followSectionOptionLabel("Bars 5–8", 92.6)).toBe(
+			"Bars 5–8 · Best 93%",
 		);
 	});
 

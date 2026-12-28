@@ -34,6 +34,8 @@ import {
 	sectionLearned,
 } from "../progress";
 import {
+	bestFollowScore,
+	followSectionOptionLabel,
 	noteFollowFlags,
 	type SheetFollowScope,
 	type SheetFollowState,
@@ -749,6 +751,7 @@ export const SheetTab = ({
 		autoLoopActive,
 		loopLabel,
 		loopNewBest,
+		bestScores,
 	} = useSheetFollowSession({
 		piece,
 		range,
@@ -798,7 +801,15 @@ export const SheetTab = ({
 		setFollow(on);
 	};
 	const jumpRanges = jumpRangesFor(hand, piece, range, ranges);
-	const followSections = followSectionsFor(hand, piece, ranges);
+	const followSectionOptions = followSectionsFor(hand, piece, ranges).map(
+		(entry) => ({
+			value: entry.key,
+			label: followSectionOptionLabel(
+				entry.label,
+				bestFollowScore(bestScores, piece.id, entry.key, hand),
+			),
+		}),
+	);
 
 	return (
 		<Stack gap="md" className="pt-sheet">
@@ -845,7 +856,7 @@ export const SheetTab = ({
 				onScopeChange={setStoredFollowScope}
 				sectionAvailable={range.key !== "all"}
 				sectionLabel={range.label}
-				sections={followSections}
+				sections={followSectionOptions}
 				sectionKey={range.key}
 				onSectionChange={onRangeChange}
 				prompt={followStatus}

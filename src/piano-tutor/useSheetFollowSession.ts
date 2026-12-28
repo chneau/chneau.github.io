@@ -391,5 +391,6 @@ export const useSheetFollowSession = ({
 		autoLoopActive,
 		loopLabel,
 		loopNewBest: autoLoopActive && currentLoop.newBest,
+		bestScores,
 	};
 };

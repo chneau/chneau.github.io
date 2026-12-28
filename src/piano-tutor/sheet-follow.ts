@@ -278,6 +278,12 @@ export const updateLoopScore = (
 export const autoLoopNotice = (loop: number): string =>
 	`Loop ${loop} done — starting loop ${loop + 1}…`;
 
+export const followSectionOptionLabel = (
+	label: string,
+	best: number | null,
+): string =>
+	best === null ? label : `${label} · Best ${clampFollowScore(best)}%`;
+
 export const autoLoopLabel = (
 	loop: number,
 	score: FollowLoopScore | null,
