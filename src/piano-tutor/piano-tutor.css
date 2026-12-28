@@ -1250,6 +1250,22 @@
 	fill: rgba(37, 99, 235, 0.2);
 }
 
+.pt-engrave__host g[data-pick]:focus {
+	outline: none;
+}
+
+.pt-engrave__host g[data-pick]:focus-visible rect[data-base] {
+	stroke: #ffffff;
+	stroke-width: 2.4;
+	filter: brightness(1.18);
+}
+
+.pt-engrave__host g[data-pick]:focus-visible rect[fill="transparent"] {
+	fill: rgba(37, 99, 235, 0.24);
+	stroke: #ffffff;
+	stroke-width: 2;
+}
+
 .pt-engrave__host {
 	position: relative;
 	z-index: 1;

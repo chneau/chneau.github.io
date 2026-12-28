@@ -199,7 +199,7 @@ export const EarTab = ({
 
 export const EarPanel = (props: EarTabProps) => (
 	<EarTab
-		key={`ear-tab-${props.piece.id}|${props.piece.revision ?? 0}|${props.hand}`}
+		key={`ear-tab-${props.piece.id}|${props.piece.revision ?? 0}`}
 		{...props}
 	/>
 );

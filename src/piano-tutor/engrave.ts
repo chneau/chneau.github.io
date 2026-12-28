@@ -40,6 +40,13 @@ export type EngraveResult = {
 	readonly labels: readonly (Element | null)[];
 };
 
+type PickTarget = {
+	readonly group: SVGElement;
+	readonly beat: number;
+	readonly bar: number;
+	readonly midi: number;
+};
+
 type Clef = "treble" | "bass";
 
 const STANDARD_VALUES = [
@@ -520,7 +527,7 @@ export const renderEngravedSheet = (
 	tricky?: ReadonlySet<number>,
 	onPickStep?: (stepBeat: number, bar: number) => void,
 	showLetters = true,
-	pickAction = "tap to practise",
+	pickAction = "practise from here",
 	tempoBpm?: number,
 ): EngraveResult => {
 	container.innerHTML = "";
@@ -576,6 +583,7 @@ export const renderEngravedSheet = (
 	const stepByBeat = new Map(steps.map((step) => [step.beat.toFixed(3), step]));
 	const spotMap = new Map<string, EngraveSpot>();
 	const labelMap = new Map<string, Element | null>();
+	const pickTargets: PickTarget[] = [];
 	const chains = new Map<number, { note: StaveNote; system: number }>();
 	const meterLabel = piece.meter ?? `${bpb}/4`;
 
@@ -806,14 +814,17 @@ export const renderEngravedSheet = (
 				if (onPickStep) {
 					const bar = Math.floor(event.stepBeat / bpb) + 1;
 					const group = pill.parentElement;
-					if (group) {
+					if (group instanceof SVGElement) {
 						group.setAttribute("data-pick", "1");
 						const tip = document.createElementNS(SVG_NS, "title");
 						tip.textContent = `Bar ${bar} — ${pickAction}`;
 						group.insertBefore(tip, pill);
-						group.addEventListener("click", () =>
-							onPickStep(event.stepBeat, bar),
-						);
+						pickTargets.push({
+							group,
+							beat: event.stepBeat,
+							bar,
+							midi: leadMidi,
+						});
 					}
 				}
 			} else if (onPickStep) {
@@ -826,13 +837,20 @@ export const renderEngravedSheet = (
 				hit.setAttribute("fill", "transparent");
 				hit.setAttribute("stroke", "none");
 				const group = document.createElementNS(SVG_NS, "g");
-				group.setAttribute("data-pick", "1");
-				const tip = document.createElementNS(SVG_NS, "title");
-				tip.textContent = `Bar ${bar} — ${pickAction}`;
-				group.appendChild(tip);
-				group.appendChild(hit);
-				group.addEventListener("click", () => onPickStep(event.stepBeat, bar));
-				svgElement.appendChild(group);
+				if (group instanceof SVGElement) {
+					group.setAttribute("data-pick", "1");
+					const tip = document.createElementNS(SVG_NS, "title");
+					tip.textContent = `Bar ${bar} — ${pickAction}`;
+					group.appendChild(tip);
+					group.appendChild(hit);
+					pickTargets.push({
+						group,
+						beat: event.stepBeat,
+						bar,
+						midi: leadMidi,
+					});
+					svgElement.appendChild(group);
+				}
 			}
 			spotMap.set(key, {
 				x: centerX,
@@ -846,6 +864,88 @@ export const renderEngravedSheet = (
 			});
 			labelMap.set(key, label);
 		}
+	}
+
+	if (onPickStep && pickTargets.length > 0) {
+		const targets = [...pickTargets].sort(
+			(left, right) => left.beat - right.beat || left.midi - right.midi,
+		);
+		const bars: number[] = [];
+		const barFirst = new Map<number, number>();
+		targets.forEach((target, index) => {
+			if (barFirst.has(target.bar)) return;
+			barFirst.set(target.bar, index);
+			bars.push(target.bar);
+		});
+		const focusTarget = (index: number) => {
+			const target = targets[index];
+			if (!target) return;
+			targets.forEach((entry, entryIndex) => {
+				entry.group.setAttribute("tabindex", entryIndex === index ? "0" : "-1");
+			});
+			target.group.focus();
+			target.group.scrollIntoView({ block: "nearest", inline: "nearest" });
+		};
+		targets.forEach((target, index) => {
+			const note = `${pitchLetter(target.midi)}${octaveOf(target.midi)}`;
+			target.group.setAttribute("tabindex", index === 0 ? "0" : "-1");
+			target.group.setAttribute("role", "button");
+			target.group.setAttribute(
+				"aria-label",
+				`Bar ${target.bar}, ${note} — ${pickAction}`,
+			);
+			target.group.addEventListener("click", () =>
+				onPickStep(target.beat, target.bar),
+			);
+			target.group.addEventListener("keydown", (keyboardEvent) => {
+				if (!(keyboardEvent instanceof KeyboardEvent)) return;
+				if (
+					keyboardEvent.metaKey ||
+					keyboardEvent.ctrlKey ||
+					keyboardEvent.altKey
+				) {
+					return;
+				}
+				if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") {
+					keyboardEvent.preventDefault();
+					onPickStep(target.beat, target.bar);
+					return;
+				}
+				if (keyboardEvent.key === "Home" || keyboardEvent.key === "End") {
+					keyboardEvent.preventDefault();
+					focusTarget(keyboardEvent.key === "Home" ? 0 : targets.length - 1);
+					return;
+				}
+				if (
+					keyboardEvent.key === "ArrowLeft" ||
+					keyboardEvent.key === "ArrowRight"
+				) {
+					keyboardEvent.preventDefault();
+					const next =
+						keyboardEvent.key === "ArrowRight"
+							? Math.min(targets.length - 1, index + 1)
+							: Math.max(0, index - 1);
+					if (next !== index) focusTarget(next);
+					return;
+				}
+				if (
+					keyboardEvent.key === "ArrowUp" ||
+					keyboardEvent.key === "ArrowDown"
+				) {
+					keyboardEvent.preventDefault();
+					const barIndex = bars.indexOf(target.bar);
+					if (barIndex < 0) return;
+					const nextBarIndex =
+						keyboardEvent.key === "ArrowDown"
+							? Math.min(bars.length - 1, barIndex + 1)
+							: Math.max(0, barIndex - 1);
+					const nextBar = bars[nextBarIndex];
+					const nextTarget =
+						nextBar === undefined ? undefined : barFirst.get(nextBar);
+					if (nextTarget !== undefined) focusTarget(nextTarget);
+				}
+			});
+		});
 	}
 
 	const spots = steps.map(

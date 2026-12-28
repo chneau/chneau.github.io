@@ -678,7 +678,7 @@ export const SheetTab = ({
 				wrong={flash?.verdict === "wrong"}
 				tricky={trickySet}
 				onPickStep={handlePickBar}
-				pickAction={follow ? "start following here" : "tap to practise"}
+				pickAction={follow ? "start following here" : "practise from here"}
 				showLetters={showLetters}
 				onToggleLetters={() => setShowLetters(!showLetters)}
 				onRestartFollow={

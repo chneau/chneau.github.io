@@ -250,18 +250,27 @@ const SheetCanvas = ({
 		container.scrollTo({ top, behavior: "smooth" });
 	}, [sheet, highlightIndex, scrollBlock]);
 
+	const hostLabel = showLetters
+		? `Engraved sheet music for ${piece.title} with letter names under every note`
+		: `Engraved sheet music for ${piece.title}`;
+	const host = onPickStep ? (
+		<div
+			className="pt-engrave__host"
+			ref={hostRef}
+			role="toolbar"
+			aria-label={hostLabel}
+		/>
+	) : (
+		<div
+			className="pt-engrave__host"
+			ref={hostRef}
+			role="img"
+			aria-label={hostLabel}
+		/>
+	);
 	return (
 		<div className="pt-engrave__scroll">
-			<div
-				className="pt-engrave__host"
-				ref={hostRef}
-				role="img"
-				aria-label={
-					showLetters
-						? `Engraved sheet music for ${piece.title} with letter names under every note`
-						: `Engraved sheet music for ${piece.title}`
-				}
-			/>
+			{host}
 			{spot && sheet ? (
 				<div
 					ref={cursorRef}
@@ -474,9 +483,11 @@ export const EngravedSheet = ({
 				</Group>
 				<Text size="sm" c="dimmed" mt={4} mb="xs" className="pt-no-print">
 					Tap a note to practise (or start following). The gold ring marks your
-					next note; played labels turn green — N hides letter names.
+					next note; played labels turn green — N hides letter names. With a
+					keyboard, Tab into the sheet, arrow keys jump between notes, Up and
+					Down move by bar, and Enter or Space starts there.
 				</Text>
-				<div className="pt-engrave">
+				<div className="pt-engrave" tabIndex={onPickStep ? -1 : undefined}>
 					<SheetCanvas
 						piece={piece}
 						highlightIndex={highlightIndex}
