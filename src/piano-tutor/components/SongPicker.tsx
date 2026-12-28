@@ -179,7 +179,9 @@ export const SongPicker = ({
 					searchActive ? (
 						<CloseButton
 							size="xs"
+							tabIndex={-1}
 							aria-label="Clear song search"
+							aria-keyshortcuts="Escape"
 							onMouseDown={(event) => {
 								event.preventDefault();
 								event.stopPropagation();

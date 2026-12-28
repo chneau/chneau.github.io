@@ -89,7 +89,7 @@ export const runsOnDay = (log: PracticeLog, now: number): number => {
 export const recentRuns = (
 	log: PracticeLog,
 	count: number,
-): readonly PracticeRun[] => log.slice(-count).reverse();
+): readonly PracticeRun[] => (count <= 0 ? [] : log.slice(-count).reverse());
 
 export const whenLabel = (at: number, now: number): string => {
 	const date = new Date(at);
