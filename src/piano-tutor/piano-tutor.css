@@ -116,6 +116,7 @@
 
 :root {
 	--pt-control-border: #82828a;
+	--mantine-color-disabled-color: #5f5f66;
 }
 
 :root[data-mantine-color-scheme="light"] {
@@ -124,14 +125,12 @@
 	--mantine-color-yellow-light-color: #8a5200;
 	--mantine-color-orange-light-color: #9a3412;
 	--mantine-color-red-light-color: #b02525;
+	--mantine-color-disabled-color: #5f5f66;
 }
 
 :root[data-mantine-color-scheme="dark"] {
 	--pt-control-border: #707079;
-}
-
-[role="dialog"] {
-	--mantine-color-disabled-color: light-dark(#5f5f66, #a1a1aa);
+	--mantine-color-disabled-color: #a1a1aa;
 }
 
 .mantine-Input-input:not(:focus):not(:disabled):not([data-disabled]),
@@ -149,6 +148,11 @@
 .mantine-SegmentedControl-root {
 	--sc-color: var(--mantine-primary-color-filled);
 	--sc-label-color: var(--mantine-primary-color-contrast);
+}
+
+.mantine-SegmentedControl-root[data-disabled="true"]
+	.mantine-SegmentedControl-indicator {
+	background-color: var(--mantine-color-disabled);
 }
 
 .mantine-Select-option[data-combobox-selected] {
@@ -256,7 +260,7 @@
 .pt-chip:hover .pt-chip__pill {
 	background: color-mix(
 		in srgb,
-		var(--mantine-primary-color-filled) 16%,
+		var(--mantine-primary-color-filled) 14%,
 		var(--app-surface)
 	);
 }
@@ -1549,6 +1553,13 @@
 		margin-bottom: 0;
 	}
 
+	.pt-page .app-brand__title {
+		max-width: none;
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+	}
+
 	.pt-practice__main {
 		gap: 7px;
 	}
@@ -1568,10 +1579,17 @@
 	.pt-controls__primary .mantine-Button-root {
 		flex: 1 1 0;
 		min-width: 0;
-		height: 42px;
+		height: auto;
 		min-height: 42px;
-		padding-inline: 4px;
+		padding: 4px;
 		font-size: 13px;
+	}
+
+	.pt-controls__primary .mantine-Button-label {
+		height: auto;
+		overflow: visible;
+		white-space: normal;
+		text-align: center;
 	}
 
 	.pt-controls__primary .mantine-Button-section[data-position="left"] {
@@ -1630,6 +1648,9 @@
 
 	.pt-now__hint {
 		font-size: 11.5px;
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
 	}
 
 	.pt-now__side {
