@@ -100,6 +100,12 @@ describe("followPrompt", () => {
 		expect(followSectionOptionLabel("Bars 5–8", 92.6)).toBe(
 			"Bars 5–8 · Best 93%",
 		);
+		expect(followSectionOptionLabel("Bars 1–4 · 88%", 96)).toBe(
+			"Bars 1–4 · 88% · Best 96%",
+		);
+		expect(followSectionOptionLabel("✓ Bars 1–4", 96)).toBe(
+			"✓ Bars 1–4 · Best 96%",
+		);
 	});
 
 	test("parses persisted best scores safely and clamps values", () => {

@@ -34,6 +34,7 @@ import {
 	sectionLearned,
 } from "../progress";
 import {
+	type BestFollowScores,
 	bestFollowScore,
 	followSectionOptionLabel,
 	noteFollowFlags,
@@ -552,6 +553,7 @@ const SheetJumpCard = ({
 	piece,
 	range,
 	sectionProgress,
+	bestScores,
 	hand,
 	onPracticeRange,
 }: {
@@ -559,31 +561,43 @@ const SheetJumpCard = ({
 	readonly piece: Piece;
 	readonly range: PhraseRange;
 	readonly sectionProgress: PieceProgress;
+	readonly bestScores: BestFollowScores;
 	readonly hand: HandMode;
 	readonly onPracticeRange: (key: string) => void;
-}) => (
-	<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
-		<Text fw={600} mb="xs">
-			Practise a section{hand === "both" ? "" : ` · ${hand} hand`}
-		</Text>
-		<Group gap="xs">
-			{ranges.map((entry) => (
-				<Button
-					key={entry.key}
-					size="xs"
-					variant={entry.key === range.key ? "filled" : "light"}
-					aria-pressed={entry.key === range.key}
-					onClick={() => onPracticeRange(entry.key)}
-				>
-					{jumpLabelFor(entry, piece, sectionProgress, hand)}
-				</Button>
-			))}
-		</Group>
-		<Text size="xs" c="dimmed" mt="xs">
-			Pressing a section opens it in the practice view.
-		</Text>
-	</Card>
-);
+}) => {
+	const handTitle = hand === "both" ? "" : ` · ${hand} hand`;
+	const handSpoken = hand === "both" ? "" : `, ${hand} hand`;
+	return (
+		<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
+			<Text fw={600} mb="xs">
+				Practise a section{handTitle}
+			</Text>
+			<Group gap="xs">
+				{ranges.map((entry) => {
+					const label = followSectionOptionLabel(
+						jumpLabelFor(entry, piece, sectionProgress, hand),
+						bestFollowScore(bestScores, piece.id, entry.key, hand),
+					);
+					return (
+						<Button
+							key={entry.key}
+							size="xs"
+							variant={entry.key === range.key ? "filled" : "light"}
+							aria-pressed={entry.key === range.key}
+							aria-label={`${label} — practise ${entry.label}${handSpoken}`}
+							onClick={() => onPracticeRange(entry.key)}
+						>
+							{label}
+						</Button>
+					);
+				})}
+			</Group>
+			<Text size="xs" c="dimmed" mt="xs">
+				Pressing a section opens it in the practice view.
+			</Text>
+		</Card>
+	);
+};
 
 const SheetBarSection = ({
 	collapsed,
@@ -889,6 +903,7 @@ export const SheetTab = ({
 				piece={piece}
 				range={range}
 				sectionProgress={sectionProgress}
+				bestScores={bestScores}
 				hand={hand}
 				onPracticeRange={onPracticeRange}
 			/>
