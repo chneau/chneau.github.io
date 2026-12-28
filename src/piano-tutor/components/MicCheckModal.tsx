@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useOpenerFocus } from "../useOpenerFocus";
-import { LazyModalBoundary } from "./LazyModalBoundary";
+import { LazyModalBoundary, LazyModalLoading } from "./LazyModalBoundary";
 import type { MicCheckModalProps } from "./MicCheckModalContent";
 
 const loadMicCheckModal = () =>
@@ -8,10 +8,17 @@ const loadMicCheckModal = () =>
 		default: module.MicCheckModalContent,
 	}));
 
-const LoadedMicCheckModal = (props: MicCheckModalProps) => {
+const LoadedMicCheckModal = ({
+	onCancel,
+	...props
+}: MicCheckModalProps & { readonly onCancel: () => void }) => {
 	const Content = useMemo(() => lazy(loadMicCheckModal), []);
 	return (
-		<Suspense fallback={null}>
+		<Suspense
+			fallback={
+				<LazyModalLoading title="Microphone check" onClose={onCancel} />
+			}
+		>
 			<Content {...props} />
 		</Suspense>
 	);
@@ -31,7 +38,11 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 			onClose={closeWithFocus}
 			onRetry={() => setAttempt((value) => value + 1)}
 		>
-			<LoadedMicCheckModal onClose={onClose} microphone={microphone} />
+			<LoadedMicCheckModal
+				onCancel={closeWithFocus}
+				onClose={onClose}
+				microphone={microphone}
+			/>
 		</LazyModalBoundary>
 	);
 };

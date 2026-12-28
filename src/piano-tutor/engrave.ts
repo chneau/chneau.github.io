@@ -392,6 +392,18 @@ const lowestTrebleSteps = (piece: Piece): number => {
 		: 0;
 };
 
+const highestTrebleStepsAbove = (piece: Piece, grand: boolean): number => {
+	const highest = piece.notes
+		.filter((note) => !grand || note.hand !== "left")
+		.reduce(
+			(high, note) => Math.max(high, note.midi),
+			Number.NEGATIVE_INFINITY,
+		);
+	return Number.isFinite(highest)
+		? Math.max(0, diatonicOf(highest) - diatonicOf(77))
+		: 0;
+};
+
 const highestBassStepsAbove = (piece: Piece): number => {
 	const highestBass = piece.notes
 		.filter((note) => note.hand === "left")
@@ -404,35 +416,54 @@ const highestBassStepsAbove = (piece: Piece): number => {
 		: 0;
 };
 
+const topPadFor = (defaultPad: number, highSteps: number): number =>
+	Math.max(
+		defaultPad,
+		18 + highSteps * (LINE_DISTANCE / 2) - 4 * LINE_DISTANCE,
+	);
+
 const geometryOf = (
 	piece: Piece,
 ): {
 	readonly grand: boolean;
 	readonly bassOffset: number;
+	readonly topPad: number;
 	readonly systemPitch: number;
 	readonly bottomExtent: number;
 } => {
 	const grand = hasLeftAndRight(piece);
 	if (!grand) {
 		if (singleClefOf(piece) !== "bass") {
-			const steps = lowestTrebleSteps(piece);
-			const lowestRel = 8 * LINE_DISTANCE + steps * (LINE_DISTANCE / 2);
+			const lowSteps = lowestTrebleSteps(piece);
+			const highSteps = highestTrebleStepsAbove(piece, false);
+			const lowestRel = 8 * LINE_DISTANCE + lowSteps * (LINE_DISTANCE / 2);
+			const basePitch = lowSteps > 0 ? lowestRel + 4 : LINE_DISTANCE * 8;
 			return {
 				grand,
 				bassOffset: GRAND_STAVE_OFFSET,
-				systemPitch: steps > 0 ? lowestRel + 4 : LINE_DISTANCE * 8,
+				topPad: topPadFor(12, highSteps),
+				systemPitch: Math.max(
+					basePitch,
+					4 * LINE_DISTANCE + 48 + (lowSteps + highSteps) * (LINE_DISTANCE / 2),
+				),
 				bottomExtent: lowestRel + 42,
 			};
 		}
-		const lowestRel =
-			8 * LINE_DISTANCE + lowestBassSteps(piece) * (LINE_DISTANCE / 2);
+		const lowSteps = lowestBassSteps(piece);
+		const highSteps = highestBassStepsAbove(piece);
+		const lowestRel = 8 * LINE_DISTANCE + lowSteps * (LINE_DISTANCE / 2);
 		return {
 			grand,
 			bassOffset: GRAND_STAVE_OFFSET,
-			systemPitch: lowestRel + 4,
+			topPad: topPadFor(28, highSteps),
+			systemPitch: Math.max(
+				lowestRel + 4,
+				4 * LINE_DISTANCE + 48 + (lowSteps + highSteps) * (LINE_DISTANCE / 2),
+			),
 			bottomExtent: lowestRel + 56,
 		};
 	}
+	const highSteps = highestTrebleStepsAbove(piece, true);
 	const bassOffset = Math.max(
 		GRAND_STAVE_OFFSET,
 		4 * LINE_DISTANCE + 12 + highestBassStepsAbove(piece) * (LINE_DISTANCE / 2),
@@ -444,7 +475,8 @@ const geometryOf = (
 	return {
 		grand,
 		bassOffset,
-		systemPitch: grandLowestRel + 4,
+		topPad: topPadFor(12, highSteps),
+		systemPitch: grandLowestRel + 4 + highSteps * (LINE_DISTANCE / 2),
 		bottomExtent: grandLowestRel + 56,
 	};
 };
@@ -453,11 +485,11 @@ export const printPagesFor = (
 	piece: Piece,
 	range?: { readonly startBar: number; readonly endBar: number },
 ): EngraveSection[] => {
-	const { systemPitch, bottomExtent } = geometryOf(piece);
+	const { topPad, systemPitch, bottomExtent } = geometryOf(piece);
 	const barsPerSystem = PRINT_WIDTH < 520 ? 1 : 2;
 	const maxSystems = Math.max(
 		1,
-		Math.floor((PRINT_MAX_HEIGHT - 12 - bottomExtent) / systemPitch) + 1,
+		Math.floor((PRINT_MAX_HEIGHT - topPad - bottomExtent) / systemPitch) + 1,
 	);
 	const barsPerPage = Math.max(1, maxSystems * barsPerSystem);
 	const startBar = Math.max(1, Math.min(range?.startBar ?? 1, piece.bars));
@@ -492,11 +524,19 @@ export const renderEngravedSheet = (
 	tempoBpm?: number,
 ): EngraveResult => {
 	container.innerHTML = "";
-	const barsPerSystem = width < 520 ? 1 : 2;
+	const steps = groupSteps(piece.notes);
+	const barStepCounts = new Map<number, number>();
+	for (const step of steps) {
+		const barIndex = Math.floor(step.beat / piece.beatsPerBar);
+		barStepCounts.set(barIndex, (barStepCounts.get(barIndex) ?? 0) + 1);
+	}
+	const maxBarSteps = Math.max(0, ...barStepCounts.values());
 	const logicalWidth =
 		width < 520
 			? Math.max(400, Math.round(width / 0.85))
 			: Math.max(320, Math.round(width / SHEET_SCALE));
+	const barsPerSystem =
+		width < 520 || (logicalWidth < 720 && maxBarSteps >= 11) ? 1 : 2;
 	const marginX = 14;
 	const firstBarIndex = Math.min(
 		Math.max(1, section?.firstBar ?? 1),
@@ -509,9 +549,9 @@ export const renderEngravedSheet = (
 	const barCount = Math.max(1, lastBarIndex - firstBarIndex + 1);
 	const systemCount = Math.ceil(barCount / barsPerSystem);
 	const bassNotes = piece.notes.filter((note) => note.hand === "left");
-	const { grand, bassOffset, systemPitch, bottomExtent } = geometryOf(piece);
+	const { grand, bassOffset, topPad, systemPitch, bottomExtent } =
+		geometryOf(piece);
 	const primaryClef: Clef = grand ? "treble" : singleClefOf(piece);
-	const topPad = primaryClef === "bass" && !grand ? 28 : 12;
 	const height = topPad + (systemCount - 1) * systemPitch + bottomExtent;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
 	renderer.resize(logicalWidth, height);
@@ -533,7 +573,6 @@ export const renderEngravedSheet = (
 		: piece.notes;
 	const treblePlan = planStaff(trebleNotes, primaryClef, allBars, bpb);
 	const bassPlan = grand ? planStaff(bassNotes, "bass", allBars, bpb) : null;
-	const steps = groupSteps(piece.notes);
 	const stepByBeat = new Map(steps.map((step) => [step.beat.toFixed(3), step]));
 	const spotMap = new Map<string, EngraveSpot>();
 	const labelMap = new Map<string, Element | null>();

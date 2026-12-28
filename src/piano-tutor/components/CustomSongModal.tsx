@@ -1,17 +1,24 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useOpenerFocus } from "../useOpenerFocus";
 import type { CustomSongModalProps } from "./CustomSongModalContent";
-import { LazyModalBoundary } from "./LazyModalBoundary";
+import { LazyModalBoundary, LazyModalLoading } from "./LazyModalBoundary";
 
 const loadCustomSongModal = () =>
 	import("./CustomSongModalContent").then((module) => ({
 		default: module.CustomSongModalContent,
 	}));
 
-const LoadedCustomSongModal = (props: CustomSongModalProps) => {
+const LoadedCustomSongModal = ({
+	onCancel,
+	...props
+}: CustomSongModalProps & { readonly onCancel: () => void }) => {
 	const Content = useMemo(() => lazy(loadCustomSongModal), []);
 	return (
-		<Suspense fallback={null}>
+		<Suspense
+			fallback={
+				<LazyModalLoading title="Practice your own song" onClose={onCancel} />
+			}
+		>
 			<Content {...props} />
 		</Suspense>
 	);
@@ -31,7 +38,7 @@ export const CustomSongModal = (props: CustomSongModalProps) => {
 			onClose={closeWithFocus}
 			onRetry={() => setAttempt((value) => value + 1)}
 		>
-			<LoadedCustomSongModal {...props} />
+			<LoadedCustomSongModal onCancel={closeWithFocus} {...props} />
 		</LazyModalBoundary>
 	);
 };
