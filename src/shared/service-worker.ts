@@ -59,9 +59,46 @@ export const registerServiceWorker = () => {
 		const reloadIfUpdated = () => {
 			if (reloaded) return;
 			const next = navigator.serviceWorker.controller?.scriptURL ?? "";
-			if (!next || next === baseline) return;
+			if (!next || next === baseline || next === absoluteScriptUrl) return;
 			reloaded = true;
 			window.location.reload();
+		};
+		const reloadForNewBuild = (registration: ServiceWorkerRegistration) => {
+			if (reloaded) return;
+			const candidate =
+				registration.waiting ??
+				(registration.installing?.state === "installed"
+					? registration.installing
+					: null);
+			if (!candidate || candidate.scriptURL === absoluteScriptUrl) return;
+			reloaded = true;
+			window.location.reload();
+		};
+		let checkingBuild = false;
+		const checkForNewBuild = () => {
+			if (reloaded || checkingBuild || document.visibilityState === "hidden") {
+				return;
+			}
+			checkingBuild = true;
+			const url = new URL(window.location.href);
+			url.searchParams.set("__build_check", String(Date.now()));
+			fetch(url, { cache: "no-store", credentials: "same-origin" })
+				.then((response) => (response.ok ? response.text() : ""))
+				.then((html) => {
+					if (!html) return;
+					const nextBuild = new DOMParser()
+						.parseFromString(html, "text/html")
+						.querySelector<HTMLMetaElement>('meta[name="app-build"]')
+						?.content.trim();
+					if (nextBuild && nextBuild !== buildToken()) {
+						reloaded = true;
+						window.location.reload();
+					}
+				})
+				.catch(() => {})
+				.finally(() => {
+					checkingBuild = false;
+				});
 		};
 		navigator.serviceWorker.addEventListener(
 			"controllerchange",
@@ -73,32 +110,36 @@ export const registerServiceWorker = () => {
 				scope: "/",
 			})
 			.then((registration) => {
-				const activateWaiting = () => {
-					registration.waiting?.postMessage({ type: "SKIP_WAITING" });
-				};
 				const checkForUpdate = () => {
 					if (document.visibilityState === "hidden") return;
 					registration
 						.update()
-						.then(activateWaiting)
+						.then(() => reloadForNewBuild(registration))
 						.catch(() => {});
+					checkForNewBuild();
 				};
 				registration
 					.update()
-					.then(activateWaiting)
+					.then(() => reloadForNewBuild(registration))
 					.catch(() => {});
 				reloadIfUpdated();
+				reloadForNewBuild(registration);
 				registration.addEventListener("updatefound", () => {
-					registration.installing?.addEventListener("statechange", () => {
+					const installing = registration.installing;
+					installing?.addEventListener("statechange", () => {
 						if (registration.active) announceScope(registration);
-						window.setTimeout(activateWaiting, 0);
+						if (installing.state === "installed") {
+							reloadForNewBuild(registration);
+						}
 					});
 				});
 				announceScope(registration);
-				activateWaiting();
 				document.addEventListener("visibilitychange", checkForUpdate);
 				window.addEventListener("focus", checkForUpdate);
 				window.addEventListener("online", checkForUpdate);
+				window.addEventListener("pageshow", (event) => {
+					if (event.persisted) checkForUpdate();
+				});
 			})
 			.catch(() => {});
 	});

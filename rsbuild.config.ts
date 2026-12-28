@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import { APP_META, type AppMeta } from "./src/shared/app-meta";
 
 const nowStr = dayjs().format("MMM D, HH:mm");
+const buildId = dayjs().format("YYYYMMDD-HHmmss-SSS");
 
 const SITE_URL = "https://chneau.github.io";
 
@@ -169,6 +170,7 @@ const environmentFor = (meta: AppMeta): EnvironmentConfig => ({
 				jsonLd(kind === "website" ? websiteLd : personLd),
 			),
 			manifestLink,
+			{ tag: "meta", attrs: { name: "app-build", content: buildId } },
 			...bootShell,
 			appleTouchIcon(meta.slug),
 			shortcutIcon(meta.emoji ? emojiIcon(meta.emoji) : crimsonIcon),
@@ -192,7 +194,7 @@ export default defineConfig({
 	plugins: [pluginReact()],
 	source: {
 		define: {
-			SW_BUILD_ID: JSON.stringify(dayjs().format("YYYYMMDD-HHmmss-SSS")),
+			SW_BUILD_ID: JSON.stringify(buildId),
 		},
 	},
 	server: {
