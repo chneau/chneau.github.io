@@ -15,6 +15,8 @@ import type {
 } from "../practice-engine";
 
 const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const HAND_LEGEND_FONT = `600 10px ${FONT_STACK}`;
+const TIMING_LEGEND_FONT = `600 9px ${FONT_STACK}`;
 const VISIBLE_BEATS = 6;
 const HIT_MARGIN = 14;
 const RIPPLE_MS = 420;
@@ -260,27 +262,60 @@ const notePaint = (
 	};
 };
 
+type HandLegend = {
+	readonly rightWidth: number;
+	readonly leftWidth: number;
+};
+
+const handLegendCache = new WeakMap<CanvasRenderingContext2D, HandLegend>();
+
+const handLegendFor = (ctx: CanvasRenderingContext2D): HandLegend => {
+	const cached = handLegendCache.get(ctx);
+	if (cached) return cached;
+	const entry: HandLegend = {
+		rightWidth: ctx.measureText(HAND_STYLE.right.label).width,
+		leftWidth: ctx.measureText(HAND_STYLE.left.label).width,
+	};
+	handLegendCache.set(ctx, entry);
+	return entry;
+};
+
+const paintHandLegendEntry = (
+	ctx: CanvasRenderingContext2D,
+	cx: number,
+	cy: number,
+	swatch: number,
+	labelGap: number,
+	gap: number,
+	hand: Hand,
+	textWidth: number,
+): number => {
+	const style = HAND_STYLE[hand];
+	ctx.fillStyle = style.fill;
+	ctx.beginPath();
+	ctx.arc(cx + swatch / 2, cy, swatch / 2, 0, Math.PI * 2);
+	ctx.fill();
+	let nextX = cx + swatch + labelGap;
+	ctx.fillStyle = "#eceaf7";
+	ctx.fillText(style.label, nextX, cy);
+	nextX += textWidth + gap;
+	return nextX;
+};
+
 const paintHandLegend = (
 	ctx: CanvasRenderingContext2D,
 	width: number,
 ): number => {
 	ctx.save();
-	ctx.font = `600 10px ${FONT_STACK}`;
-	const entries = (["right", "left"] as const).map((hand) => ({
-		...HAND_STYLE[hand],
-		textWidth: ctx.measureText(HAND_STYLE[hand].label).width,
-	}));
+	ctx.font = HAND_LEGEND_FONT;
+	const legend = handLegendFor(ctx);
 	const padX = 8;
 	const gap = 8;
 	const swatch = 7;
 	const labelGap = 5;
 	const height = 22;
 	const contentWidth =
-		entries.reduce(
-			(total, entry) => total + swatch + labelGap + entry.textWidth,
-			0,
-		) +
-		gap * (entries.length - 1);
+		2 * (swatch + labelGap) + legend.rightWidth + legend.leftWidth + gap;
 	const boxWidth = padX * 2 + contentWidth;
 	if (boxWidth + 16 > width) {
 		ctx.restore();
@@ -299,16 +334,26 @@ const paintHandLegend = (
 	ctx.textBaseline = "middle";
 	const cy = y + height / 2 + 0.5;
 	let cx = x + padX;
-	for (const entry of entries) {
-		ctx.fillStyle = entry.fill;
-		ctx.beginPath();
-		ctx.arc(cx + swatch / 2, cy, swatch / 2, 0, Math.PI * 2);
-		ctx.fill();
-		cx += swatch + labelGap;
-		ctx.fillStyle = "#eceaf7";
-		ctx.fillText(entry.label, cx, cy);
-		cx += entry.textWidth + gap;
-	}
+	cx = paintHandLegendEntry(
+		ctx,
+		cx,
+		cy,
+		swatch,
+		labelGap,
+		gap,
+		"right",
+		legend.rightWidth,
+	);
+	paintHandLegendEntry(
+		ctx,
+		cx,
+		cy,
+		swatch,
+		labelGap,
+		gap,
+		"left",
+		legend.leftWidth,
+	);
 	ctx.restore();
 	return boxWidth;
 };
@@ -400,7 +445,7 @@ const paintTimingLegend = (
 	timing: TimingCounts,
 ) => {
 	ctx.save();
-	ctx.font = `600 9px ${FONT_STACK}`;
+	ctx.font = TIMING_LEGEND_FONT;
 	const legend = timingLegendFor(ctx, timing);
 	const padX = 6;
 	const gap = 6;
