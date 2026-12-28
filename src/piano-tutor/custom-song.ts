@@ -30,6 +30,7 @@ const LETTER_SEMITONES: Record<string, number> = {
 
 const MAX_NOTES = 400;
 const MAX_DURATION = 8;
+const MAX_TOTAL_BEATS = 2000;
 const MIN_DURATION = 0.25;
 const TOKEN_PATTERN = /^([A-Ga-g])([#b♯♭]?)([0-9]?)(?::([0-9.]+))?$/;
 const REST_PATTERN = /^(?:R|r|rest|0)(?::([0-9.]+))?$/;
@@ -83,7 +84,10 @@ type Draft = {
 	duration: number;
 };
 
-const applyHold = (draft: Draft[]): MelodyParseResult | null => {
+const applyHold = (
+	draft: Draft[],
+	cursor: { beat: number },
+): MelodyParseResult | null => {
 	const last = draft[draft.length - 1];
 	if (!last) {
 		return { ok: false, error: 'Hold "-" works right after a note.' };
@@ -95,6 +99,13 @@ const applyHold = (draft: Draft[]): MelodyParseResult | null => {
 		};
 	}
 	last.duration += 1;
+	cursor.beat += 1;
+	if (cursor.beat > MAX_TOTAL_BEATS) {
+		return {
+			ok: false,
+			error: `Keep the song under ${MAX_TOTAL_BEATS} beats.`,
+		};
+	}
 	return null;
 };
 
@@ -128,10 +139,14 @@ export const parseMelody = (text: string): MelodyParseResult => {
 	}
 	const draft: Draft[] = [];
 	const cursor = { beat: 0 };
+	let canHold = false;
 	for (const token of tokens) {
 		if (token === "|") continue;
 		if (token === "-") {
-			const error = applyHold(draft);
+			if (!canHold) {
+				return { ok: false, error: 'Hold "-" works right after a note.' };
+			}
+			const error = applyHold(draft, cursor);
 			if (error) return error;
 			continue;
 		}
@@ -145,10 +160,24 @@ export const parseMelody = (text: string): MelodyParseResult => {
 				};
 			}
 			cursor.beat += duration;
+			canHold = false;
+			if (cursor.beat > MAX_TOTAL_BEATS) {
+				return {
+					ok: false,
+					error: `Keep the song under ${MAX_TOTAL_BEATS} beats.`,
+				};
+			}
 			continue;
 		}
 		const error = applyPitch(token, draft, cursor);
 		if (error) return error;
+		canHold = true;
+		if (cursor.beat > MAX_TOTAL_BEATS) {
+			return {
+				ok: false,
+				error: `Keep the song under ${MAX_TOTAL_BEATS} beats.`,
+			};
+		}
 		if (draft.length > MAX_NOTES) {
 			return { ok: false, error: `Keep it under ${MAX_NOTES} notes.` };
 		}
@@ -249,11 +278,11 @@ const toStoredNote = (value: unknown): StoredNote | null => {
 		typeof start !== "number" ||
 		!Number.isFinite(start) ||
 		start < 0 ||
-		start > 2000 ||
+		start > MAX_TOTAL_BEATS ||
 		typeof duration !== "number" ||
 		!Number.isFinite(duration) ||
 		duration <= 0 ||
-		duration > 2000
+		duration > MAX_TOTAL_BEATS
 	) {
 		return null;
 	}
@@ -301,7 +330,7 @@ export const loadCustomSong = (): CustomSong | null => {
 			if (!note) return null;
 			const [midi, start, duration, hand] = note;
 			endBeat = Math.max(endBeat, start + duration);
-			if (endBeat > 2000) return null;
+			if (endBeat > MAX_TOTAL_BEATS) return null;
 			notes.push(
 				hand ? { midi, start, duration, hand } : { midi, start, duration },
 			);

@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { isOwnEcho } from "./audio";
+import { isOwnEcho, resumeAudioContext } from "./audio";
 import { DEFAULT_GATE_LEVEL, loadMicCalibration } from "./mic-calibration";
 import { frequencyToMidi } from "./pieces";
 import { detectPitch } from "./pitch";
@@ -122,9 +122,7 @@ export const useMicrophone = (): MicrophoneController => {
 				streamRef.current = stream;
 				const audioContext = new AudioContext();
 				contextRef.current = audioContext;
-				if (audioContext.state === "suspended") {
-					void audioContext.resume();
-				}
+				resumeAudioContext(audioContext);
 				const source = audioContext.createMediaStreamSource(stream);
 				const analyser = audioContext.createAnalyser();
 				analyser.fftSize = 2048;

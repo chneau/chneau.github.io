@@ -15,6 +15,28 @@ const buildToken = (): string => {
 	return (stamp || "dev").replace(/[^a-zA-Z0-9._-]/g, "");
 };
 
+const BUILD_CHECK_INTERVAL = 60_000;
+const BUILD_CHECK_STORAGE_PREFIX = "app:build-check-at:";
+
+const readStoredBuildCheck = (key: string): number => {
+	try {
+		const raw = window.localStorage.getItem(key);
+		if (!raw) return 0;
+		const value = Number(raw);
+		return Number.isFinite(value) && value > 0 ? value : 0;
+	} catch {
+		return 0;
+	}
+};
+
+const storeBuildCheck = (key: string, at: number): void => {
+	try {
+		window.localStorage.setItem(key, String(at));
+	} catch {
+		// storage can be unavailable; keep the in-memory throttle
+	}
+};
+
 const announceScope = (registration: ServiceWorkerRegistration) => {
 	const message = { type: "SCOPE", base: appBasePath() };
 	const target =
@@ -74,20 +96,26 @@ export const registerServiceWorker = () => {
 			reloaded = true;
 			window.location.reload();
 		};
-		const BUILD_CHECK_INTERVAL = 60_000;
+		const buildCheckKey = `${BUILD_CHECK_STORAGE_PREFIX}${appBasePath()}`;
 		let checkingBuild = false;
 		let lastBuildCheckAt = 0;
 		const checkForNewBuild = (force = false) => {
 			const now = Date.now();
+			const lastCheckAt = Math.max(
+				lastBuildCheckAt,
+				readStoredBuildCheck(buildCheckKey),
+			);
+			const elapsed = now - lastCheckAt;
 			if (
 				reloaded ||
 				checkingBuild ||
 				document.visibilityState === "hidden" ||
-				(!force && now - lastBuildCheckAt < BUILD_CHECK_INTERVAL)
+				(!force && elapsed >= 0 && elapsed < BUILD_CHECK_INTERVAL)
 			) {
 				return;
 			}
 			lastBuildCheckAt = now;
+			storeBuildCheck(buildCheckKey, now);
 			checkingBuild = true;
 			const url = new URL(window.location.href);
 			url.searchParams.set("__build_check", String(Date.now()));

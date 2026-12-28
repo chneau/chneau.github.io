@@ -17,21 +17,36 @@ let master: GainNode | undefined;
 let soundEnabled = true;
 let recentTones: RecentTone[] = [];
 
+export const resumeAudioContext = (ctx: AudioContext): void => {
+	if (ctx.state !== "suspended") return;
+	try {
+		void ctx.resume().catch(() => undefined);
+	} catch {
+		// audio resume can be blocked by the browser
+	}
+};
+
 const ensureContext = (): AudioContext | undefined => {
 	if (context) return context;
 	if (typeof window === "undefined" || typeof AudioContext === "undefined") {
 		return undefined;
 	}
-	context = new AudioContext();
-	master = context.createGain();
-	master.gain.value = soundEnabled ? MASTER_GAIN : 0;
-	master.connect(context.destination);
-	return context;
+	try {
+		const ctx = new AudioContext();
+		const gain = ctx.createGain();
+		gain.gain.value = soundEnabled ? MASTER_GAIN : 0;
+		gain.connect(ctx.destination);
+		context = ctx;
+		master = gain;
+		return ctx;
+	} catch {
+		return undefined;
+	}
 };
 
 export const primeAudio = () => {
 	const ctx = ensureContext();
-	if (ctx && ctx.state === "suspended") void ctx.resume();
+	if (ctx) resumeAudioContext(ctx);
 };
 
 export const setSoundEnabled = (enabled: boolean) => {
@@ -60,7 +75,7 @@ export const playTone = (
 	if (!soundEnabled) return;
 	const ctx = ensureContext();
 	if (!ctx || !master) return;
-	if (ctx.state === "suspended") void ctx.resume();
+	resumeAudioContext(ctx);
 	const start = ctx.currentTime + (options?.delay ?? 0);
 	const duration = Math.max(0.28, durationSeconds);
 	const total = Math.min(6, duration + 0.9);
@@ -111,7 +126,7 @@ export const playTick = (accent: boolean) => {
 	if (!soundEnabled) return;
 	const ctx = ensureContext();
 	if (!ctx || !master) return;
-	if (ctx.state === "suspended") void ctx.resume();
+	resumeAudioContext(ctx);
 	const now = ctx.currentTime;
 	const oscillator = ctx.createOscillator();
 	oscillator.type = "sine";
