@@ -116,31 +116,51 @@ const followRangeFor = (
 	range: PhraseRange,
 ): PhraseRange | undefined => (scope === "section" ? range : undefined);
 
+const insertRangeBeforeWhole = (
+	entries: readonly PhraseRange[],
+	range: PhraseRange,
+): readonly PhraseRange[] => [
+	...entries.filter((entry) => entry.key !== "all"),
+	range,
+	...entries.filter((entry) => entry.key === "all"),
+];
+
 const jumpRangesFor = (
 	hand: HandMode,
 	piece: Piece,
 	range: PhraseRange,
 	ranges: readonly PhraseRange[],
-): readonly PhraseRange[] =>
-	hand === "both"
-		? ranges
-		: ranges.filter(
-				(entry) =>
-					entry.key === "all" ||
-					entry.key === range.key ||
-					rangeHasHand(piece, entry, hand),
-			);
+): readonly PhraseRange[] => {
+	const visible =
+		hand === "both"
+			? ranges
+			: ranges.filter(
+					(entry) =>
+						entry.key === "all" ||
+						entry.key === range.key ||
+						rangeHasHand(piece, entry, hand),
+				);
+	return visible.some((entry) => entry.key === range.key)
+		? visible
+		: insertRangeBeforeWhole(visible, range);
+};
 
 const followSectionsFor = (
 	hand: HandMode,
 	piece: Piece,
+	range: PhraseRange,
 	ranges: readonly PhraseRange[],
-): readonly PhraseRange[] =>
-	ranges.filter(
+): readonly PhraseRange[] => {
+	const visible = ranges.filter(
 		(entry) =>
 			entry.key !== "all" &&
 			(hand === "both" || rangeHasHand(piece, entry, hand)),
 	);
+	if (range.key === "all" || visible.some((entry) => entry.key === range.key)) {
+		return visible;
+	}
+	return [...visible, range];
+};
 
 const SheetHead = ({
 	piece,
@@ -819,15 +839,20 @@ export const SheetTab = ({
 				if (index >= 0) startFollowFrom(index);
 				return;
 			}
-			const target = ranges.find(
-				(entry) => bar >= entry.startBar && bar <= entry.endBar,
-			);
+			const customActive = !ranges.some((entry) => entry.key === range.key);
+			const target =
+				customActive && bar >= range.startBar && bar <= range.endBar
+					? range
+					: ranges.find(
+							(entry) => bar >= entry.startBar && bar <= entry.endBar,
+						);
 			if (target) onPracticeRange(target.key);
 		},
 		[
 			follow,
 			followSteps,
 			piece.beatsPerBar,
+			range,
 			startFollowFrom,
 			ranges,
 			onPracticeRange,
@@ -838,15 +863,18 @@ export const SheetTab = ({
 		setFollow(on);
 	};
 	const jumpRanges = jumpRangesFor(hand, piece, range, ranges);
-	const followSectionOptions = followSectionsFor(hand, piece, ranges).map(
-		(entry) => ({
-			value: entry.key,
-			label: followSectionOptionLabel(
-				entry.label,
-				bestFollowScore(bestScores, piece.id, entry.key, hand),
-			),
-		}),
-	);
+	const followSectionOptions = followSectionsFor(
+		hand,
+		piece,
+		range,
+		ranges,
+	).map((entry) => ({
+		value: entry.key,
+		label: followSectionOptionLabel(
+			entry.label,
+			bestFollowScore(bestScores, piece.id, entry.key, hand),
+		),
+	}));
 
 	return (
 		<Stack gap="md" className="pt-sheet">

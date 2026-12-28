@@ -473,6 +473,80 @@ export const rangesOf = (piece: Piece): readonly PhraseRange[] => [
 	wholeRange(piece),
 ];
 
+export type BarSpan = {
+	readonly startBar: number;
+	readonly endBar: number;
+};
+
+const BAR_RANGE_PATTERN = /^bars-(\d+)-(\d+)$/;
+
+export const clampBarRange = (
+	bars: number,
+	startBar: number,
+	endBar: number,
+): BarSpan => {
+	const maxBar = Math.max(1, Math.floor(Number.isFinite(bars) ? bars : 1));
+	const rawStart = Number.isFinite(startBar) ? Math.round(startBar) : 1;
+	const rawEnd = Number.isFinite(endBar) ? Math.round(endBar) : maxBar;
+	const start = Math.min(maxBar, Math.max(1, rawStart));
+	const end = Math.min(maxBar, Math.max(1, rawEnd));
+	return start <= end
+		? { startBar: start, endBar: end }
+		: { startBar: end, endBar: start };
+};
+
+export const barRangeKey = (startBar: number, endBar: number): string =>
+	`bars-${startBar}-${endBar}`;
+
+export const isBarRangeKey = (key: string): boolean =>
+	BAR_RANGE_PATTERN.test(key);
+
+export const parseBarRangeKey = (key: string): BarSpan | null => {
+	const match = BAR_RANGE_PATTERN.exec(key);
+	if (!match) return null;
+	const startBar = Number(match[1]);
+	const endBar = Number(match[2]);
+	if (!Number.isInteger(startBar) || !Number.isInteger(endBar)) return null;
+	return { startBar, endBar };
+};
+
+export const barRangeFor = (
+	piece: Piece,
+	startBar: number,
+	endBar: number,
+): PhraseRange => {
+	const span = clampBarRange(piece.bars, startBar, endBar);
+	return {
+		key: barRangeKey(span.startBar, span.endBar),
+		label:
+			span.startBar === span.endBar
+				? `Bar ${span.startBar}`
+				: `Bars ${span.startBar}–${span.endBar}`,
+		shortLabel: `${span.startBar}–${span.endBar}`,
+		startBar: span.startBar,
+		endBar: span.endBar,
+		startBeat: (span.startBar - 1) * piece.beatsPerBar,
+		endBeat: span.endBar * piece.beatsPerBar,
+	};
+};
+
+export const barRangeForKey = (
+	piece: Piece,
+	key: string,
+): PhraseRange | undefined => {
+	const parsed = parseBarRangeKey(key);
+	return parsed
+		? barRangeFor(piece, parsed.startBar, parsed.endBar)
+		: undefined;
+};
+
+export const rangeForKey = (
+	piece: Piece,
+	key: string,
+): PhraseRange | undefined =>
+	rangesOf(piece).find((entry) => entry.key === key) ??
+	barRangeForKey(piece, key);
+
 export const groupSteps = (
 	notes: readonly PieceNote[],
 ): readonly PracticeStep[] => {

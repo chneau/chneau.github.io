@@ -75,6 +75,7 @@ import {
 	useLetterNamesShortcut,
 	usePracticeViewShortcuts,
 } from "../usePracticeViewShortcuts";
+import { BarRangeControl } from "./BarRangeControl";
 import { MicCheckModal } from "./MicCheckModal";
 import {
 	type PracticeControlSettings,
@@ -232,6 +233,32 @@ const PracticeHint = ({
 	);
 };
 
+const mobileRangeLabel = (
+	fullPiece: Piece,
+	progress: PieceProgress,
+	entry: PhraseRange,
+	hand: HandMode,
+): string => {
+	const onlyHand = singleHandInRange(fullPiece, entry);
+	const best = sectionBestForHand(progress, entry.key, hand, onlyHand);
+	const learned = sectionLearned(progress, entry.key, hand, onlyHand);
+	if (learned)
+		return best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`;
+	if (best > 0) return `${entry.label} · ${best}%`;
+	if (hand === "both") {
+		const rightLearned =
+			sectionBestFor(progress, entry.key, "right") >= LEARNED_THRESHOLD;
+		const leftLearned =
+			sectionBestFor(progress, entry.key, "left") >= LEARNED_THRESHOLD;
+		if (rightLearned !== leftLearned) {
+			return `${entry.label} · ${rightLearned ? "R" : "L"} ✓`;
+		}
+		return entry.label;
+	}
+	const bothBest = sectionBestFor(progress, entry.key, "both");
+	return bothBest > 0 ? `${entry.label} · Both ${bothBest}%` : entry.label;
+};
+
 const MobileSectionPicker = ({
 	ranges,
 	fullPiece,
@@ -248,6 +275,24 @@ const MobileSectionPicker = ({
 	readonly onRangeChange: (key: string) => void;
 }) => {
 	const hint = handIntroHint(fullPiece, ranges, hand);
+	const options = ranges
+		.filter(
+			(entry) =>
+				hand === "both" ||
+				entry.key === "all" ||
+				entry.key === range.key ||
+				rangeHasHand(fullPiece, entry, hand),
+		)
+		.map((entry) => ({
+			value: entry.key,
+			label: mobileRangeLabel(fullPiece, progress, entry, hand),
+		}));
+	if (!options.some((option) => option.value === range.key)) {
+		options.push({
+			value: range.key,
+			label: mobileRangeLabel(fullPiece, progress, range, hand),
+		});
+	}
 	return (
 		<div className="pt-mobile-sections pt-no-print">
 			<Select
@@ -264,57 +309,12 @@ const MobileSectionPicker = ({
 						document.activeElement.blur();
 					}
 				}}
-				data={ranges
-					.filter(
-						(entry) =>
-							hand === "both" ||
-							entry.key === "all" ||
-							entry.key === range.key ||
-							rangeHasHand(fullPiece, entry, hand),
-					)
-					.map((entry) => {
-						const onlyHand = singleHandInRange(fullPiece, entry);
-						const best = sectionBestForHand(
-							progress,
-							entry.key,
-							hand,
-							onlyHand,
-						);
-						const learned = sectionLearned(progress, entry.key, hand, onlyHand);
-						if (learned) {
-							return {
-								value: entry.key,
-								label:
-									best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`,
-							};
-						}
-						if (best > 0) {
-							return { value: entry.key, label: `${entry.label} · ${best}%` };
-						}
-						if (hand === "both") {
-							const rightLearned =
-								sectionBestFor(progress, entry.key, "right") >=
-								LEARNED_THRESHOLD;
-							const leftLearned =
-								sectionBestFor(progress, entry.key, "left") >=
-								LEARNED_THRESHOLD;
-							if (rightLearned !== leftLearned) {
-								return {
-									value: entry.key,
-									label: `${entry.label} · ${rightLearned ? "R" : "L"} ✓`,
-								};
-							}
-							return { value: entry.key, label: entry.label };
-						}
-						const bothBest = sectionBestFor(progress, entry.key, "both");
-						return {
-							value: entry.key,
-							label:
-								bothBest > 0
-									? `${entry.label} · Both ${bothBest}%`
-									: entry.label,
-						};
-					})}
+				data={options}
+			/>
+			<BarRangeControl
+				piece={fullPiece}
+				range={range}
+				onRangeChange={onRangeChange}
 			/>
 			{hint ? (
 				<Text size="xs" c="dimmed" mt={4} className="pt-mobile-sections__hint">

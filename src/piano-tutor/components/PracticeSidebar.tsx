@@ -23,8 +23,8 @@ import {
 	noteName,
 	type PhraseRange,
 	type Piece,
+	rangeForKey,
 	rangeHasHand,
-	rangesOf,
 	singleHandInRange,
 } from "../pieces";
 import {
@@ -51,6 +51,7 @@ import {
 import { type TrickyCounts, topTricky } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
+import { BarRangeControl } from "./BarRangeControl";
 import { ConfirmButton } from "./ConfirmButton";
 import { MicCheckModal } from "./MicCheckModal";
 import { StarRating } from "./StarRating";
@@ -366,6 +367,7 @@ type SectionListProps = {
 	readonly ranges: readonly PhraseRange[];
 	readonly allRanges: readonly PhraseRange[];
 	readonly fullPiece: Piece;
+	readonly activeRange: PhraseRange;
 	readonly activeKey: string;
 	readonly progress: PieceProgress;
 	readonly hand: HandMode;
@@ -376,6 +378,7 @@ const SectionList = ({
 	ranges,
 	allRanges,
 	fullPiece,
+	activeRange,
 	activeKey,
 	progress,
 	hand,
@@ -384,6 +387,16 @@ const SectionList = ({
 	const listRef = useRef<HTMLDivElement>(null);
 	const hint = handIntroHint(fullPiece, allRanges, hand);
 	const bothHands = hasBothHands(fullPiece);
+	const customActive = !ranges.some((entry) => entry.key === activeKey)
+		? activeRange
+		: null;
+	const entries = customActive
+		? [
+				...ranges.filter((entry) => entry.key !== "all"),
+				customActive,
+				...ranges.filter((entry) => entry.key === "all"),
+			]
+		: ranges;
 	useEffect(() => {
 		const container = listRef.current;
 		const activeEl = container?.querySelector<HTMLElement>(
@@ -399,7 +412,7 @@ const SectionList = ({
 		}
 	}, [activeKey, ranges]);
 	return (
-		<Card withBorder padding="md">
+		<Card withBorder padding="md" className="pt-sections-card">
 			<Group justify="space-between" align="center" mb="xs">
 				<Group gap={6} align="center">
 					<Text fw={600}>Sections</Text>
@@ -410,11 +423,11 @@ const SectionList = ({
 					) : null}
 				</Group>
 				<Badge variant="light">
-					{ranges.filter((entry) => entry.key !== "all").length}
+					{entries.filter((entry) => entry.key !== "all").length}
 				</Badge>
 			</Group>
 			<div className="pt-sections" ref={listRef}>
-				{ranges.map((entry) => {
+				{entries.map((entry) => {
 					const onlyHand = singleHandInRange(fullPiece, entry);
 					const best = sectionBestForHand(progress, entry.key, hand, onlyHand);
 					const active = entry.key === activeKey;
@@ -482,6 +495,11 @@ const SectionList = ({
 					);
 				})}
 			</div>
+			<BarRangeControl
+				piece={fullPiece}
+				range={activeRange}
+				onRangeChange={onRangeChange}
+			/>
 			{hint ? (
 				<Text size="xs" c="dimmed" mt="xs" className="pt-sections__hint">
 					{hint}
@@ -581,9 +599,7 @@ const PracticeRunItem = ({
 	onOpenRun,
 }: PracticeRunItemProps) => {
 	const piece = pieces.find((entry) => entry.id === run.pieceId);
-	const rangeEntry = piece
-		? rangesOf(piece).find((entry) => entry.key === run.rangeKey)
-		: undefined;
+	const rangeEntry = piece ? rangeForKey(piece, run.rangeKey) : undefined;
 	const handLabel =
 		run.hand === "right"
 			? "right hand"
@@ -1034,6 +1050,7 @@ export const PracticeSidebar = ({
 				}
 				allRanges={ranges}
 				fullPiece={fullPiece}
+				activeRange={range}
 				activeKey={range.key}
 				progress={progress}
 				hand={hand}

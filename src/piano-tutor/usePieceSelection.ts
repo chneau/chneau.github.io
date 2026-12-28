@@ -11,6 +11,7 @@ import {
 import { clearEarStatsForPiece } from "./ear-coordination";
 import {
 	accompanimentStepsFor,
+	barRangeForKey,
 	type HandMode,
 	hasBothHands,
 	otherHandOf,
@@ -21,6 +22,7 @@ import {
 	phrasesOf,
 	phraseWithHand,
 	pieceForHand,
+	rangeForKey,
 	rangeHasHand,
 	rangesOf,
 	sliceOf,
@@ -159,12 +161,17 @@ export const usePieceSelection = (): PieceSelection => {
 	);
 	const phrases = useMemo(() => phrasesOf(piece), [piece]);
 	const ranges = useMemo(() => rangesOf(piece), [piece]);
+	const customRange = useMemo(
+		() => barRangeForKey(piece, rangeKey),
+		[piece, rangeKey],
+	);
 	const range = useMemo<PhraseRange>(
 		() =>
 			ranges.find((entry) => entry.key === rangeKey) ??
+			customRange ??
 			ranges[0] ??
 			wholeRange(piece),
-		[ranges, rangeKey, piece],
+		[ranges, rangeKey, customRange, piece],
 	);
 	const twoHands = useMemo(() => hasBothHands(piece), [piece]);
 	const activeHand: HandMode = twoHands ? handMode : "both";
@@ -215,7 +222,7 @@ export const usePieceSelection = (): PieceSelection => {
 				pieces.find((entry) => entry.id === value) ?? fallbackPiece;
 			const nextRanges = rangesOf(nextPiece);
 			const wanted =
-				nextRanges.find((entry) => entry.key === rangeByPiece[value]) ??
+				rangeForKey(nextPiece, rangeByPiece[value] ?? "") ??
 				nextRanges[0] ??
 				wholeRange(nextPiece);
 			const nextTwoHands = hasBothHands(nextPiece);
@@ -254,7 +261,7 @@ export const usePieceSelection = (): PieceSelection => {
 			const nextHand = nextTwoHands ? targetHand : handMode;
 			const nextRanges = rangesOf(nextPiece);
 			const wanted =
-				nextRanges.find((entry) => entry.key === targetRangeKey) ??
+				rangeForKey(nextPiece, targetRangeKey) ??
 				nextRanges[0] ??
 				wholeRange(nextPiece);
 			const needsJump =
@@ -284,9 +291,7 @@ export const usePieceSelection = (): PieceSelection => {
 			: piece.id;
 		if (nextPieceId !== pieceId) setPieceId(nextPieceId);
 		normalizeStoredSelection("piano-tutor:piece", nextPieceId);
-		const nextRangeKey = ranges.some((entry) => entry.key === rangeKey)
-			? rangeKey
-			: range.key;
+		const nextRangeKey = range.key;
 		if (nextRangeKey !== rangeKey) setRangeKey(nextRangeKey);
 		normalizeStoredSelection("piano-tutor:range", nextRangeKey);
 	}, [
@@ -296,7 +301,6 @@ export const usePieceSelection = (): PieceSelection => {
 		pieceId,
 		piece.id,
 		setPieceId,
-		ranges,
 		rangeKey,
 		range.key,
 		setRangeKey,

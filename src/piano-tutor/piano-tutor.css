@@ -986,6 +986,45 @@
 	line-height: 1.45;
 }
 
+.pt-abrange {
+	margin-top: 8px;
+}
+
+.pt-abrange > .mantine-Button-root {
+	width: 100%;
+}
+
+.pt-abrange__panel {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px 8px;
+	align-items: end;
+	margin-top: 6px;
+}
+
+.pt-abrange__num {
+	min-width: 0;
+}
+
+.pt-abrange__apply,
+.pt-abrange__hint {
+	grid-column: 1 / -1;
+}
+
+.pt-abrange__hint {
+	line-height: 1.35;
+}
+
+@media (max-width: 999px) {
+	.pt-sections-card .pt-abrange {
+		display: none;
+	}
+
+	.pt-mobile-sections .pt-abrange {
+		margin-top: 6px;
+	}
+}
+
 .pt-micmeter {
 	display: flex;
 	align-items: center;
