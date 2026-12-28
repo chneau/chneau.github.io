@@ -35,11 +35,19 @@ const LazyModalError = ({
 		>
 			<Stack gap="sm">
 				<Alert color="red" p="sm">
-					This dialog couldn&apos;t load. Check your connection and try again.
+					This dialog couldn&apos;t load. Check your connection, then try again
+					or reload the page.
 				</Alert>
-				<Group justify="flex-end" gap="xs">
+				<Group justify="flex-end" gap="xs" wrap="wrap">
 					<Button variant="default" size="sm" onClick={onClose}>
 						Close
+					</Button>
+					<Button
+						variant="default"
+						size="sm"
+						onClick={() => window.location.reload()}
+					>
+						Reload page
 					</Button>
 					<Button size="sm" onClick={onRetry}>
 						Try again

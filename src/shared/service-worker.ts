@@ -18,10 +18,10 @@ const buildToken = (): string => {
 const announceScope = (registration: ServiceWorkerRegistration) => {
 	const message = { type: "SCOPE", base: appBasePath() };
 	const target =
-		navigator.serviceWorker.controller ??
 		registration.active ??
+		registration.installing ??
 		registration.waiting ??
-		registration.installing;
+		navigator.serviceWorker.controller;
 	target?.postMessage(message);
 };
 
@@ -51,30 +51,41 @@ export const registerServiceWorker = () => {
 	}
 
 	window.addEventListener("load", () => {
-		const wasControlled = Boolean(navigator.serviceWorker.controller);
-		const runningScript = navigator.serviceWorker.controller?.scriptURL ?? "";
+		const scriptUrl = `/sw.js?v=${encodeURIComponent(buildToken())}`;
+		const baseline = navigator.serviceWorker.controller?.scriptURL ?? scriptUrl;
+		let reloaded = false;
+		const reloadIfUpdated = () => {
+			if (reloaded) return;
+			const next = navigator.serviceWorker.controller?.scriptURL ?? "";
+			if (!next || next === baseline) return;
+			reloaded = true;
+			window.location.reload();
+		};
+		navigator.serviceWorker.addEventListener(
+			"controllerchange",
+			reloadIfUpdated,
+		);
 
 		navigator.serviceWorker
-			.register(`/sw.js?v=${encodeURIComponent(buildToken())}`, {
+			.register(scriptUrl, {
 				scope: "/",
 			})
 			.then((registration) => {
+				const checkForUpdate = () => {
+					if (document.visibilityState === "hidden") return;
+					registration.update().catch(() => {});
+				};
 				registration.update().catch(() => {});
+				reloadIfUpdated();
 				registration.addEventListener("updatefound", () => {
 					registration.installing?.addEventListener("statechange", () => {
 						if (registration.active) announceScope(registration);
 					});
 				});
 				announceScope(registration);
-				if (!wasControlled) return;
-				let reloaded = false;
-				navigator.serviceWorker.addEventListener("controllerchange", () => {
-					if (reloaded) return;
-					const next = navigator.serviceWorker.controller?.scriptURL ?? "";
-					if (!next || next === runningScript) return;
-					reloaded = true;
-					window.location.reload();
-				});
+				document.addEventListener("visibilitychange", checkForUpdate);
+				window.addEventListener("focus", checkForUpdate);
+				window.addEventListener("online", checkForUpdate);
 			})
 			.catch(() => {});
 	});
