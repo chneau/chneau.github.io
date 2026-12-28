@@ -74,11 +74,20 @@ export const registerServiceWorker = () => {
 			reloaded = true;
 			window.location.reload();
 		};
+		const BUILD_CHECK_INTERVAL = 60_000;
 		let checkingBuild = false;
-		const checkForNewBuild = () => {
-			if (reloaded || checkingBuild || document.visibilityState === "hidden") {
+		let lastBuildCheckAt = 0;
+		const checkForNewBuild = (force = false) => {
+			const now = Date.now();
+			if (
+				reloaded ||
+				checkingBuild ||
+				document.visibilityState === "hidden" ||
+				(!force && now - lastBuildCheckAt < BUILD_CHECK_INTERVAL)
+			) {
 				return;
 			}
+			lastBuildCheckAt = now;
 			checkingBuild = true;
 			const url = new URL(window.location.href);
 			url.searchParams.set("__build_check", String(Date.now()));
@@ -110,13 +119,13 @@ export const registerServiceWorker = () => {
 				scope: "/",
 			})
 			.then((registration) => {
-				const checkForUpdate = () => {
+				const checkForUpdate = (force = false) => {
 					if (document.visibilityState === "hidden") return;
 					registration
 						.update()
 						.then(() => reloadForNewBuild(registration))
 						.catch(() => {});
-					checkForNewBuild();
+					checkForNewBuild(force);
 				};
 				registration
 					.update()
@@ -134,11 +143,11 @@ export const registerServiceWorker = () => {
 					});
 				});
 				announceScope(registration);
-				document.addEventListener("visibilitychange", checkForUpdate);
-				window.addEventListener("focus", checkForUpdate);
-				window.addEventListener("online", checkForUpdate);
+				document.addEventListener("visibilitychange", () => checkForUpdate());
+				window.addEventListener("focus", () => checkForUpdate());
+				window.addEventListener("online", () => checkForUpdate(true));
 				window.addEventListener("pageshow", (event) => {
-					if (event.persisted) checkForUpdate();
+					if (event.persisted) checkForUpdate(true);
 				});
 			})
 			.catch(() => {});
