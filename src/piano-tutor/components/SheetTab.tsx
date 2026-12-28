@@ -124,6 +124,17 @@ const jumpRangesFor = (
 					rangeHasHand(piece, entry, hand),
 			);
 
+const followSectionsFor = (
+	hand: HandMode,
+	piece: Piece,
+	ranges: readonly PhraseRange[],
+): readonly PhraseRange[] =>
+	ranges.filter(
+		(entry) =>
+			entry.key !== "all" &&
+			(hand === "both" || rangeHasHand(piece, entry, hand)),
+	);
+
 const SheetHead = ({
 	piece,
 	range,
@@ -176,6 +187,7 @@ type SheetTabProps = {
 	readonly twoHands: boolean;
 	readonly onHandChange: (hand: HandMode) => void;
 	readonly onPracticeRange: (key: string) => void;
+	readonly onRangeChange: (key: string) => void;
 	readonly onStrike: (midi: number) => void;
 };
 
@@ -667,6 +679,7 @@ export const SheetTab = ({
 	twoHands,
 	onHandChange,
 	onPracticeRange,
+	onRangeChange,
 	onStrike,
 }: SheetTabProps) => {
 	const bars = useMemo(() => barsOf(piece), [piece]);
@@ -780,6 +793,7 @@ export const SheetTab = ({
 		setFollow(on);
 	};
 	const jumpRanges = jumpRangesFor(hand, piece, range, ranges);
+	const followSections = followSectionsFor(hand, piece, ranges);
 
 	return (
 		<Stack gap="md" className="pt-sheet">
@@ -826,6 +840,9 @@ export const SheetTab = ({
 				onScopeChange={setStoredFollowScope}
 				sectionAvailable={range.key !== "all"}
 				sectionLabel={range.label}
+				sections={followSections}
+				sectionKey={range.key}
+				onSectionChange={onRangeChange}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}

@@ -229,14 +229,7 @@ const HeroSection = ({
 	</header>
 );
 
-export const App = () => (
-	<NoteInputProvider>
-		<PianoTutorPage />
-	</NoteInputProvider>
-);
-
-const PianoTutorPage = () => {
-	const noteInput = useNoteInput();
+const usePracticePreferences = () => {
 	const [mode, setMode] = usePersistentState<PracticeMode>(
 		"piano-tutor:mode",
 		"wait",
@@ -247,11 +240,47 @@ const PianoTutorPage = () => {
 		"piano-tutor:metronome",
 		false,
 	);
-
 	const [followRestart, setFollowRestart] = usePersistentState<boolean>(
 		"piano-tutor:follow-restart",
 		true,
 	);
+	useEffect(() => {
+		setSoundEnabled(soundOn);
+	}, [soundOn]);
+	return {
+		mode,
+		setMode,
+		speed,
+		setSpeed,
+		soundOn,
+		setSoundOn,
+		metronomeOn,
+		setMetronomeOn,
+		followRestart,
+		setFollowRestart,
+	};
+};
+
+export const App = () => (
+	<NoteInputProvider>
+		<PianoTutorPage />
+	</NoteInputProvider>
+);
+
+const PianoTutorPage = () => {
+	const noteInput = useNoteInput();
+	const {
+		mode,
+		setMode,
+		speed,
+		setSpeed,
+		soundOn,
+		setSoundOn,
+		metronomeOn,
+		setMetronomeOn,
+		followRestart,
+		setFollowRestart,
+	} = usePracticePreferences();
 	const [storedTab, setTab] = usePersistentState("piano-tutor:tab", "practice");
 	const tab: TabKey = isTabKey(storedTab) ? storedTab : "practice";
 	const [focusPlayRequest, setFocusPlayRequest] = useState(0);
@@ -304,10 +333,6 @@ const PianoTutorPage = () => {
 		),
 	).length;
 	const streak = dayStreak(recording.log, Date.now());
-
-	useEffect(() => {
-		setSoundEnabled(soundOn);
-	}, [soundOn]);
 
 	useEffect(() => {
 		document.title = pageTitleFor(piece.title, range, hand);
@@ -513,6 +538,7 @@ const PianoTutorPage = () => {
 									twoHands={twoHands}
 									onHandChange={handleHandChange}
 									onPracticeRange={handlePracticeRange}
+									onRangeChange={handleRangeChange}
 									onStrike={handleStrike}
 								/>
 							</Tabs.Panel>

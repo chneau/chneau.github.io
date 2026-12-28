@@ -4,13 +4,14 @@ import {
 	Card,
 	Group,
 	SegmentedControl,
+	Select,
 	Switch,
 	Text,
 } from "@mantine/core";
 import { Mic, Play, RotateCcw, Volume2 } from "lucide-react";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
-import type { HandMode, PracticeStep } from "../pieces";
+import type { HandMode, PhraseRange, PracticeStep } from "../pieces";
 import {
 	followPrompt,
 	remainingMidis,
@@ -33,6 +34,9 @@ type SheetFollowCardProps = {
 	readonly onScopeChange: (scope: SheetFollowScope) => void;
 	readonly sectionAvailable: boolean;
 	readonly sectionLabel: string;
+	readonly sections: readonly PhraseRange[];
+	readonly sectionKey: string;
+	readonly onSectionChange: (key: string) => void;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
@@ -136,35 +140,69 @@ const FollowActivePanel = ({
 const SheetScopeControl = ({
 	scope,
 	sectionLabel,
+	sections,
+	sectionKey,
 	onScopeChange,
+	onSectionChange,
 }: {
 	readonly scope: SheetFollowScope;
 	readonly sectionLabel: string;
+	readonly sections: readonly PhraseRange[];
+	readonly sectionKey: string;
 	readonly onScopeChange: (scope: SheetFollowScope) => void;
-}) => (
-	<>
-		<Text size="xs" fw={600} mt="sm">
-			Follow range
-		</Text>
-		<SegmentedControl
-			size="xs"
-			fullWidth
-			mt={4}
-			aria-label="Follow range"
-			title="Follow the whole sheet or only this section"
-			data={FOLLOW_SCOPES}
-			value={scope}
-			onChange={(value) => {
-				if (value === "whole" || value === "section") onScopeChange(value);
-			}}
-		/>
-		<Text size="xs" c="dimmed" mt={4}>
-			{scope === "section"
-				? `Only ${sectionLabel.toLowerCase()} — stops after the last note in this section.`
-				: "From the first note of the whole sheet to the last."}
-		</Text>
-	</>
-);
+	readonly onSectionChange: (key: string) => void;
+}) => {
+	const pickerRef = useRef<HTMLInputElement | null>(null);
+	return (
+		<>
+			<Text size="xs" fw={600} mt="sm">
+				Follow range
+			</Text>
+			<SegmentedControl
+				size="xs"
+				fullWidth
+				mt={4}
+				aria-label="Follow range"
+				title="Follow the whole sheet or only this section"
+				data={FOLLOW_SCOPES}
+				value={scope}
+				onChange={(value) => {
+					if (value === "whole" || value === "section") onScopeChange(value);
+				}}
+			/>
+			{scope === "section" ? (
+				<>
+					<Select
+						ref={pickerRef}
+						size="xs"
+						mt={6}
+						aria-label="Follow section"
+						allowDeselect={false}
+						value={sectionKey}
+						data={sections.map((entry) => ({
+							value: entry.key,
+							label: entry.label,
+						}))}
+						maxDropdownHeight={240}
+						onChange={(value) => {
+							if (!value) return;
+							onSectionChange(value);
+							window.requestAnimationFrame(() => pickerRef.current?.focus());
+						}}
+					/>
+					<Text size="xs" c="dimmed" mt={4}>
+						Only {sectionLabel.toLowerCase()} — stops after the last note in
+						this section.
+					</Text>
+				</>
+			) : (
+				<Text size="xs" c="dimmed" mt={4}>
+					From the first note of the whole sheet to the last.
+				</Text>
+			)}
+		</>
+	);
+};
 
 const SheetMicStatus = ({
 	microphone,
@@ -250,6 +288,9 @@ export const SheetFollowCard = ({
 	onScopeChange,
 	sectionAvailable,
 	sectionLabel,
+	sections,
+	sectionKey,
+	onSectionChange,
 	onRestart,
 	onPlayNote,
 	onOpenPractice,
@@ -327,7 +368,10 @@ export const SheetFollowCard = ({
 				<SheetScopeControl
 					scope={scope}
 					sectionLabel={sectionLabel}
+					sections={sections}
+					sectionKey={sectionKey}
 					onScopeChange={onScopeChange}
+					onSectionChange={onSectionChange}
 				/>
 			) : null}
 			{twoHands ? (

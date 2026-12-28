@@ -149,18 +149,21 @@ const SheetCanvas = ({
 			applySheetColors(sheetRef.current, done, highlightIndex);
 	}, [doneCount, doneIndices, highlightIndex]);
 
-	const focusedRef = useRef(false);
+	const focusedIndexRef = useRef<number | null | undefined>(undefined);
 
 	useEffect(() => {
-		if (!sheet || focusIndex === null || focusIndex === undefined) return;
-		if (focusedRef.current) return;
+		if (!sheet || focusIndex === null || focusIndex === undefined) {
+			focusedIndexRef.current = null;
+			return;
+		}
+		if (focusedIndexRef.current === focusIndex) return;
 		const spot = sheet.spots[focusIndex];
 		if (!spot || (spot.x === 0 && spot.top === 0)) return;
 		const container = hostRef.current?.closest(
 			".pt-engrave",
 		) as HTMLElement | null;
 		if (!container || sheet.height <= 0) return;
-		focusedRef.current = true;
+		focusedIndexRef.current = focusIndex;
 		const scale = container.scrollHeight / sheet.height;
 		if (container.scrollHeight > container.clientHeight + 1) {
 			const center = ((spot.top + spot.bottom) / 2) * scale;
