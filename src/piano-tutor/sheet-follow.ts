@@ -321,6 +321,22 @@ export const autoLoopLabel = (
 	return `Loop ${loop} · Last ${score.last}% · Best ${best}%`;
 };
 
+export const followResumeMessage = (
+	follow: boolean,
+	state: SheetFollowState,
+	steps: readonly PracticeStep[],
+	scope: SheetFollowScope = "whole",
+): string | null => {
+	if (!follow || steps.length === 0) return null;
+	if (state.cursor >= steps.length) {
+		return scope === "section"
+			? "Resumed at the end of this section."
+			: "Resumed at the end of the whole sheet.";
+	}
+	if (state.cursor <= 0 && state.partial.length === 0) return null;
+	return `Resumed at note ${state.cursor + 1} of ${steps.length}.`;
+};
+
 export const followPrompt = (
 	state: SheetFollowState,
 	steps: readonly PracticeStep[],

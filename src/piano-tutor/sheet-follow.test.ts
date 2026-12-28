@@ -9,6 +9,7 @@ import {
 	clearBestFollowScoresForPiece,
 	followAccuracy,
 	followPrompt,
+	followResumeMessage,
 	followSectionOptionLabel,
 	hasAnyFollowBest,
 	initialSheetFollow,
@@ -50,6 +51,40 @@ describe("followPrompt", () => {
 		expect(followPrompt(doneState, [step], "left", "section")).toBe(
 			"Left hand section done — you played every note in it!",
 		);
+	});
+
+	test("builds a brief resume announcement for restored follow state", () => {
+		const step0 = step;
+		const step1: PracticeStep = { ...step, beat: 1, midis: [62] };
+		const steps = [step0, step1];
+		expect(
+			followResumeMessage(false, { ...initialSheetFollow(), cursor: 1 }, steps),
+		).toBeNull();
+		expect(followResumeMessage(true, initialSheetFollow(), steps)).toBeNull();
+		expect(
+			followResumeMessage(true, { ...initialSheetFollow(), cursor: 1 }, steps),
+		).toBe("Resumed at note 2 of 2.");
+		expect(
+			followResumeMessage(
+				true,
+				{ ...initialSheetFollow(), partial: [60] },
+				steps,
+			),
+		).toBe("Resumed at note 1 of 2.");
+		expect(
+			followResumeMessage(
+				true,
+				{ ...initialSheetFollow(), cursor: 2 },
+				steps,
+				"section",
+			),
+		).toBe("Resumed at the end of this section.");
+		expect(
+			followResumeMessage(true, { ...initialSheetFollow(), cursor: 2 }, steps),
+		).toBe("Resumed at the end of the whole sheet.");
+		expect(
+			followResumeMessage(true, { ...initialSheetFollow(), cursor: 1 }, []),
+		).toBeNull();
 	});
 
 	test("announces the completed loop and next loop number", () => {

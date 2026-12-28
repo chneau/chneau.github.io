@@ -40,6 +40,13 @@ const followPromptText = async (page) =>
 	(await page.locator(".pt-follow__prompt").first().textContent())?.trim() ??
 	"";
 
+const openCheatSheetTab = async (page) => {
+	const tab = page.getByRole("tab", { name: /Cheat sheet/ });
+	await tab.focus();
+	await page.keyboard.press("Enter");
+	await page.waitForTimeout(450);
+};
+
 const seedOnHash = async (page, hash, entries) => {
 	await page.goto(`${base}${hash}`, { waitUntil: "networkidle" });
 	await page.evaluate((values) => {
@@ -373,12 +380,23 @@ try {
 	);
 	await page.reload({ waitUntil: "networkidle" });
 	await page.waitForTimeout(250);
-	await page.getByRole("tab", { name: /Cheat sheet/ }).click();
-	await page.waitForTimeout(450);
+	await openCheatSheetTab(page);
 	resumedPrompt = await followPromptText(page);
 	assert(
 		resumedPrompt === "Play B4 — note 5 of 8.",
 		`returning to Cheat sheet should resume the cursor, got ${resumedPrompt}`,
+	);
+	let statuses = await page
+		.locator('.pt-sheet__follow .sr-only[role="status"]')
+		.allTextContents();
+	assert(
+		statuses.some((entry) => entry.trim() === "Resumed at note 5 of 8."),
+		`returning to Cheat sheet should announce the resumed note, got ${JSON.stringify(statuses)}`,
+	);
+	current = await active(page);
+	assert(
+		current?.role === "tab" && current.text.includes("Cheat sheet"),
+		`resume announcement should not steal focus, got ${JSON.stringify(current)}`,
 	);
 	assert(
 		(await page.locator(".pt-sheet__note.is-done").count()) === 4,
@@ -415,11 +433,23 @@ try {
 	);
 	await page.getByRole("button", { name: /^Practise this section/ }).click();
 	await page.waitForTimeout(400);
-	await page.getByRole("tab", { name: /Cheat sheet/ }).click();
-	await page.waitForTimeout(450);
+	await openCheatSheetTab(page);
 	assert(
 		(await followPromptText(page)) === partialPrompt,
 		`returning to Cheat sheet should restore partial chord state, got ${await followPromptText(page)}`,
+	);
+	const partialFocusAfter = await active(page);
+	assert(
+		partialFocusAfter?.role === "tab" &&
+			partialFocusAfter.text.includes("Cheat sheet"),
+		`partial resume announcement should not steal focus, got ${JSON.stringify(partialFocusAfter)}`,
+	);
+	statuses = await page
+		.locator('.pt-sheet__follow .sr-only[role="status"]')
+		.allTextContents();
+	assert(
+		statuses.some((entry) => entry.trim() === "Resumed at note 1 of 14."),
+		`partial chord return should announce the resumed note, got ${JSON.stringify(statuses)}`,
 	);
 	assert(
 		(await page.evaluate(() => location.hash)) ===
@@ -470,11 +500,17 @@ try {
 	);
 	await page.getByRole("tab", { name: /^Practice$/ }).click();
 	await page.waitForTimeout(350);
-	await page.getByRole("tab", { name: /Cheat sheet/ }).click();
-	await page.waitForTimeout(450);
+	await openCheatSheetTab(page);
 	assert(
 		(await followPromptText(page)).includes("note 1 of 13"),
 		"loop tab round-trip should restore the cursor",
+	);
+	statuses = await page
+		.locator('.pt-sheet__follow .sr-only[role="status"]')
+		.allTextContents();
+	assert(
+		!statuses.some((entry) => entry.trim().startsWith("Resumed")),
+		`loop round-trip at note 1 should not announce a resume, got ${JSON.stringify(statuses)}`,
 	);
 	assert(
 		(await page

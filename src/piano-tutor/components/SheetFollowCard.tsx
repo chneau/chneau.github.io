@@ -9,10 +9,17 @@ import {
 	Text,
 } from "@mantine/core";
 import { Mic, Play, RotateCcw, Volume2 } from "lucide-react";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import {
+	type RefObject,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import type { HandMode, PracticeStep } from "../pieces";
 import {
+	followResumeMessage,
 	remainingMidis,
 	type SheetFollowScope,
 	type SheetFollowState,
@@ -60,6 +67,35 @@ const FOLLOW_SCOPES = [
 	{ label: "Whole sheet", value: "whole" },
 	{ label: "This section", value: "section" },
 ];
+
+const FollowResumeAnnouncer = ({
+	follow,
+	state,
+	steps,
+	scope,
+}: {
+	readonly follow: boolean;
+	readonly state: SheetFollowState;
+	readonly steps: readonly PracticeStep[];
+	readonly scope: SheetFollowScope;
+}) => {
+	const [message] = useState(() =>
+		followResumeMessage(follow, state, steps, scope),
+	);
+	const ref = useRef<HTMLSpanElement | null>(null);
+	useEffect(() => {
+		if (!message) return;
+		const node = ref.current;
+		if (!node) return;
+		const timer = window.setTimeout(() => {
+			node.textContent = message;
+		}, 60);
+		return () => window.clearTimeout(timer);
+	}, [message]);
+	return (
+		<span ref={ref} className="sr-only" role="status" aria-live="polite" />
+	);
+};
 
 const FollowActivePanel = ({
 	prompt,
@@ -500,6 +536,12 @@ export const SheetFollowCard = ({
 			<span className="sr-only" role="status" aria-live="polite">
 				{liveMessage}
 			</span>
+			<FollowResumeAnnouncer
+				follow={follow}
+				state={state}
+				steps={steps}
+				scope={scope}
+			/>
 			<Group gap="xs" mt="xs" align="center">
 				<Switch
 					size="sm"
