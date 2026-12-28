@@ -20,6 +20,7 @@ type SheetCanvasProps = {
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
 	readonly pickAction?: string;
+	readonly pickRange?: EngraveSection;
 	readonly showLetters?: boolean;
 	readonly tempoBpm?: number;
 	readonly scrollBlock: "center" | "nearest";
@@ -71,10 +72,13 @@ const SheetCanvas = ({
 	tricky,
 	onPickStep,
 	pickAction = "tap to practise",
+	pickRange,
 	showLetters = true,
 	tempoBpm,
 	scrollBlock,
 }: SheetCanvasProps) => {
+	const pickFirstBar = pickRange?.firstBar;
+	const pickLastBar = pickRange?.lastBar;
 	const hostRef = useRef<HTMLDivElement | null>(null);
 	const cursorRef = useRef<HTMLDivElement | null>(null);
 	const [width, setWidth] = useState(0);
@@ -116,6 +120,9 @@ const SheetCanvas = ({
 			showLetters,
 			pickAction,
 			tempoBpm,
+			pickFirstBar !== undefined && pickLastBar !== undefined
+				? { firstBar: pickFirstBar, lastBar: pickLastBar }
+				: undefined,
 		);
 		applySheetColors(result, doneRef.current, currentRef.current);
 		sheetRef.current = result;
@@ -130,6 +137,8 @@ const SheetCanvas = ({
 		showLetters,
 		pickAction,
 		tempoBpm,
+		pickFirstBar,
+		pickLastBar,
 	]);
 
 	useEffect(() => {
@@ -415,6 +424,7 @@ type EngravedSheetProps = {
 	readonly tricky?: ReadonlySet<number>;
 	readonly onPickStep?: (stepBeat: number, bar: number) => void;
 	readonly pickAction?: string;
+	readonly pickRange?: EngraveSection;
 	readonly showLetters?: boolean;
 	readonly onToggleLetters?: () => void;
 	readonly onRestartFollow?: () => void;
@@ -431,6 +441,7 @@ export const EngravedSheet = ({
 	tricky,
 	onPickStep,
 	pickAction,
+	pickRange,
 	showLetters = true,
 	onToggleLetters,
 	onRestartFollow,
@@ -498,6 +509,7 @@ export const EngravedSheet = ({
 						tricky={tricky}
 						onPickStep={onPickStep}
 						pickAction={pickAction}
+						pickRange={pickRange}
 						showLetters={showLetters}
 						scrollBlock="center"
 					/>

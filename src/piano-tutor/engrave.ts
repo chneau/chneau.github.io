@@ -529,6 +529,7 @@ export const renderEngravedSheet = (
 	showLetters = true,
 	pickAction = "practise from here",
 	tempoBpm?: number,
+	pickRange?: EngraveSection,
 ): EngraveResult => {
 	container.innerHTML = "";
 	const steps = groupSteps(piece.notes);
@@ -802,6 +803,11 @@ export const renderEngravedSheet = (
 			const centerY = note.getYs()[noteIndex];
 			if (centerY === undefined) continue;
 			let label: Element | null = null;
+			const bar = Math.floor(event.stepBeat / bpb) + 1;
+			const canPick =
+				onPickStep !== undefined &&
+				(pickRange === undefined ||
+					(bar >= pickRange.firstBar && bar <= pickRange.lastBar));
 			if (showLetters) {
 				const pill = appendLabel(
 					svgElement,
@@ -811,8 +817,7 @@ export const renderEngravedSheet = (
 					step.midis.some((midi) => tricky?.has(midi) ?? false),
 				);
 				label = pill;
-				if (onPickStep) {
-					const bar = Math.floor(event.stepBeat / bpb) + 1;
+				if (canPick) {
 					const group = pill.parentElement;
 					if (group instanceof SVGElement) {
 						group.setAttribute("data-pick", "1");
@@ -827,8 +832,7 @@ export const renderEngravedSheet = (
 						});
 					}
 				}
-			} else if (onPickStep) {
-				const bar = Math.floor(event.stepBeat / bpb) + 1;
+			} else if (canPick) {
 				const hit = document.createElementNS(SVG_NS, "rect");
 				hit.setAttribute("x", (centerX - 14).toFixed(1));
 				hit.setAttribute("y", (centerY - 14).toFixed(1));

@@ -11,6 +11,8 @@ import {
 	type PracticeStep,
 } from "./pieces";
 
+export type SheetFollowScope = "whole" | "section";
+
 export type SheetFollowState = {
 	readonly cursor: number;
 	readonly partial: readonly number[];
@@ -136,9 +138,17 @@ export const followPrompt = (
 	state: SheetFollowState,
 	steps: readonly PracticeStep[],
 	hand: HandMode = "both",
+	scope: SheetFollowScope = "whole",
 ): string => {
 	const step = steps[state.cursor];
 	if (!step) {
+		if (scope === "section") {
+			if (hand === "right")
+				return "Right hand section done — you played every note in it!";
+			if (hand === "left")
+				return "Left hand section done — you played every note in it!";
+			return "Section done — you played every note in it!";
+		}
 		if (hand === "right")
 			return "Right hand done — you played every note in it!";
 		if (hand === "left") return "Left hand done — you played every note in it!";

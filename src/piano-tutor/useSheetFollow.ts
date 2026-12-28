@@ -90,8 +90,10 @@ export const useSheetFollow = (
 	steps: readonly PracticeStep[],
 	onVerdict: (midi: number, wrong: boolean) => void,
 	hand: HandMode = "both",
+	scopeKey?: string,
 ): SheetFollowController => {
-	const storageKey = hand === "both" ? piece.id : `${piece.id}:${hand}`;
+	const baseKey = hand === "both" ? piece.id : `${piece.id}:${hand}`;
+	const storageKey = scopeKey ? `${baseKey}:${scopeKey}` : baseKey;
 	const { subscribe } = useNoteInput();
 	const [follow, setFollow] = usePersistentState<boolean>(
 		"piano-tutor:sheet-follow",
@@ -117,7 +119,10 @@ export const useSheetFollow = (
 	const loadState = useCallback(
 		(key: string, currentHand: HandMode): SheetFollowState => {
 			const saved =
-				stored[key] ?? (currentHand === "both" ? legacyFor() : undefined);
+				stored[key] ??
+				(scopeKey === undefined && currentHand === "both"
+					? legacyFor()
+					: undefined);
 			if (!saved) return initialSheetFollow();
 			return {
 				cursor: Math.min(saved.cursor, steps.length),
@@ -125,7 +130,7 @@ export const useSheetFollow = (
 				wrong: null,
 			};
 		},
-		[stored, legacyFor, steps.length],
+		[stored, legacyFor, steps.length, scopeKey],
 	);
 	const [state, setState] = useState<SheetFollowState>(() =>
 		loadState(storageKey, hand),

@@ -11,10 +11,8 @@ import {
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import {
 	beatCountLabel,
-	groupSteps,
 	type HandMode,
 	hasBothHands,
-	noteInHand,
 	noteName,
 	octaveOf,
 	type PhraseRange,
@@ -36,9 +34,8 @@ import {
 	sectionLearned,
 } from "../progress";
 import {
-	followPrompt,
 	noteFollowFlags,
-	remainingMidis,
+	type SheetFollowScope,
 	type SheetFollowState,
 	stepIndexForBar,
 } from "../sheet-follow";
@@ -46,8 +43,8 @@ import { type TrickyCounts, topTricky, trickyMidis } from "../tricky";
 import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 import type { MicrophoneController } from "../useMicrophone";
 import { useLetterNamesShortcut } from "../usePracticeViewShortcuts";
-import { useSheetFollow } from "../useSheetFollow";
-import { useSheetPrint } from "../useSheetPrint";
+import { useSheetFollowSession } from "../useSheetFollowSession";
+import { type SheetPrintScope, useSheetPrint } from "../useSheetPrint";
 import { EngravedSheet, SectionPrintSheet } from "./EngravedSheet";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
@@ -75,7 +72,98 @@ const SheetSectionPrint = ({
 	) : null;
 
 const FLASH_MS = 260;
-const NO_MIDIS: readonly number[] = [];
+
+const focusBeatFor = (
+	follow: boolean,
+	range: PhraseRange,
+): number | undefined =>
+	!follow && range.startBar > 1 ? range.startBeat : undefined;
+
+const pickActionFor = (follow: boolean): string =>
+	follow ? "start following here" : "practise from here";
+
+const restartActionFor = (
+	follow: boolean,
+	cursor: number,
+	reset: () => void,
+): (() => void) | undefined => (follow && cursor > 0 ? reset : undefined);
+
+const pickRangeFor = (
+	follow: boolean,
+	scope: SheetFollowScope,
+	range: PhraseRange,
+) =>
+	follow && scope === "section"
+		? { firstBar: range.startBar, lastBar: range.endBar }
+		: undefined;
+
+const followRangeLabelFor = (
+	follow: boolean,
+	scope: SheetFollowScope,
+	range: PhraseRange,
+): string | undefined =>
+	follow && scope === "section" ? range.label : undefined;
+
+const followRangeFor = (
+	scope: SheetFollowScope,
+	range: PhraseRange,
+): PhraseRange | undefined => (scope === "section" ? range : undefined);
+
+const jumpRangesFor = (
+	hand: HandMode,
+	piece: Piece,
+	range: PhraseRange,
+	ranges: readonly PhraseRange[],
+): readonly PhraseRange[] =>
+	hand === "both"
+		? ranges
+		: ranges.filter(
+				(entry) =>
+					entry.key === "all" ||
+					entry.key === range.key ||
+					rangeHasHand(piece, entry, hand),
+			);
+
+const SheetHead = ({
+	piece,
+	range,
+	onPrint,
+}: {
+	readonly piece: Piece;
+	readonly range: PhraseRange;
+	readonly onPrint: (scope: SheetPrintScope) => void;
+}) => (
+	<div className="pt-sheet__head">
+		<div>
+			<Title order={2} className="pt-sheet__title">
+				{piece.title} — sheet music
+			</Title>
+			<Text size="sm" c="dimmed">
+				{piece.composer} · {piece.origin} · {piece.bpm} BPM · {piece.bars} bars
+			</Text>
+		</div>
+		<Group gap="xs" className="pt-no-print">
+			{range.key === "all" ? null : (
+				<Button
+					variant="default"
+					leftSection={<Printer size={16} />}
+					onClick={() => onPrint("section")}
+					title={`Print only ${range.label.toLowerCase()}`}
+				>
+					Print {range.label}
+				</Button>
+			)}
+			<Button
+				variant="light"
+				title="Print the full engraved sheet"
+				leftSection={<Printer size={16} />}
+				onClick={() => onPrint("all")}
+			>
+				Print this sheet
+			</Button>
+		</Group>
+	</div>
+);
 
 type SheetTabProps = {
 	readonly piece: Piece;
@@ -122,6 +210,7 @@ type SheetBarsProps = {
 	readonly steps: readonly PracticeStep[];
 	readonly beatsPerBar: number;
 	readonly hand: HandMode;
+	readonly followRange?: PhraseRange;
 	readonly tricky: TrickyCounts;
 	readonly onPickBar: (stepBeat: number, bar: number) => void;
 };
@@ -137,13 +226,19 @@ const SheetBars = ({
 	steps,
 	beatsPerBar,
 	hand,
+	followRange,
 	tricky,
 	onPickBar,
 }: SheetBarsProps) => {
 	const [tabbableBar, setTabbableBar] = useState<number | null>(null);
 	const barRefs = useRef(new Map<number, HTMLButtonElement>());
 	const barEnabled = (bar: number): boolean => {
-		if (follow) return stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+		if (follow) {
+			const inScope =
+				followRange === undefined ||
+				(bar >= followRange.startBar && bar <= followRange.endBar);
+			return inScope && stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+		}
 		if (hand === "both") return true;
 		const targetRange = ranges.find(
 			(entry) => bar >= entry.startBar && bar <= entry.endBar,
@@ -191,8 +286,12 @@ const SheetBars = ({
 				const targetRange = ranges.find(
 					(entry) => bar >= entry.startBar && bar <= entry.endBar,
 				);
+				const inFollowScope =
+					followRange === undefined ||
+					(bar >= followRange.startBar && bar <= followRange.endBar);
 				const canFollowFrom =
-					!follow || stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+					!follow ||
+					(inFollowScope && stepIndexForBar(steps, bar, beatsPerBar) >= 0);
 				const canPractiseSection =
 					follow ||
 					hand === "both" ||
@@ -222,9 +321,11 @@ const SheetBars = ({
 							disabled={follow ? !canFollowFrom : !canPractiseSection}
 							title={
 								follow
-									? canFollowFrom
-										? `Start following at bar ${bar}`
-										: `No ${handScope}notes in bar ${bar}`
+									? !inFollowScope
+										? `Following ${followRange?.label ?? "this section"} only`
+										: canFollowFrom
+											? `Start following at bar ${bar}`
+											: `No ${handScope}notes in bar ${bar}`
 									: canPractiseSection
 										? `Practise ${sectionLabel}`
 										: `No ${handScope}notes in ${sectionLabel}`
@@ -239,9 +340,14 @@ const SheetBars = ({
 							) : (
 								notes.map((note, noteIndex) => {
 									const fumbles = tricky[String(note.midi)] ?? 0;
-									const flags = follow
-										? noteFollowFlags(note, followState, steps, hand)
-										: { current: false, done: false };
+									const inFollowRange =
+										followRange === undefined ||
+										(note.start >= followRange.startBeat - 1e-6 &&
+											note.start < followRange.endBeat - 1e-6);
+									const flags =
+										follow && inFollowRange
+											? noteFollowFlags(note, followState, steps, hand)
+											: { current: false, done: false };
 									const offHand =
 										hand !== "both" &&
 										(hand === "left"
@@ -483,11 +589,13 @@ const SheetLegend = ({
 	hasTricky,
 	follow,
 	hand,
+	followRangeLabel,
 }: {
 	readonly twoHands: boolean;
 	readonly hasTricky: boolean;
 	readonly follow: boolean;
 	readonly hand: HandMode;
+	readonly followRangeLabel?: string;
 }) => (
 	<div className="pt-sheet__legend">
 		<span>
@@ -504,9 +612,11 @@ const SheetLegend = ({
 				? " Notes outlined in red are your tricky notes — the ones you missed or fumbled in practice."
 				: ""}{" "}
 			{follow
-				? hand === "both"
-					? "Tap a bar name to jump there; dimmed bars have no notes."
-					: `Tap a bar name to jump there; dimmed bars have no ${hand}-hand notes.`
+				? followRangeLabel
+					? `Following ${followRangeLabel} only${hand === "both" ? "" : ` (${hand} hand)`} — tap a bar name in this section to jump there; bars outside it are dimmed.`
+					: hand === "both"
+						? "Tap a bar name to jump there; dimmed bars have no notes."
+						: `Tap a bar name to jump there; dimmed bars have no ${hand}-hand notes.`
 				: hand === "both"
 					? "Tap a bar name to practise that section."
 					: `Tap a bar name to practise that section; dimmed bars have no ${hand}-hand notes.`}
@@ -578,24 +688,6 @@ export const SheetTab = ({
 		);
 	}, [tricky, hand, usedMidis]);
 	const trickySet = useMemo(() => trickyMidis(tricky), [tricky]);
-	const steps = useMemo(() => groupSteps(piece.notes), [piece]);
-	const followHand = hand;
-	const followSteps = useMemo(
-		() =>
-			followHand === "both"
-				? steps
-				: groupSteps(
-						piece.notes.filter((note) => noteInHand(note, followHand)),
-					),
-		[followHand, piece.notes, steps],
-	);
-	const followFullIndex = useMemo(() => {
-		if (followHand === "both") return null;
-		const byBeat = new Map(
-			steps.map((step, index) => [step.beat.toFixed(3), index]),
-		);
-		return followSteps.map((step) => byBeat.get(step.beat.toFixed(3)) ?? 0);
-	}, [followHand, followSteps, steps]);
 	const [showLetters, setShowLetters] = usePersistentState<boolean>(
 		"piano-tutor:sheet-letters",
 		true,
@@ -627,37 +719,27 @@ export const SheetTab = ({
 		follow,
 		setFollow,
 		state: followState,
+		scope: followScope,
+		setScope: setStoredFollowScope,
+		steps: followSteps,
+		remaining: followExpected,
+		done: followDone,
+		prompt: followStatus,
+		activeBarIndex,
+		highlightIndex,
+		doneIndices,
 		reset: resetFollow,
 		startAt: startFollowFrom,
 		press: applyFollowNote,
-	} = useSheetFollow(piece, followSteps, handleVerdict, followHand);
-
-	const activeStep = follow ? followSteps[followState.cursor] : undefined;
-	const activeBarIndex = activeStep
-		? Math.floor(activeStep.beat / piece.beatsPerBar) + 1
-		: null;
-	const highlightIndex = (() => {
-		if (!follow || followState.cursor >= followSteps.length) return null;
-		return followFullIndex
-			? (followFullIndex[followState.cursor] ?? null)
-			: followState.cursor;
-	})();
-	const doneIndices = useMemo(() => {
-		if (!follow || !followFullIndex) return undefined;
-		return new Set(followFullIndex.slice(0, followState.cursor));
-	}, [follow, followFullIndex, followState.cursor]);
-	const followDone =
-		followSteps.length > 0 && followState.cursor >= followSteps.length;
-	const followStatus = follow
-		? followPrompt(followState, followSteps, followHand)
-		: undefined;
+	} = useSheetFollowSession({
+		piece,
+		range,
+		hand,
+		onVerdict: handleVerdict,
+	});
 
 	const { scope: printScope, print: printSheet } = useSheetPrint();
 
-	const followExpected = useMemo(
-		() => (follow ? remainingMidis(followState, followSteps) : NO_MIDIS),
-		[follow, followState, followSteps],
-	);
 	useFollowRestartShortcut(follow, resetFollow, () => {
 		for (const midi of followExpected) onStrike(midi);
 	});
@@ -697,56 +779,30 @@ export const SheetTab = ({
 	const handleFollowChange = (on: boolean) => {
 		setFollow(on);
 	};
+	const jumpRanges = jumpRangesFor(hand, piece, range, ranges);
 
 	return (
 		<Stack gap="md" className="pt-sheet">
-			<div className="pt-sheet__head">
-				<div>
-					<Title order={2} className="pt-sheet__title">
-						{piece.title} — sheet music
-					</Title>
-					<Text size="sm" c="dimmed">
-						{piece.composer} · {piece.origin} · {piece.bpm} BPM · {piece.bars}{" "}
-						bars
-					</Text>
-				</div>
-				<Group gap="xs" className="pt-no-print">
-					{range.key === "all" ? null : (
-						<Button
-							variant="default"
-							leftSection={<Printer size={16} />}
-							onClick={() => printSheet("section")}
-							title={`Print only ${range.label.toLowerCase()}`}
-						>
-							Print {range.label}
-						</Button>
-					)}
-					<Button
-						variant="light"
-						title="Print the full engraved sheet"
-						leftSection={<Printer size={16} />}
-						onClick={() => printSheet("all")}
-					>
-						Print this sheet
-					</Button>
-				</Group>
-			</div>
+			<SheetHead piece={piece} range={range} onPrint={printSheet} />
 
 			<EngravedSheet
 				piece={piece}
 				highlightIndex={highlightIndex}
-				focusBeat={!follow && range.startBar > 1 ? range.startBeat : undefined}
-				doneCount={follow && !followFullIndex ? followState.cursor : 0}
+				focusBeat={focusBeatFor(follow, range)}
+				doneCount={follow ? followState.cursor : 0}
 				doneIndices={doneIndices}
 				wrong={flash?.verdict === "wrong"}
 				tricky={trickySet}
 				onPickStep={handlePickBar}
-				pickAction={follow ? "start following here" : "practise from here"}
+				pickAction={pickActionFor(follow)}
+				pickRange={pickRangeFor(follow, followScope, range)}
 				showLetters={showLetters}
 				onToggleLetters={() => setShowLetters(!showLetters)}
-				onRestartFollow={
-					follow && followState.cursor > 0 ? resetFollow : undefined
-				}
+				onRestartFollow={restartActionFor(
+					follow,
+					followState.cursor,
+					resetFollow,
+				)}
 				renderPrint={printScope === "all"}
 			/>
 
@@ -763,15 +819,17 @@ export const SheetTab = ({
 				onFollowChange={handleFollowChange}
 				state={followState}
 				steps={followSteps}
-				hand={followHand}
+				hand={hand}
 				twoHands={twoHands}
 				onHandChange={onHandChange}
+				scope={followScope}
+				onScopeChange={setStoredFollowScope}
+				sectionAvailable={range.key !== "all"}
+				sectionLabel={range.label}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}
-				onOpenPractice={
-					followDone ? () => onPracticeRange(range.key) : undefined
-				}
+				onOpenPractice={() => onPracticeRange(range.key)}
 			/>
 
 			<SheetKeysCard
@@ -788,16 +846,7 @@ export const SheetTab = ({
 			/>
 
 			<SheetJumpCard
-				ranges={
-					hand === "both"
-						? ranges
-						: ranges.filter(
-								(entry) =>
-									entry.key === "all" ||
-									entry.key === range.key ||
-									rangeHasHand(piece, entry, hand),
-							)
-				}
+				ranges={jumpRanges}
 				piece={piece}
 				range={range}
 				sectionProgress={sectionProgress}
@@ -810,6 +859,7 @@ export const SheetTab = ({
 				hasTricky={trickyNotes.length > 0}
 				follow={follow}
 				hand={hand}
+				followRangeLabel={followRangeLabelFor(follow, followScope, range)}
 			/>
 
 			<SheetBarSection
@@ -823,7 +873,8 @@ export const SheetTab = ({
 				followState={followState}
 				steps={followSteps}
 				beatsPerBar={piece.beatsPerBar}
-				hand={followHand}
+				hand={hand}
+				followRange={followRangeFor(followScope, range)}
 				tricky={tricky}
 				onPickBar={handlePickBar}
 			/>

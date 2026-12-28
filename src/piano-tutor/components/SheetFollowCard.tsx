@@ -8,12 +8,13 @@ import {
 	Text,
 } from "@mantine/core";
 import { Mic, Play, RotateCcw, Volume2 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import type { HandMode, PracticeStep } from "../pieces";
 import {
 	followPrompt,
 	remainingMidis,
+	type SheetFollowScope,
 	type SheetFollowState,
 } from "../sheet-follow";
 import type { MicrophoneController } from "../useMicrophone";
@@ -28,6 +29,10 @@ type SheetFollowCardProps = {
 	readonly twoHands: boolean;
 	readonly onHandChange: (hand: HandMode) => void;
 	readonly microphone: MicrophoneController;
+	readonly scope: SheetFollowScope;
+	readonly onScopeChange: (scope: SheetFollowScope) => void;
+	readonly sectionAvailable: boolean;
+	readonly sectionLabel: string;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
@@ -38,6 +43,165 @@ const FOLLOW_HANDS = [
 	{ label: "Right hand", value: "right" },
 	{ label: "Left hand", value: "left" },
 ];
+
+const FOLLOW_SCOPES = [
+	{ label: "Whole sheet", value: "whole" },
+	{ label: "This section", value: "section" },
+];
+
+const FollowActivePanel = ({
+	state,
+	steps,
+	hand,
+	scope,
+	sectionLabel,
+	remaining,
+	done,
+	hearRef,
+	startRef,
+	practiceRef,
+	onRestart,
+	onPlayNote,
+	onOpenPractice,
+}: {
+	readonly state: SheetFollowState;
+	readonly steps: readonly PracticeStep[];
+	readonly hand: HandMode;
+	readonly scope: SheetFollowScope;
+	readonly sectionLabel: string;
+	readonly remaining: readonly number[];
+	readonly done: boolean;
+	readonly hearRef: RefObject<HTMLButtonElement | null>;
+	readonly startRef: RefObject<HTMLButtonElement | null>;
+	readonly practiceRef: RefObject<HTMLButtonElement | null>;
+	readonly onRestart: () => void;
+	readonly onPlayNote: (midi: number) => void;
+	readonly onOpenPractice?: () => void;
+}) => (
+	<>
+		<Text
+			role="status"
+			aria-live="polite"
+			fw={600}
+			mt="sm"
+			className={`pt-follow__prompt${done ? " pt-follow__prompt--done" : ""}`}
+		>
+			{followPrompt(state, steps, hand, scope)}
+		</Text>
+		<Group gap="xs" mt="sm">
+			<Button
+				ref={hearRef}
+				size="xs"
+				variant="light"
+				leftSection={<Volume2 size={14} />}
+				title="Plays the next note(s) for you (Shift+H) — it doesn't advance the follow highlight"
+				aria-keyshortcuts="Shift+H"
+				disabled={remaining.length === 0}
+				onClick={() => {
+					for (const midi of remaining) onPlayNote(midi);
+				}}
+			>
+				{remaining.length > 1 ? "Hear the next notes" : "Hear the next note"}
+			</Button>
+			<Button
+				ref={startRef}
+				size="xs"
+				variant="subtle"
+				aria-keyshortcuts="R"
+				title={
+					scope === "section"
+						? `Restart follow from the start of ${sectionLabel.toLowerCase()} (R)`
+						: "Restart follow from the top (R)"
+				}
+				leftSection={<RotateCcw size={14} />}
+				onClick={onRestart}
+			>
+				{scope === "section" ? "Restart this section" : "Start from the top"}
+			</Button>
+		</Group>
+		{done && onOpenPractice ? (
+			<Button
+				ref={practiceRef}
+				size="xs"
+				mt="sm"
+				leftSection={<Play size={14} />}
+				onClick={onOpenPractice}
+			>
+				Practise in the stage view
+			</Button>
+		) : null}
+	</>
+);
+
+const SheetScopeControl = ({
+	scope,
+	sectionLabel,
+	onScopeChange,
+}: {
+	readonly scope: SheetFollowScope;
+	readonly sectionLabel: string;
+	readonly onScopeChange: (scope: SheetFollowScope) => void;
+}) => (
+	<>
+		<Text size="xs" fw={600} mt="sm">
+			Follow range
+		</Text>
+		<SegmentedControl
+			size="xs"
+			fullWidth
+			mt={4}
+			aria-label="Follow range"
+			title="Follow the whole sheet or only this section"
+			data={FOLLOW_SCOPES}
+			value={scope}
+			onChange={(value) => {
+				if (value === "whole" || value === "section") onScopeChange(value);
+			}}
+		/>
+		<Text size="xs" c="dimmed" mt={4}>
+			{scope === "section"
+				? `Only ${sectionLabel.toLowerCase()} — stops after the last note in this section.`
+				: "From the first note of the whole sheet to the last."}
+		</Text>
+	</>
+);
+
+const SheetMicStatus = ({
+	microphone,
+}: {
+	readonly microphone: MicrophoneController;
+}) => {
+	if (microphone.status === "requesting") {
+		return (
+			<Group gap="xs" mt="xs" align="center">
+				<Text size="xs" c="dimmed" role="status" aria-live="polite">
+					Waiting for microphone permission…
+				</Text>
+				<Button
+					size="xs"
+					variant="subtle"
+					aria-label="Cancel microphone request"
+					onClick={microphone.stop}
+				>
+					Cancel
+				</Button>
+			</Group>
+		);
+	}
+	if (microphone.status === "error" && microphone.error) {
+		return (
+			<Alert color="red" mt="xs" p="xs">
+				{microphone.error}
+				<Group mt="xs">
+					<Button size="xs" variant="light" onClick={microphone.start}>
+						Try again
+					</Button>
+				</Group>
+			</Alert>
+		);
+	}
+	return null;
+};
 
 const SheetHandControl = ({
 	follow,
@@ -82,6 +246,10 @@ export const SheetFollowCard = ({
 	twoHands,
 	onHandChange,
 	microphone,
+	scope,
+	onScopeChange,
+	sectionAvailable,
+	sectionLabel,
 	onRestart,
 	onPlayNote,
 	onOpenPractice,
@@ -145,31 +313,7 @@ export const SheetFollowCard = ({
 				Play on your piano — the microphone, a MIDI keyboard, the on-screen keys
 				or typing A–' light each note as you go.
 			</Text>
-			{microphone.status === "requesting" ? (
-				<Group gap="xs" mt="xs" align="center">
-					<Text size="xs" c="dimmed" role="status" aria-live="polite">
-						Waiting for microphone permission…
-					</Text>
-					<Button
-						size="xs"
-						variant="subtle"
-						aria-label="Cancel microphone request"
-						onClick={microphone.stop}
-					>
-						Cancel
-					</Button>
-				</Group>
-			) : null}
-			{microphone.status === "error" && microphone.error ? (
-				<Alert color="red" mt="xs" p="xs">
-					{microphone.error}
-					<Group mt="xs">
-						<Button size="xs" variant="light" onClick={microphone.start}>
-							Try again
-						</Button>
-					</Group>
-				</Alert>
-			) : null}
+			<SheetMicStatus microphone={microphone} />
 			{checkOpen ? (
 				<MicCheckModal
 					microphone={microphone}
@@ -177,6 +321,13 @@ export const SheetFollowCard = ({
 						setCheckOpen(false);
 						setCalibrated(loadMicCalibration() !== null);
 					}}
+				/>
+			) : null}
+			{sectionAvailable ? (
+				<SheetScopeControl
+					scope={scope}
+					sectionLabel={sectionLabel}
+					onScopeChange={onScopeChange}
 				/>
 			) : null}
 			{twoHands ? (
@@ -187,57 +338,21 @@ export const SheetFollowCard = ({
 				/>
 			) : null}
 			{follow ? (
-				<>
-					<Text
-						role="status"
-						aria-live="polite"
-						fw={600}
-						mt="sm"
-						className={`pt-follow__prompt${done ? " pt-follow__prompt--done" : ""}`}
-					>
-						{followPrompt(state, steps, hand)}
-					</Text>
-					<Group gap="xs" mt="sm">
-						<Button
-							ref={hearRef}
-							size="xs"
-							variant="light"
-							leftSection={<Volume2 size={14} />}
-							title="Plays the next note(s) for you (Shift+H) — it doesn't advance the follow highlight"
-							aria-keyshortcuts="Shift+H"
-							disabled={remaining.length === 0}
-							onClick={() => {
-								for (const midi of remaining) onPlayNote(midi);
-							}}
-						>
-							{remaining.length > 1
-								? "Hear the next notes"
-								: "Hear the next note"}
-						</Button>
-						<Button
-							ref={startRef}
-							size="xs"
-							variant="subtle"
-							aria-keyshortcuts="R"
-							title="Restart follow from the top (R)"
-							leftSection={<RotateCcw size={14} />}
-							onClick={onRestart}
-						>
-							Start from the top
-						</Button>
-					</Group>
-					{done && onOpenPractice ? (
-						<Button
-							ref={practiceRef}
-							size="xs"
-							mt="sm"
-							leftSection={<Play size={14} />}
-							onClick={onOpenPractice}
-						>
-							Practise in the stage view
-						</Button>
-					) : null}
-				</>
+				<FollowActivePanel
+					state={state}
+					steps={steps}
+					hand={hand}
+					scope={scope}
+					sectionLabel={sectionLabel}
+					remaining={remaining}
+					done={done}
+					hearRef={hearRef}
+					startRef={startRef}
+					practiceRef={practiceRef}
+					onRestart={onRestart}
+					onPlayNote={onPlayNote}
+					onOpenPractice={onOpenPractice}
+				/>
 			) : null}
 		</Card>
 	);
