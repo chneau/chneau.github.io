@@ -24,6 +24,7 @@ type SheetCanvasProps = {
 	readonly showLetters?: boolean;
 	readonly tempoBpm?: number;
 	readonly scrollBlock: "center" | "nearest";
+	readonly stage?: boolean;
 };
 
 const SPOT_TOP_OFFSET = 40;
@@ -76,6 +77,7 @@ const SheetCanvas = ({
 	showLetters = true,
 	tempoBpm,
 	scrollBlock,
+	stage = false,
 }: SheetCanvasProps) => {
 	const pickFirstBar = pickRange?.firstBar;
 	const pickLastBar = pickRange?.lastBar;
@@ -123,9 +125,25 @@ const SheetCanvas = ({
 			pickFirstBar !== undefined && pickLastBar !== undefined
 				? { firstBar: pickFirstBar, lastBar: pickLastBar }
 				: undefined,
+			stage,
 		);
 		applySheetColors(result, doneRef.current, currentRef.current);
 		sheetRef.current = result;
+		const stageContainer = host.closest(".pt-engrave--stage");
+		if (stageContainer instanceof HTMLElement) {
+			if (stage && result.grand) {
+				const svgWidth =
+					host.querySelector("svg")?.getBoundingClientRect().width ??
+					host.clientWidth;
+				const scale = svgWidth > 0 ? svgWidth / result.width : 1;
+				stageContainer.style.setProperty(
+					"--pt-stage-system-height",
+					`${Math.ceil(result.systemHeight * scale) + 2}px`,
+				);
+			} else {
+				stageContainer.style.removeProperty("--pt-stage-system-height");
+			}
+		}
 		setSheet(result);
 	}, [
 		piece,
@@ -139,6 +157,7 @@ const SheetCanvas = ({
 		tempoBpm,
 		pickFirstBar,
 		pickLastBar,
+		stage,
 	]);
 
 	useEffect(() => {
@@ -251,6 +270,21 @@ const SheetCanvas = ({
 		if (!container || sheet.height <= 0) return;
 		const scale = container.scrollHeight / sheet.height;
 		const max = Math.max(0, container.scrollHeight - container.clientHeight);
+		if (
+			sheet.systemHeight > 0 &&
+			container.clientHeight <= sheet.systemHeight * scale + 2
+		) {
+			const targetBottom =
+				next && !(next.x === 0 && next.top === 0) && next.top !== current.top
+					? next.bottom
+					: current.bottom;
+			const top = Math.max(
+				0,
+				Math.min(max, targetBottom * scale - container.clientHeight),
+			);
+			container.scrollTo({ top, behavior: "smooth" });
+			return;
+		}
 		let top = Math.max(
 			0,
 			Math.min(max, (target.top - SPOT_TOP_OFFSET - FIRST_SYSTEM_TOP) * scale),
@@ -557,6 +591,7 @@ export const StageSheet = ({
 			showLetters={showLetters}
 			tempoBpm={tempoBpm}
 			scrollBlock="nearest"
+			stage
 		/>
 	</div>
 );
