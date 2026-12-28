@@ -43,6 +43,7 @@ import { playTone, primeAudio } from "../audio";
 import { loadMicCalibration } from "../mic-calibration";
 import {
 	type HandMode,
+	handIntroHint,
 	type PhraseRange,
 	type Piece,
 	type PieceSlice,
@@ -245,66 +246,84 @@ const MobileSectionPicker = ({
 	readonly progress: PieceProgress;
 	readonly hand: HandMode;
 	readonly onRangeChange: (key: string) => void;
-}) => (
-	<Select
-		aria-label={
-			hand === "both" ? "Practice section" : `Practice ${hand}-hand section`
-		}
-		className="pt-mobile-sections pt-no-print"
-		size="xs"
-		allowDeselect={false}
-		value={range.key}
-		onChange={(value) => {
-			if (!value) return;
-			onRangeChange(value);
-			if (document.activeElement instanceof HTMLElement) {
-				document.activeElement.blur();
-			}
-		}}
-		data={ranges
-			.filter(
-				(entry) =>
-					hand === "both" ||
-					entry.key === "all" ||
-					entry.key === range.key ||
-					rangeHasHand(fullPiece, entry, hand),
-			)
-			.map((entry) => {
-				const onlyHand = singleHandInRange(fullPiece, entry);
-				const best = sectionBestForHand(progress, entry.key, hand, onlyHand);
-				const learned = sectionLearned(progress, entry.key, hand, onlyHand);
-				if (learned) {
-					return {
-						value: entry.key,
-						label:
-							best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`,
-					};
+}) => {
+	const hint = handIntroHint(fullPiece, ranges, hand);
+	return (
+		<div className="pt-mobile-sections pt-no-print">
+			<Select
+				aria-label={
+					hand === "both" ? "Practice section" : `Practice ${hand}-hand section`
 				}
-				if (best > 0) {
-					return { value: entry.key, label: `${entry.label} · ${best}%` };
-				}
-				if (hand === "both") {
-					const rightLearned =
-						sectionBestFor(progress, entry.key, "right") >= LEARNED_THRESHOLD;
-					const leftLearned =
-						sectionBestFor(progress, entry.key, "left") >= LEARNED_THRESHOLD;
-					if (rightLearned !== leftLearned) {
+				size="xs"
+				allowDeselect={false}
+				value={range.key}
+				onChange={(value) => {
+					if (!value) return;
+					onRangeChange(value);
+					if (document.activeElement instanceof HTMLElement) {
+						document.activeElement.blur();
+					}
+				}}
+				data={ranges
+					.filter(
+						(entry) =>
+							hand === "both" ||
+							entry.key === "all" ||
+							entry.key === range.key ||
+							rangeHasHand(fullPiece, entry, hand),
+					)
+					.map((entry) => {
+						const onlyHand = singleHandInRange(fullPiece, entry);
+						const best = sectionBestForHand(
+							progress,
+							entry.key,
+							hand,
+							onlyHand,
+						);
+						const learned = sectionLearned(progress, entry.key, hand, onlyHand);
+						if (learned) {
+							return {
+								value: entry.key,
+								label:
+									best > 0 ? `${entry.label} · ${best}% ✓` : `${entry.label} ✓`,
+							};
+						}
+						if (best > 0) {
+							return { value: entry.key, label: `${entry.label} · ${best}%` };
+						}
+						if (hand === "both") {
+							const rightLearned =
+								sectionBestFor(progress, entry.key, "right") >=
+								LEARNED_THRESHOLD;
+							const leftLearned =
+								sectionBestFor(progress, entry.key, "left") >=
+								LEARNED_THRESHOLD;
+							if (rightLearned !== leftLearned) {
+								return {
+									value: entry.key,
+									label: `${entry.label} · ${rightLearned ? "R" : "L"} ✓`,
+								};
+							}
+							return { value: entry.key, label: entry.label };
+						}
+						const bothBest = sectionBestFor(progress, entry.key, "both");
 						return {
 							value: entry.key,
-							label: `${entry.label} · ${rightLearned ? "R" : "L"} ✓`,
+							label:
+								bothBest > 0
+									? `${entry.label} · Both ${bothBest}%`
+									: entry.label,
 						};
-					}
-					return { value: entry.key, label: entry.label };
-				}
-				const bothBest = sectionBestFor(progress, entry.key, "both");
-				return {
-					value: entry.key,
-					label:
-						bothBest > 0 ? `${entry.label} · Both ${bothBest}%` : entry.label,
-				};
-			})}
-	/>
-);
+					})}
+			/>
+			{hint ? (
+				<Text size="xs" c="dimmed" mt={4} className="pt-mobile-sections__hint">
+					{hint}
+				</Text>
+			) : null}
+		</div>
+	);
+};
 
 type ToggleButtonProps = {
 	readonly active: boolean;

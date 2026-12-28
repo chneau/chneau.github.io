@@ -16,6 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import {
 	type HandMode,
+	handIntroHint,
+	hasBothHands,
 	noteInHand,
 	noteName,
 	type PhraseRange,
@@ -329,6 +331,7 @@ const ProgressCard = ({
 
 type SectionListProps = {
 	readonly ranges: readonly PhraseRange[];
+	readonly allRanges: readonly PhraseRange[];
 	readonly fullPiece: Piece;
 	readonly activeKey: string;
 	readonly progress: PieceProgress;
@@ -338,6 +341,7 @@ type SectionListProps = {
 
 const SectionList = ({
 	ranges,
+	allRanges,
 	fullPiece,
 	activeKey,
 	progress,
@@ -345,6 +349,8 @@ const SectionList = ({
 	onRangeChange,
 }: SectionListProps) => {
 	const listRef = useRef<HTMLDivElement>(null);
+	const hint = handIntroHint(fullPiece, allRanges, hand);
+	const bothHands = hasBothHands(fullPiece);
 	useEffect(() => {
 		const container = listRef.current;
 		const activeEl = container?.querySelector<HTMLElement>(
@@ -405,14 +411,30 @@ const SectionList = ({
 							aria-pressed={active}
 							onClick={() => onRangeChange(entry.key)}
 						>
-							<span>{entry.label}</span>
+							<span className="pt-section__label">
+								{entry.label}
+								{hand === "both" && bothHands && onlyHand ? (
+									<span className="pt-section__tag">{onlyHand} hand only</span>
+								) : null}
+							</span>
 							<span className="pt-section__meta">
 								{partialHand ? (
-									<span title={`${partialHand} hand learned`}>
-										{partialHand === "right" ? "R" : "L"} ✓
-									</span>
+									<>
+										<span
+											title={`${partialHand} hand learned`}
+											aria-hidden="true"
+										>
+											{partialHand === "right" ? "R" : "L"} ✓
+										</span>
+										<span className="sr-only">{partialHand} hand learned</span>
+									</>
 								) : null}
-								{learned ? <Check size={14} aria-hidden="true" /> : null}
+								{learned ? (
+									<>
+										<Check size={14} aria-hidden="true" />
+										<span className="sr-only">learned</span>
+									</>
+								) : null}
 								{best > 0
 									? `${best}%`
 									: bothBest > 0
@@ -425,6 +447,11 @@ const SectionList = ({
 					);
 				})}
 			</div>
+			{hint ? (
+				<Text size="xs" c="dimmed" mt="xs" className="pt-sections__hint">
+					{hint}
+				</Text>
+			) : null}
 		</Card>
 	);
 };
@@ -914,6 +941,7 @@ export const PracticeSidebar = ({
 									entry.key === "all" || rangeHasHand(fullPiece, entry, hand),
 							)
 				}
+				allRanges={ranges}
 				fullPiece={fullPiece}
 				activeKey={range.key}
 				progress={progress}

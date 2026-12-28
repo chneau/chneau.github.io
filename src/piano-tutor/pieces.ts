@@ -548,6 +548,30 @@ export const singleHandInRange = (
 	return hasLeft ? "left" : "right";
 };
 
+export const handIntroHint = (
+	piece: Piece,
+	ranges: readonly PhraseRange[],
+	hand: HandMode,
+): string | null => {
+	if (hand === "both") return null;
+	const firstVisible = ranges.find(
+		(entry) => entry.key !== "all" && rangeHasHand(piece, entry, hand),
+	);
+	if (!firstVisible || firstVisible.startBar <= 1) return null;
+	const intro = ranges.filter(
+		(entry) => entry.key !== "all" && entry.endBar < firstVisible.startBar,
+	);
+	if (intro.length === 0) return null;
+	const other: Exclude<HandMode, "both"> = hand === "right" ? "left" : "right";
+	if (!intro.every((entry) => singleHandInRange(piece, entry) === other)) {
+		return null;
+	}
+	const labels = intro.map((entry) => entry.label).join(", ");
+	const enters =
+		hand === "right" ? "the melody enters" : `the ${hand} hand enters`;
+	return `${labels}: ${other} hand only — ${enters} at bar ${firstVisible.startBar}.`;
+};
+
 export const phraseWithHand = (
 	piece: Piece,
 	phrases: readonly PhraseRange[],
