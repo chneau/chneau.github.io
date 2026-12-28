@@ -313,6 +313,86 @@ const paintHandLegend = (
 	return boxWidth;
 };
 
+type TimingLegend = {
+	readonly onTime: number;
+	readonly early: number;
+	readonly late: number;
+	readonly onTimeLabel: string;
+	readonly earlyLabel: string;
+	readonly lateLabel: string;
+	readonly onTimeWidth: number;
+	readonly earlyWidth: number;
+	readonly lateWidth: number;
+};
+
+const TIMING_LEGEND_COLOR = {
+	onTime: `rgb(${RIPPLE_COLOR.onTime})`,
+	early: `rgb(${RIPPLE_COLOR.early})`,
+	late: `rgb(${RIPPLE_COLOR.late})`,
+} as const;
+
+const timingLegendCache = new WeakMap<CanvasRenderingContext2D, TimingLegend>();
+
+const timingLegendFor = (
+	ctx: CanvasRenderingContext2D,
+	timing: TimingCounts,
+): TimingLegend => {
+	const cached = timingLegendCache.get(ctx);
+	if (
+		cached &&
+		cached.onTime === timing.onTime &&
+		cached.early === timing.early &&
+		cached.late === timing.late
+	) {
+		return cached;
+	}
+	const onTimeLabel = `${timing.onTime} on time`;
+	const earlyLabel = `${timing.early} early`;
+	const lateLabel = `${timing.late} late`;
+	const entry: TimingLegend = {
+		onTime: timing.onTime,
+		early: timing.early,
+		late: timing.late,
+		onTimeLabel,
+		earlyLabel,
+		lateLabel,
+		onTimeWidth: ctx.measureText(onTimeLabel).width,
+		earlyWidth: ctx.measureText(earlyLabel).width,
+		lateWidth: ctx.measureText(lateLabel).width,
+	};
+	timingLegendCache.set(ctx, entry);
+	return entry;
+};
+
+const paintTimingLegendEntry = (
+	ctx: CanvasRenderingContext2D,
+	cx: number,
+	cy: number,
+	iconWidth: number,
+	labelGap: number,
+	gap: number,
+	label: string,
+	textWidth: number,
+	color: string,
+	direction: -1 | 0 | 1,
+): number => {
+	ctx.strokeStyle = color;
+	ctx.lineWidth = 1.8;
+	const iconCx = cx + iconWidth / 2;
+	if (direction === 0) {
+		ctx.beginPath();
+		ctx.ellipse(iconCx, cy, iconWidth / 2 - 0.5, 2.3, 0, 0, Math.PI * 2);
+		ctx.stroke();
+	} else {
+		drawChevron(ctx, iconCx, cy, direction, 3, 2.2);
+	}
+	let nextX = cx + iconWidth + labelGap;
+	ctx.fillStyle = "#eceaf7";
+	ctx.fillText(label, nextX, cy);
+	nextX += textWidth + gap;
+	return nextX;
+};
+
 const paintTimingLegend = (
 	ctx: CanvasRenderingContext2D,
 	width: number,
@@ -321,38 +401,18 @@ const paintTimingLegend = (
 ) => {
 	ctx.save();
 	ctx.font = `600 9px ${FONT_STACK}`;
-	const items = [
-		{
-			label: `${timing.onTime} on time`,
-			rgb: RIPPLE_COLOR.onTime,
-			direction: 0,
-		},
-		{
-			label: `${timing.early} early`,
-			rgb: RIPPLE_COLOR.early,
-			direction: -1,
-		},
-		{
-			label: `${timing.late} late`,
-			rgb: RIPPLE_COLOR.late,
-			direction: 1,
-		},
-	] as const;
-	const entries = items.map((item) => ({
-		...item,
-		textWidth: ctx.measureText(item.label).width,
-	}));
+	const legend = timingLegendFor(ctx, timing);
 	const padX = 6;
 	const gap = 6;
 	const iconWidth = 7;
 	const labelGap = 4;
 	const height = 22;
 	const contentWidth =
-		entries.reduce(
-			(total, entry) => total + iconWidth + labelGap + entry.textWidth,
-			0,
-		) +
-		gap * (entries.length - 1);
+		3 * (iconWidth + labelGap) +
+		legend.onTimeWidth +
+		legend.earlyWidth +
+		legend.lateWidth +
+		gap * 2;
 	const boxWidth = padX * 2 + contentWidth;
 	if (boxWidth + 16 > width) {
 		ctx.restore();
@@ -373,23 +433,42 @@ const paintTimingLegend = (
 	ctx.lineJoin = "round";
 	const cy = y + height / 2 + 0.5;
 	let cx = x + padX;
-	for (const entry of entries) {
-		const color = `rgb(${entry.rgb})`;
-		ctx.strokeStyle = color;
-		ctx.lineWidth = 1.8;
-		const iconCx = cx + iconWidth / 2;
-		if (entry.direction === 0) {
-			ctx.beginPath();
-			ctx.ellipse(iconCx, cy, iconWidth / 2 - 0.5, 2.3, 0, 0, Math.PI * 2);
-			ctx.stroke();
-		} else {
-			drawChevron(ctx, iconCx, cy, entry.direction, 3, 2.2);
-		}
-		cx += iconWidth + labelGap;
-		ctx.fillStyle = "#eceaf7";
-		ctx.fillText(entry.label, cx, cy);
-		cx += entry.textWidth + gap;
-	}
+	cx = paintTimingLegendEntry(
+		ctx,
+		cx,
+		cy,
+		iconWidth,
+		labelGap,
+		gap,
+		legend.onTimeLabel,
+		legend.onTimeWidth,
+		TIMING_LEGEND_COLOR.onTime,
+		0,
+	);
+	cx = paintTimingLegendEntry(
+		ctx,
+		cx,
+		cy,
+		iconWidth,
+		labelGap,
+		gap,
+		legend.earlyLabel,
+		legend.earlyWidth,
+		TIMING_LEGEND_COLOR.early,
+		-1,
+	);
+	paintTimingLegendEntry(
+		ctx,
+		cx,
+		cy,
+		iconWidth,
+		labelGap,
+		gap,
+		legend.lateLabel,
+		legend.lateWidth,
+		TIMING_LEGEND_COLOR.late,
+		1,
+	);
 	ctx.restore();
 };
 
