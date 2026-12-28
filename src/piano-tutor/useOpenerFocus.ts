@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 
 export const useOpenerFocus = (): (() => void) => {
 	const openerRef = useRef<HTMLElement | null>(
@@ -8,11 +8,11 @@ export const useOpenerFocus = (): (() => void) => {
 			? document.activeElement
 			: null,
 	);
-	return () => {
+	return useCallback(() => {
 		const opener = openerRef.current;
 		if (!opener?.isConnected) return;
 		window.requestAnimationFrame(() => {
 			if (opener.isConnected) opener.focus();
 		});
-	};
+	}, []);
 };

@@ -121,6 +121,7 @@
 
 :root[data-mantine-color-scheme="light"] {
 	--mantine-color-green-light-color: #1f6b33;
+	--mantine-color-green-text: #1f6b33;
 	--mantine-color-teal-light-color: #065f46;
 	--mantine-color-yellow-light-color: #8a5200;
 	--mantine-color-orange-light-color: #9a3412;
@@ -130,6 +131,7 @@
 
 :root[data-mantine-color-scheme="dark"] {
 	--pt-control-border: #707079;
+	--mantine-color-green-text: #51cf66;
 	--mantine-color-disabled-color: #a1a1aa;
 }
 
@@ -337,6 +339,10 @@
 	align-items: center;
 	gap: 8px;
 	font-weight: 600;
+}
+
+.pt-settings__label .mantine-Badge-root {
+	flex: none;
 }
 
 .pt-stagewrap {
@@ -791,7 +797,7 @@
 	text-align: center;
 	color: var(--app-text);
 	background: var(--app-surface);
-	border: 1px solid var(--app-border);
+	border: 1px solid var(--pt-control-border);
 	border-radius: var(--app-radius-md);
 	box-shadow: var(--app-shadow-lg);
 }
@@ -1670,6 +1676,16 @@
 		--sc-padding: 10px 8px !important;
 		--sc-font-size: 12.5px !important;
 	}
+
+	.pt-toolbar-drawer .mantine-SegmentedControl-control {
+		min-width: 0;
+	}
+
+	.pt-toolbar-drawer .mantine-SegmentedControl-label {
+		min-width: 0;
+		overflow: visible;
+		white-space: normal;
+	}
 }
 
 @media (max-width: 640px) {
@@ -1971,6 +1987,28 @@
 
 	.pt-customsong__commit .mantine-Button-root:last-child {
 		flex: 2 1 0;
+	}
+
+	.pt-customsong__actions .mantine-Button-root {
+		height: auto;
+		min-height: var(--button-height);
+		padding-block: 4px;
+	}
+
+	.pt-customsong__actions .mantine-Button-label {
+		height: auto;
+		overflow: visible;
+		white-space: normal;
+		text-align: center;
+	}
+
+	.pt-customsong__time {
+		width: 100%;
+	}
+
+	.pt-customsong__time .mantine-SegmentedControl-label {
+		overflow: visible;
+		white-space: normal;
 	}
 }
 

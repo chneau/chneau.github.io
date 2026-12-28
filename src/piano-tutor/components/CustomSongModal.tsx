@@ -408,6 +408,7 @@ export const CustomSongModal = ({
 				</Group>
 				<SegmentedControl
 					size="xs"
+					className="pt-customsong__time"
 					data={timeOptions}
 					value={time}
 					onChange={setTime}

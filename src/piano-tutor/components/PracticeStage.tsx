@@ -56,7 +56,21 @@ const OverlayDialog = ({
 }) => {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
-		dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const active = document.activeElement;
+		const opener =
+			active instanceof HTMLElement && active !== document.body
+				? active
+				: document.querySelector<HTMLElement>(".pt-controls__play");
+		dialog.scrollTop = 0;
+		dialog.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+		return () => {
+			if (!opener?.isConnected) return;
+			window.requestAnimationFrame(() => {
+				if (opener.isConnected) opener.focus();
+			});
+		};
 	}, []);
 	const onKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
 		if (event.key !== "Tab") return;
