@@ -263,15 +263,22 @@ const ProgressCard = ({
 		learned && allRangesLearned(playableRanges, progress, hand, onlyHandOf);
 	const hasHistory =
 		progress.plays > 0 || Object.keys(progress.sections).length > 0;
+	const [resetDone, setResetDone] = useState(false);
+	const headingRef = useRef<HTMLParagraphElement | null>(null);
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
-				<Text fw={600}>This section</Text>
+				<Text fw={600} ref={headingRef} tabIndex={-1}>
+					This section
+				</Text>
 				<Badge variant="light">
 					{range.label}
 					{hand === "both" ? "" : ` · ${hand} hand`}
 				</Badge>
 			</Group>
+			<span className="sr-only" role="status" aria-live="polite">
+				{resetDone && !hasHistory ? "Progress for this song cleared." : ""}
+			</span>
 			<Group justify="space-between" align="center" mt="sm">
 				<Text size="xs" c="dimmed">
 					Run progress
@@ -337,7 +344,11 @@ const ProgressCard = ({
 				<ConfirmButton
 					label="Reset this song's progress"
 					confirmLabel="Tap again to clear best, log, tricky notes, sheet cursor, ear stats and loop speed"
-					onConfirm={onReset}
+					onConfirm={() => {
+						headingRef.current?.focus();
+						setResetDone(true);
+						onReset();
+					}}
 					size="xs"
 					fullWidth
 					mt="xs"
@@ -626,14 +637,21 @@ const PracticeLogCard = ({
 	const allRuns = recentRuns(log, log.length);
 	const recent = allRuns.slice(0, 4);
 	const older = allRuns.slice(4);
+	const [cleared, setCleared] = useState(false);
+	const headingRef = useRef<HTMLParagraphElement | null>(null);
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
-				<Text fw={600}>Practice log</Text>
+				<Text fw={600} ref={headingRef} tabIndex={-1}>
+					Practice log
+				</Text>
 				<Badge variant="light">
 					{todayRuns} {todayRuns === 1 ? "run" : "runs"} today
 				</Badge>
 			</Group>
+			<span className="sr-only" role="status" aria-live="polite">
+				{cleared && log.length === 0 ? "Practice log cleared." : ""}
+			</span>
 			<ol
 				className="pt-log__days"
 				aria-label="Days practised in the last seven days"
@@ -707,7 +725,11 @@ const PracticeLogCard = ({
 				<ConfirmButton
 					label="Clear practice log"
 					confirmLabel="Tap again to clear every logged run (progress and tricky notes are kept)"
-					onConfirm={onClearLog}
+					onConfirm={() => {
+						headingRef.current?.focus();
+						setCleared(true);
+						onClearLog();
+					}}
 					size="xs"
 					fullWidth
 					mt="xs"
@@ -790,15 +812,21 @@ const TrickyNotesCard = ({
 	const expanded = expandedCounts === counts && total > 5;
 	const entries = topTricky(counts, expanded ? total : 5);
 	const hidden = Math.max(0, total - entries.length);
+	const [cleared, setCleared] = useState(false);
+	const headingRef = useRef<HTMLParagraphElement | null>(null);
 	return (
 		<Card withBorder padding="md">
 			<Group justify="space-between" align="center">
-				<Text fw={600}>Tricky notes</Text>
+				<Text fw={600} ref={headingRef} tabIndex={-1}>
+					Tricky notes
+				</Text>
 				{entries.length > 0 ? (
 					<ConfirmButton
 						label="Clear"
 						confirmLabel="Tap again to clear tricky notes"
 						onConfirm={() => {
+							headingRef.current?.focus();
+							setCleared(true);
 							setExpandedCounts(null);
 							onClear();
 						}}
@@ -806,6 +834,9 @@ const TrickyNotesCard = ({
 					/>
 				) : null}
 			</Group>
+			<span className="sr-only" role="status" aria-live="polite">
+				{cleared && entries.length === 0 ? "Tricky notes cleared." : ""}
+			</span>
 			{entries.length === 0 ? (
 				<Text size="xs" c="dimmed" mt={6}>
 					Notes you miss or fumble in practice show up here. Play a section

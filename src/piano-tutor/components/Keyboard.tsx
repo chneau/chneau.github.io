@@ -1,5 +1,6 @@
 import { useMediaQuery } from "@mantine/hooks";
 import {
+	type KeyboardEvent as ReactKeyboardEvent,
 	type PointerEvent as ReactPointerEvent,
 	useEffect,
 	useMemo,
@@ -58,14 +59,56 @@ export const Keyboard = ({
 	onStrike,
 }: KeyboardProps) => {
 	const layout = useMemo(() => keyboardLayout(low, high), [low, high]);
+	const orderedKeys = useMemo(
+		() =>
+			[...layout.white, ...layout.black].sort(
+				(left, right) => left.midi - right.midi,
+			),
+		[layout],
+	);
 	const expectedSet = useMemo(() => new Set(expected ?? []), [expected]);
 	const usedSet = useMemo(() => new Set(used ?? []), [used]);
 	const narrow = useMediaQuery("(max-width: 640px)") ?? false;
 	const scrollRef = useRef<HTMLDivElement | null>(null);
+	const keyRefs = useRef(new Map<number, HTMLButtonElement>());
+	const [tabbableMidi, setTabbableMidi] = useState<number | null>(null);
+	const activeMidi =
+		tabbableMidi !== null && tabbableMidi >= low && tabbableMidi <= high
+			? tabbableMidi
+			: low;
 	const focusKey =
 		expected && expected.length > 0
 			? expected.join(",")
 			: (used?.join(",") ?? "");
+	const moveKeyFocus = (midi: number) => {
+		setTabbableMidi(midi);
+		keyRefs.current.get(midi)?.focus();
+	};
+	const handleKeyNavigation = (
+		event: ReactKeyboardEvent<HTMLFieldSetElement>,
+	) => {
+		if (event.metaKey || event.ctrlKey || event.altKey) return;
+		const currentIndex = orderedKeys.findIndex(
+			(key) => key.midi === activeMidi,
+		);
+		const lastIndex = orderedKeys.length - 1;
+		let targetIndex: number | null = null;
+		if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+			targetIndex =
+				currentIndex < 0 ? 0 : Math.min(lastIndex, currentIndex + 1);
+		} else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+			targetIndex = currentIndex < 0 ? 0 : Math.max(0, currentIndex - 1);
+		} else if (event.key === "Home") {
+			targetIndex = 0;
+		} else if (event.key === "End") {
+			targetIndex = lastIndex;
+		}
+		if (targetIndex === null) return;
+		const target = orderedKeys[targetIndex];
+		if (!target) return;
+		event.preventDefault();
+		moveKeyFocus(target.midi);
+	};
 	const base = low;
 	const [shift, setShift] = useState(0);
 	const maxShift = Math.max(0, high - base);
@@ -178,6 +221,15 @@ export const Keyboard = ({
 				className={classes.join(" ")}
 				style={{ left: `${key.x * 100}%`, width: `${key.width * 100}%` }}
 				aria-label={`${noteName(key.midi)} key`}
+				ref={(node) => {
+					if (node) {
+						keyRefs.current.set(key.midi, node);
+					} else {
+						keyRefs.current.delete(key.midi);
+					}
+				}}
+				tabIndex={key.midi === activeMidi ? 0 : -1}
+				onFocus={() => setTabbableMidi(key.midi)}
 				onPointerDown={handlePointerDown(key.midi)}
 				onClick={(event) => {
 					if (event.detail === 0) onStrike?.(key.midi);
@@ -195,7 +247,11 @@ export const Keyboard = ({
 	};
 
 	return (
-		<fieldset className="pt-keyboard" aria-label={label}>
+		<fieldset
+			className="pt-keyboard"
+			aria-label={label}
+			onKeyDown={handleKeyNavigation}
+		>
 			<div className="pt-keyboard__scroll" ref={scrollRef}>
 				<div
 					className="pt-keyboard__keys"
