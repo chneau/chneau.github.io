@@ -134,8 +134,47 @@ export const noteFollowFlags = (
 	return { current: false, done: false };
 };
 
+export type FollowLoopScore = {
+	readonly last: number;
+	readonly best: number;
+};
+
+export const followAccuracy = (
+	stepsCompleted: number,
+	wrongPresses: number,
+): number => {
+	const hits = Math.max(0, stepsCompleted);
+	const wrong = Math.max(0, wrongPresses);
+	const attempts = hits + wrong;
+	if (attempts === 0) return 100;
+	return Math.max(0, Math.min(100, Math.round((100 * hits) / attempts)));
+};
+
+export const updateLoopScore = (
+	previous: FollowLoopScore | null,
+	stepsCompleted: number,
+	wrongPresses: number,
+): FollowLoopScore => {
+	const last = followAccuracy(stepsCompleted, wrongPresses);
+	return {
+		last,
+		best: Math.max(previous?.best ?? 0, last),
+	};
+};
+
 export const autoLoopNotice = (loop: number): string =>
 	`Loop ${loop} done — starting loop ${loop + 1}…`;
+
+export const autoLoopLabel = (
+	loop: number,
+	score: FollowLoopScore | null,
+): string => {
+	if (!score) return `Loop ${loop}`;
+	if (score.last === score.best) {
+		return `Loop ${loop} · Best ${score.best}%`;
+	}
+	return `Loop ${loop} · Last ${score.last}% · Best ${score.best}%`;
+};
 
 export const followPrompt = (
 	state: SheetFollowState,

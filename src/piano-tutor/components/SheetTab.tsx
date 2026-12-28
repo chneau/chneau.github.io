@@ -747,7 +747,7 @@ export const SheetTab = ({
 		autoLoop,
 		setAutoLoop,
 		autoLoopActive,
-		loopNumber,
+		loopLabel,
 	} = useSheetFollowSession({
 		piece,
 		range,
@@ -851,7 +851,7 @@ export const SheetTab = ({
 				autoLoop={autoLoop}
 				onAutoLoopChange={setAutoLoop}
 				autoLoopActive={autoLoopActive}
-				loopNumber={loopNumber}
+				loopLabel={loopLabel}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}

@@ -6,6 +6,7 @@ import {
 	followPress,
 	initialSheetFollow,
 	type SheetFollowState,
+	type SheetFollowVerdict,
 } from "./sheet-follow";
 
 type StoredFollow = {
@@ -88,7 +89,11 @@ type SheetFollowController = {
 export const useSheetFollow = (
 	piece: Piece,
 	steps: readonly PracticeStep[],
-	onVerdict: (midi: number, wrong: boolean) => void,
+	onVerdict: (
+		midi: number,
+		wrong: boolean,
+		verdict: SheetFollowVerdict,
+	) => void,
 	hand: HandMode = "both",
 	scopeKey?: string,
 ): SheetFollowController => {
@@ -173,7 +178,7 @@ export const useSheetFollow = (
 			stateRef.current = outcome.state;
 			setState(outcome.state);
 			persist(outcome.state);
-			onVerdict(midi, outcome.verdict === "wrong");
+			onVerdict(midi, outcome.verdict === "wrong", outcome.verdict);
 		},
 		[steps, persist, onVerdict],
 	);

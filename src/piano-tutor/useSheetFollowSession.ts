@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import {
 	groupSteps,
@@ -9,15 +9,38 @@ import {
 	type PracticeStep,
 } from "./pieces";
 import {
+	autoLoopLabel,
 	autoLoopNotice,
+	type FollowLoopScore,
 	followPrompt,
 	remainingMidis,
 	type SheetFollowScope,
+	type SheetFollowVerdict,
+	updateLoopScore,
 } from "./sheet-follow";
 import { useSheetFollow } from "./useSheetFollow";
 
 const NO_MIDIS: readonly number[] = [];
 const AUTO_LOOP_DELAY_MS = 1400;
+
+type LoopProgress = {
+	readonly key: string;
+	readonly count: number;
+	readonly last: number | null;
+	readonly best: number | null;
+};
+
+const loopProgressFor = (key: string): LoopProgress => ({
+	key,
+	count: 0,
+	last: null,
+	best: null,
+});
+
+const loopScoreOf = (progress: LoopProgress): FollowLoopScore | null =>
+	progress.last !== null && progress.best !== null
+		? { last: progress.last, best: progress.best }
+		: null;
 
 const scopeFor = (
 	stored: SheetFollowScope,
@@ -93,12 +116,71 @@ export const useSheetFollowSession = ({
 		() => fullIndexFor(steps, allSteps),
 		[allSteps, steps],
 	);
+	const loopContext = `${piece.id}:${range.key}:${hand}:${scope}`;
+	const statsRef = useRef({ wrong: 0, start: 0 });
+	const [loopState, setLoopState] = useState<LoopProgress>(() =>
+		loopProgressFor(loopContext),
+	);
+	const currentLoop =
+		loopState.key === loopContext ? loopState : loopProgressFor(loopContext);
+	if (loopState.key !== loopContext) {
+		setLoopState(currentLoop);
+	}
+	useEffect(() => {
+		statsRef.current = { wrong: 0, start: 0 };
+	}, [loopContext]);
+	const recordLoopScore = useCallback(
+		(stepsCompleted: number, wrongPresses: number) => {
+			setLoopState((previous) => {
+				const base =
+					previous.key === loopContext
+						? previous
+						: loopProgressFor(loopContext);
+				const score = updateLoopScore(
+					loopScoreOf(base),
+					stepsCompleted,
+					wrongPresses,
+				);
+				return { ...base, last: score.last, best: score.best };
+			});
+		},
+		[loopContext],
+	);
+	const handleFollowVerdict = useCallback(
+		(midi: number, wrong: boolean, verdict: SheetFollowVerdict) => {
+			if (wrong) {
+				statsRef.current = {
+					...statsRef.current,
+					wrong: statsRef.current.wrong + 1,
+				};
+			}
+			onVerdict(midi, wrong);
+			if (verdict === "done") {
+				recordLoopScore(
+					steps.length - statsRef.current.start,
+					statsRef.current.wrong,
+				);
+			}
+		},
+		[onVerdict, recordLoopScore, steps.length],
+	);
 	const { follow, setFollow, state, reset, startAt, press } = useSheetFollow(
 		piece,
 		steps,
-		onVerdict,
+		handleFollowVerdict,
 		hand,
 		sessionKeyFor(scope, range.key),
+	);
+	const resetFollow = useCallback(() => {
+		statsRef.current = { wrong: 0, start: 0 };
+		reset();
+	}, [reset]);
+	const startFollowAt = useCallback(
+		(index: number) => {
+			statsRef.current = { wrong: 0, start: index };
+			startAt(index);
+		},
+		[startAt],
 	);
 	const activeStep = follow ? steps[state.cursor] : undefined;
 	const activeBarIndex = activeStep
@@ -115,13 +197,10 @@ export const useSheetFollowSession = ({
 	const done = steps.length > 0 && state.cursor >= steps.length;
 	const autoLoopActive = autoLoopOn && scope === "section";
 	const loopPending = follow && autoLoopActive && done;
-	const loopContext = `${piece.id}:${range.key}:${hand}:${scope}`;
-	const [loopState, setLoopState] = useState({
-		key: loopContext,
-		count: 0,
-	});
-	const loopCount = loopState.key === loopContext ? loopState.count : 0;
-	const loopNumber = loopCount + 1;
+	const loopNumber = currentLoop.count + 1;
+	const loopLabel = autoLoopActive
+		? autoLoopLabel(loopNumber, loopScoreOf(currentLoop))
+		: null;
 	const prompt = loopPending
 		? autoLoopNotice(loopNumber)
 		: follow
@@ -134,14 +213,17 @@ export const useSheetFollowSession = ({
 	useEffect(() => {
 		if (!loopPending) return;
 		const timer = window.setTimeout(() => {
-			setLoopState((previous) => ({
-				key: loopContext,
-				count: (previous.key === loopContext ? previous.count : 0) + 1,
-			}));
-			reset();
+			setLoopState((previous) => {
+				const base =
+					previous.key === loopContext
+						? previous
+						: loopProgressFor(loopContext);
+				return { ...base, count: base.count + 1 };
+			});
+			resetFollow();
 		}, AUTO_LOOP_DELAY_MS);
 		return () => window.clearTimeout(timer);
-	}, [loopContext, loopPending, reset]);
+	}, [loopContext, loopPending, resetFollow]);
 	return {
 		follow,
 		setFollow,
@@ -155,12 +237,12 @@ export const useSheetFollowSession = ({
 		activeBarIndex,
 		highlightIndex,
 		doneIndices,
-		reset,
-		startAt,
+		reset: resetFollow,
+		startAt: startFollowAt,
 		press,
 		autoLoop: autoLoopOn,
 		setAutoLoop,
 		autoLoopActive,
-		loopNumber: autoLoopActive ? loopNumber : null,
+		loopLabel,
 	};
 };

@@ -40,7 +40,7 @@ type SheetFollowCardProps = {
 	readonly autoLoop: boolean;
 	readonly onAutoLoopChange: (on: boolean) => void;
 	readonly autoLoopActive: boolean;
-	readonly loopNumber: number | null;
+	readonly loopLabel: string | null;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
@@ -63,7 +63,7 @@ const FollowActivePanel = ({
 	sectionLabel,
 	remaining,
 	done,
-	loopNumber,
+	loopLabel,
 	hearRef,
 	startRef,
 	practiceRef,
@@ -76,7 +76,7 @@ const FollowActivePanel = ({
 	readonly sectionLabel: string;
 	readonly remaining: readonly number[];
 	readonly done: boolean;
-	readonly loopNumber: number | null;
+	readonly loopLabel: string | null;
 	readonly hearRef: RefObject<HTMLButtonElement | null>;
 	readonly startRef: RefObject<HTMLButtonElement | null>;
 	readonly practiceRef: RefObject<HTMLButtonElement | null>;
@@ -94,9 +94,9 @@ const FollowActivePanel = ({
 		>
 			{prompt}
 		</Text>
-		{loopNumber !== null ? (
+		{loopLabel !== null ? (
 			<Text size="xs" fw={600} c="violet" mt={4}>
-				Auto-loop · Loop {loopNumber}
+				{loopLabel}
 			</Text>
 		) : null}
 		<Group gap="xs" mt="sm">
@@ -314,7 +314,7 @@ export const SheetFollowCard = ({
 	autoLoop,
 	onAutoLoopChange,
 	autoLoopActive,
-	loopNumber,
+	loopLabel,
 	onRestart,
 	onPlayNote,
 	onOpenPractice,
@@ -416,7 +416,7 @@ export const SheetFollowCard = ({
 					sectionLabel={sectionLabel}
 					remaining={remaining}
 					done={done}
-					loopNumber={loopNumber}
+					loopLabel={loopLabel}
 					hearRef={hearRef}
 					startRef={startRef}
 					practiceRef={practiceRef}
