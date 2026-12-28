@@ -10,7 +10,7 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { Check, Mic } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	calibrateFromNoise,
 	noiseVerdict,
@@ -248,6 +248,13 @@ const NotesStep = ({
 export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 	const [phase, setPhase] = useState<"room" | "notes">("room");
 	const [noiseLevel, setNoiseLevel] = useState<number | null>(null);
+	const openerRef = useRef<HTMLElement | null>(
+		typeof document !== "undefined" &&
+			document.activeElement instanceof HTMLElement &&
+			document.activeElement !== document.body
+			? document.activeElement
+			: null,
+	);
 	const { status, start, stop, error, reloadCalibration } = microphone;
 	useEffect(() => {
 		if (status === "off") start();
@@ -256,9 +263,17 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 		setNoiseLevel(noise);
 		setPhase("notes");
 	}, []);
+	const closeAndRestoreFocus = () => {
+		onClose();
+		const opener = openerRef.current;
+		if (!opener?.isConnected) return;
+		window.requestAnimationFrame(() => {
+			if (opener.isConnected) opener.focus();
+		});
+	};
 	const handleClose = () => {
 		if (status === "requesting") stop();
-		onClose();
+		closeAndRestoreFocus();
 	};
 	const listening = status === "listening";
 	return (
@@ -314,7 +329,7 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 								});
 							}
 							reloadCalibration();
-							onClose();
+							closeAndRestoreFocus();
 						}}
 					/>
 				) : null}
