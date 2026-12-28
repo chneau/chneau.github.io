@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import {
 	groupSteps,
@@ -9,6 +9,7 @@ import {
 	type PracticeStep,
 } from "./pieces";
 import {
+	autoLoopNotice,
 	followPrompt,
 	remainingMidis,
 	type SheetFollowScope,
@@ -16,6 +17,7 @@ import {
 import { useSheetFollow } from "./useSheetFollow";
 
 const NO_MIDIS: readonly number[] = [];
+const AUTO_LOOP_DELAY_MS = 1400;
 
 const scopeFor = (
 	stored: SheetFollowScope,
@@ -77,6 +79,11 @@ export const useSheetFollowSession = ({
 		"piano-tutor:sheet-follow-scope",
 		"whole",
 	);
+	const [autoLoop, setAutoLoop] = usePersistentState<boolean>(
+		"piano-tutor:sheet-follow-auto-loop",
+		false,
+	);
+	const autoLoopOn = autoLoop === true;
 	const scope = scopeFor(storedScope, range.key);
 	const steps = useMemo(
 		() => followStepsFor(piece, allSteps, hand, scope, range),
@@ -106,11 +113,35 @@ export const useSheetFollowSession = ({
 		[follow, fullIndex, state.cursor],
 	);
 	const done = steps.length > 0 && state.cursor >= steps.length;
-	const prompt = follow ? followPrompt(state, steps, hand, scope) : undefined;
+	const autoLoopActive = autoLoopOn && scope === "section";
+	const loopPending = follow && autoLoopActive && done;
+	const loopContext = `${piece.id}:${range.key}:${hand}:${scope}`;
+	const [loopState, setLoopState] = useState({
+		key: loopContext,
+		count: 0,
+	});
+	const loopCount = loopState.key === loopContext ? loopState.count : 0;
+	const loopNumber = loopCount + 1;
+	const prompt = loopPending
+		? autoLoopNotice(loopNumber)
+		: follow
+			? followPrompt(state, steps, hand, scope)
+			: undefined;
 	const remaining = useMemo(
 		() => (follow ? remainingMidis(state, steps) : NO_MIDIS),
 		[follow, state, steps],
 	);
+	useEffect(() => {
+		if (!loopPending) return;
+		const timer = window.setTimeout(() => {
+			setLoopState((previous) => ({
+				key: loopContext,
+				count: (previous.key === loopContext ? previous.count : 0) + 1,
+			}));
+			reset();
+		}, AUTO_LOOP_DELAY_MS);
+		return () => window.clearTimeout(timer);
+	}, [loopContext, loopPending, reset]);
 	return {
 		follow,
 		setFollow,
@@ -127,5 +158,9 @@ export const useSheetFollowSession = ({
 		reset,
 		startAt,
 		press,
+		autoLoop: autoLoopOn,
+		setAutoLoop,
+		autoLoopActive,
+		loopNumber: autoLoopActive ? loopNumber : null,
 	};
 };

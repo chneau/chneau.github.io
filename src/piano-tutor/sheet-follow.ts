@@ -134,6 +134,9 @@ export const noteFollowFlags = (
 	return { current: false, done: false };
 };
 
+export const autoLoopNotice = (loop: number): string =>
+	`Loop ${loop} done — starting loop ${loop + 1}…`;
+
 export const followPrompt = (
 	state: SheetFollowState,
 	steps: readonly PracticeStep[],

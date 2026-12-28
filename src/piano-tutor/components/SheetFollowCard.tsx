@@ -13,7 +13,6 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import type { HandMode, PhraseRange, PracticeStep } from "../pieces";
 import {
-	followPrompt,
 	remainingMidis,
 	type SheetFollowScope,
 	type SheetFollowState,
@@ -37,6 +36,11 @@ type SheetFollowCardProps = {
 	readonly sections: readonly PhraseRange[];
 	readonly sectionKey: string;
 	readonly onSectionChange: (key: string) => void;
+	readonly prompt?: string;
+	readonly autoLoop: boolean;
+	readonly onAutoLoopChange: (on: boolean) => void;
+	readonly autoLoopActive: boolean;
+	readonly loopNumber: number | null;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
@@ -54,13 +58,12 @@ const FOLLOW_SCOPES = [
 ];
 
 const FollowActivePanel = ({
-	state,
-	steps,
-	hand,
+	prompt,
 	scope,
 	sectionLabel,
 	remaining,
 	done,
+	loopNumber,
 	hearRef,
 	startRef,
 	practiceRef,
@@ -68,13 +71,12 @@ const FollowActivePanel = ({
 	onPlayNote,
 	onOpenPractice,
 }: {
-	readonly state: SheetFollowState;
-	readonly steps: readonly PracticeStep[];
-	readonly hand: HandMode;
+	readonly prompt?: string;
 	readonly scope: SheetFollowScope;
 	readonly sectionLabel: string;
 	readonly remaining: readonly number[];
 	readonly done: boolean;
+	readonly loopNumber: number | null;
 	readonly hearRef: RefObject<HTMLButtonElement | null>;
 	readonly startRef: RefObject<HTMLButtonElement | null>;
 	readonly practiceRef: RefObject<HTMLButtonElement | null>;
@@ -90,8 +92,13 @@ const FollowActivePanel = ({
 			mt="sm"
 			className={`pt-follow__prompt${done ? " pt-follow__prompt--done" : ""}`}
 		>
-			{followPrompt(state, steps, hand, scope)}
+			{prompt}
 		</Text>
+		{loopNumber !== null ? (
+			<Text size="xs" fw={600} c="violet" mt={4}>
+				Auto-loop · Loop {loopNumber}
+			</Text>
+		) : null}
 		<Group gap="xs" mt="sm">
 			<Button
 				ref={hearRef}
@@ -144,6 +151,8 @@ const SheetScopeControl = ({
 	sectionKey,
 	onScopeChange,
 	onSectionChange,
+	autoLoop,
+	onAutoLoopChange,
 }: {
 	readonly scope: SheetFollowScope;
 	readonly sectionLabel: string;
@@ -151,6 +160,8 @@ const SheetScopeControl = ({
 	readonly sectionKey: string;
 	readonly onScopeChange: (scope: SheetFollowScope) => void;
 	readonly onSectionChange: (key: string) => void;
+	readonly autoLoop: boolean;
+	readonly onAutoLoopChange: (on: boolean) => void;
 }) => {
 	const pickerRef = useRef<HTMLInputElement | null>(null);
 	return (
@@ -194,6 +205,14 @@ const SheetScopeControl = ({
 						Only {sectionLabel.toLowerCase()} — stops after the last note in
 						this section.
 					</Text>
+					<Switch
+						size="sm"
+						mt="md"
+						checked={autoLoop}
+						onChange={(event) => onAutoLoopChange(event.currentTarget.checked)}
+						label="Auto-loop section"
+						description="Restart this section automatically after its last note."
+					/>
 				</>
 			) : (
 				<Text size="xs" c="dimmed" mt={4}>
@@ -291,6 +310,11 @@ export const SheetFollowCard = ({
 	sections,
 	sectionKey,
 	onSectionChange,
+	prompt,
+	autoLoop,
+	onAutoLoopChange,
+	autoLoopActive,
+	loopNumber,
 	onRestart,
 	onPlayNote,
 	onOpenPractice,
@@ -307,9 +331,11 @@ export const SheetFollowCard = ({
 	useLayoutEffect(() => {
 		if (remaining.length > 0) return;
 		if (document.activeElement !== hearRef.current) return;
-		const target = practiceRef.current ?? startRef.current;
+		const target = autoLoopActive
+			? startRef.current
+			: (practiceRef.current ?? startRef.current);
 		target?.focus();
-	}, [remaining.length]);
+	}, [remaining.length, autoLoopActive]);
 	const openCheck = () => {
 		if (
 			microphone.status !== "listening" &&
@@ -372,6 +398,8 @@ export const SheetFollowCard = ({
 					sectionKey={sectionKey}
 					onScopeChange={onScopeChange}
 					onSectionChange={onSectionChange}
+					autoLoop={autoLoop}
+					onAutoLoopChange={onAutoLoopChange}
 				/>
 			) : null}
 			{twoHands ? (
@@ -383,13 +411,12 @@ export const SheetFollowCard = ({
 			) : null}
 			{follow ? (
 				<FollowActivePanel
-					state={state}
-					steps={steps}
-					hand={hand}
+					prompt={prompt}
 					scope={scope}
 					sectionLabel={sectionLabel}
 					remaining={remaining}
 					done={done}
+					loopNumber={loopNumber}
 					hearRef={hearRef}
 					startRef={startRef}
 					practiceRef={practiceRef}

@@ -744,6 +744,10 @@ export const SheetTab = ({
 		reset: resetFollow,
 		startAt: startFollowFrom,
 		press: applyFollowNote,
+		autoLoop,
+		setAutoLoop,
+		autoLoopActive,
+		loopNumber,
 	} = useSheetFollowSession({
 		piece,
 		range,
@@ -843,6 +847,11 @@ export const SheetTab = ({
 				sections={followSections}
 				sectionKey={range.key}
 				onSectionChange={onRangeChange}
+				prompt={followStatus}
+				autoLoop={autoLoop}
+				onAutoLoopChange={setAutoLoop}
+				autoLoopActive={autoLoopActive}
+				loopNumber={loopNumber}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}

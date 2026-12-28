@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { PracticeStep } from "./pieces";
-import { followPrompt, initialSheetFollow } from "./sheet-follow";
+import {
+	autoLoopNotice,
+	followPrompt,
+	initialSheetFollow,
+} from "./sheet-follow";
 
 const step: PracticeStep = {
 	beat: 0,
@@ -35,6 +39,11 @@ describe("followPrompt", () => {
 		expect(followPrompt(doneState, [step], "left", "section")).toBe(
 			"Left hand section done — you played every note in it!",
 		);
+	});
+
+	test("announces the completed loop and next loop number", () => {
+		expect(autoLoopNotice(1)).toBe("Loop 1 done — starting loop 2…");
+		expect(autoLoopNotice(4)).toBe("Loop 4 done — starting loop 5…");
 	});
 
 	test("prompts the next note with section step counts", () => {
