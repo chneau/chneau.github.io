@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
 	appendRun,
+	DAILY_GOAL_RUNS,
+	dailyGoalProgress,
 	dayKey,
 	dayStreak,
 	EMPTY_LOG,
@@ -165,5 +167,46 @@ describe("practice log helpers", () => {
 	test("labels today with the current time", () => {
 		const now = localNoon(2026, 5, 15);
 		expect(whenLabel(now, now)).toContain("Today ");
+	});
+
+	test("tracks today's runs against the default daily goal", () => {
+		const now = localNoon(2026, 5, 15);
+		expect(DAILY_GOAL_RUNS).toBe(3);
+		expect(dailyGoalProgress([], now)).toEqual({
+			runs: 0,
+			goal: 3,
+			percent: 0,
+			met: false,
+		});
+		const log = [
+			run(localNoon(2026, 5, 14)),
+			run(localNoon(2026, 5, 15)),
+			run(localNoon(2026, 5, 15)),
+		];
+		expect(dailyGoalProgress(log, now)).toEqual({
+			runs: 2,
+			goal: 3,
+			percent: 67,
+			met: false,
+		});
+	});
+
+	test("marks the goal met, clamps progress and supports custom goals", () => {
+		const now = localNoon(2026, 5, 15);
+		const log = Array.from({ length: 4 }, () => run(localNoon(2026, 5, 15)));
+		expect(dailyGoalProgress(log, now)).toEqual({
+			runs: 4,
+			goal: 3,
+			percent: 100,
+			met: true,
+		});
+		expect(dailyGoalProgress(log, now, 5)).toEqual({
+			runs: 4,
+			goal: 5,
+			percent: 80,
+			met: false,
+		});
+		expect(dailyGoalProgress(log, now, 0).goal).toBe(DAILY_GOAL_RUNS);
+		expect(dailyGoalProgress(log, now, Number.NaN).goal).toBe(DAILY_GOAL_RUNS);
 	});
 });

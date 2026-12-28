@@ -28,6 +28,8 @@ import {
 	singleHandInRange,
 } from "../pieces";
 import {
+	type DailyGoalProgress,
+	dailyGoalProgress,
 	dayStreak,
 	type PracticeLog,
 	type PracticeRun,
@@ -43,6 +45,7 @@ import {
 	sectionBestFor,
 	sectionBestForHand,
 	sectionLearned,
+	starRatingFor,
 	suggestNextRange,
 } from "../progress";
 import { type TrickyCounts, topTricky } from "../tricky";
@@ -50,6 +53,7 @@ import type { MicrophoneController } from "../useMicrophone";
 import type { MidiController } from "../useMidiInput";
 import { ConfirmButton } from "./ConfirmButton";
 import { MicCheckModal } from "./MicCheckModal";
+import { StarRating } from "./StarRating";
 
 const MicMeter = ({
 	microphone,
@@ -419,6 +423,7 @@ const SectionList = ({
 						best === 0 && hand !== "both"
 							? sectionBestFor(progress, entry.key, "both")
 							: 0;
+					const stars = starRatingFor(best > 0 ? best : bothBest);
 					const partialHand =
 						hand === "both" && !learned
 							? sectionBestFor(progress, entry.key, "right") >=
@@ -464,6 +469,7 @@ const SectionList = ({
 										<span className="sr-only">learned</span>
 									</>
 								) : null}
+								{stars > 0 ? <StarRating stars={stars} size={11} /> : null}
 								{best > 0
 									? `${best}%`
 									: bothBest > 0
@@ -617,6 +623,34 @@ const PracticeRunItem = ({
 	);
 };
 
+const DailyGoalIndicator = ({ goal }: { readonly goal: DailyGoalProgress }) => (
+	<div className="pt-goal">
+		<Group justify="space-between" align="baseline" gap="xs">
+			<Text size="xs" c="dimmed" fw={600}>
+				Daily goal
+			</Text>
+			<Text size="xs" fw={600} c={goal.met ? "green" : undefined}>
+				{goal.met
+					? `Goal met · ${goal.runs}/${goal.goal} runs`
+					: `${goal.runs} of ${goal.goal} runs today`}
+			</Text>
+		</Group>
+		<ProgressRoot size="xs" radius="xl" mt={4}>
+			<ProgressSection
+				value={goal.percent}
+				color={goal.met ? "teal" : "violet"}
+				withAria={false}
+				role="progressbar"
+				aria-label="Daily practice goal"
+				aria-valuemin={0}
+				aria-valuemax={goal.goal}
+				aria-valuenow={Math.min(goal.runs, goal.goal)}
+				aria-valuetext={`${goal.runs} of ${goal.goal} runs today${goal.met ? ", goal met" : ""}`}
+			/>
+		</ProgressRoot>
+	</div>
+);
+
 type PracticeLogCardProps = {
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
@@ -632,6 +666,7 @@ const PracticeLogCard = ({
 }: PracticeLogCardProps) => {
 	const now = Date.now();
 	const todayRuns = runsOnDay(log, now);
+	const goal = dailyGoalProgress(log, now);
 	const streak = dayStreak(log, now);
 	const days = recentDays(log, now, 7);
 	const allRuns = recentRuns(log, log.length);
@@ -645,7 +680,7 @@ const PracticeLogCard = ({
 				<Text fw={600} ref={headingRef} tabIndex={-1}>
 					Practice log
 				</Text>
-				<Badge variant="light">
+				<Badge variant="light" color={goal.met ? "green" : undefined}>
 					{todayRuns} {todayRuns === 1 ? "run" : "runs"} today
 				</Badge>
 			</Group>
@@ -673,6 +708,7 @@ const PracticeLogCard = ({
 					</li>
 				))}
 			</ol>
+			{log.length > 0 ? <DailyGoalIndicator goal={goal} /> : null}
 			<div className="pt-stats pt-stats--pair">
 				<div>
 					<span>Day streak</span>

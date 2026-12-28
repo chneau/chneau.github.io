@@ -19,7 +19,15 @@ export type DayDot = {
 
 export const EMPTY_LOG: PracticeLog = [];
 export const MAX_LOGGED_RUNS = 300;
+export const DAILY_GOAL_RUNS = 3;
 const DAY_LETTERS = "SMTWTFS";
+
+export type DailyGoalProgress = {
+	readonly runs: number;
+	readonly goal: number;
+	readonly percent: number;
+	readonly met: boolean;
+};
 
 const parseRun = (value: unknown): PracticeRun | null => {
 	if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -84,6 +92,22 @@ export const dayKey = (timestamp: number): string => {
 export const runsOnDay = (log: PracticeLog, now: number): number => {
 	const key = dayKey(now);
 	return log.filter((run) => dayKey(run.at) === key).length;
+};
+
+export const dailyGoalProgress = (
+	log: PracticeLog,
+	now: number,
+	goal: number = DAILY_GOAL_RUNS,
+): DailyGoalProgress => {
+	const safeGoal =
+		Number.isFinite(goal) && goal >= 1 ? Math.floor(goal) : DAILY_GOAL_RUNS;
+	const runs = runsOnDay(log, now);
+	return {
+		runs,
+		goal: safeGoal,
+		percent: Math.min(100, Math.round((runs / safeGoal) * 100)),
+		met: runs >= safeGoal,
+	};
 };
 
 export const recentRuns = (

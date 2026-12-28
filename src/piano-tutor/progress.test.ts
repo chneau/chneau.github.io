@@ -6,6 +6,7 @@ import {
 	EMPTY_PROGRESS,
 	handBestAccuracy,
 	LEARNED_THRESHOLD,
+	MAX_STARS,
 	type PieceProgress,
 	type ProgressMap,
 	parseProgressMap,
@@ -15,6 +16,9 @@ import {
 	sectionKeyFor,
 	sectionLearned,
 	sectionMastered,
+	sectionStars,
+	starRatingFor,
+	starRatingLabel,
 	suggestNextRange,
 } from "./progress";
 
@@ -249,6 +253,44 @@ describe("handBestAccuracy", () => {
 		expect(handBestAccuracy(rightOnlyPiece, progress, "both")).toBe(88);
 		expect(handBestAccuracy(rightOnlyPiece, progress, "right")).toBe(85);
 		expect(handBestAccuracy(rightOnlyPiece, progress, "left")).toBe(0);
+	});
+});
+
+describe("star ratings", () => {
+	test("awards stars at 70, 85 and 95 accuracy thresholds", () => {
+		expect(MAX_STARS).toBe(3);
+		expect(starRatingFor(-1)).toBe(0);
+		expect(starRatingFor(0)).toBe(0);
+		expect(starRatingFor(69.99)).toBe(0);
+		expect(starRatingFor(70)).toBe(1);
+		expect(starRatingFor(84.99)).toBe(1);
+		expect(starRatingFor(85)).toBe(2);
+		expect(starRatingFor(94.99)).toBe(2);
+		expect(starRatingFor(95)).toBe(3);
+		expect(starRatingFor(100)).toBe(3);
+		expect(starRatingFor(120)).toBe(3);
+	});
+
+	test("formats clear star labels and reads section bests per hand", () => {
+		expect(starRatingLabel(0)).toBe("0 of 3 stars");
+		expect(starRatingLabel(2)).toBe("2 of 3 stars");
+		expect(starRatingLabel(9)).toBe("3 of 3 stars");
+		const progress = progressWith({
+			"phrase-0": 90,
+			"phrase-0:left": 85,
+			"phrase-0:right": 50,
+		});
+		expect(sectionStars(progress, "phrase-0")).toBe(2);
+		expect(sectionStars(progress, "phrase-0", "left")).toBe(2);
+		expect(sectionStars(progress, "phrase-0", "right")).toBe(0);
+		expect(
+			sectionStars(
+				progressWith({ "phrase-0": 60, "phrase-0:right": 95 }),
+				"phrase-0",
+				"right",
+				"right",
+			),
+		).toBe(3);
 	});
 });
 

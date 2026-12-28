@@ -32,6 +32,8 @@ import {
 	sectionBestFor,
 	sectionBestForHand,
 	sectionLearned,
+	starRatingFor,
+	starRatingLabel,
 } from "../progress";
 import {
 	type BestFollowScores,
@@ -52,6 +54,7 @@ import { type SheetPrintScope, useSheetPrint } from "../useSheetPrint";
 import { EngravedSheet, SectionPrintSheet } from "./EngravedSheet";
 import { Keyboard, type KeyFlash } from "./Keyboard";
 import { SheetFollowCard } from "./SheetFollowCard";
+import { StarRating } from "./StarRating";
 
 const SheetSectionPrint = ({
 	active,
@@ -506,12 +509,12 @@ const SheetKeysCard = ({
 	</Card>
 );
 
-const jumpLabelFor = (
+const jumpInfoFor = (
 	entry: PhraseRange,
 	piece: Piece,
 	progress: PieceProgress,
 	hand: HandMode,
-): string => {
+): { readonly label: string; readonly stars: number } => {
 	const learned = sectionLearned(
 		progress,
 		entry.key,
@@ -546,7 +549,10 @@ const jumpLabelFor = (
 			: bothBest > 0
 				? ` · Both ${bothBest}%`
 				: partial;
-	return `${mark}${entry.label}${suffix}`;
+	return {
+		label: `${mark}${entry.label}${suffix}`,
+		stars: starRatingFor(ownBest > 0 ? ownBest : bothBest),
+	};
 };
 
 const SheetJumpCard = ({
@@ -576,20 +582,28 @@ const SheetJumpCard = ({
 			</Text>
 			<Group gap="xs">
 				{ranges.map((entry) => {
+					const info = jumpInfoFor(entry, piece, sectionProgress, hand);
 					const label = followSectionOptionLabel(
-						jumpLabelFor(entry, piece, sectionProgress, hand),
+						info.label,
 						bestFollowScore(bestScores, piece.id, entry.key, hand),
 					);
+					const starText =
+						info.stars > 0 ? ` · ${starRatingLabel(info.stars)}` : "";
 					return (
 						<Button
 							key={entry.key}
 							size="xs"
 							variant={entry.key === range.key ? "filled" : "light"}
 							aria-pressed={entry.key === range.key}
-							aria-label={`${label} — practise ${entry.label}${handSpoken}`}
+							aria-label={`${label}${starText} — practise ${entry.label}${handSpoken}`}
 							onClick={() => onPracticeRange(entry.key)}
 						>
-							{label}
+							<span className="pt-jump__content">
+								<span>{label}</span>
+								{info.stars > 0 ? (
+									<StarRating stars={info.stars} size={11} />
+								) : null}
+							</span>
 						</Button>
 					);
 				})}

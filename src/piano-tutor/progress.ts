@@ -71,6 +71,18 @@ export const parseProgressMap = (raw: string): ProgressMap => {
 };
 
 export const LEARNED_THRESHOLD = 70;
+export const MAX_STARS = 3;
+export const STAR_THRESHOLDS = [
+	{ accuracy: 95, stars: 3 },
+	{ accuracy: 85, stars: 2 },
+	{ accuracy: 70, stars: 1 },
+] as const;
+
+export const starRatingFor = (accuracy: number): number =>
+	STAR_THRESHOLDS.find((entry) => accuracy >= entry.accuracy)?.stars ?? 0;
+
+export const starRatingLabel = (stars: number): string =>
+	`${Math.max(0, Math.min(MAX_STARS, Math.round(stars)))} of ${MAX_STARS} stars`;
 
 export const sectionKeyFor = (rangeKey: string, hand: HandMode): string =>
 	hand === "both" ? rangeKey : `${rangeKey}:${hand}`;
@@ -94,6 +106,14 @@ export const sectionBestForHand = (
 	if (hand === "both" || onlyHand !== hand) return own;
 	return Math.max(own, sectionBestFor(progress, rangeKey, "both"));
 };
+
+export const sectionStars = (
+	progress: PieceProgress,
+	rangeKey: string,
+	hand: HandMode = "both",
+	onlyHand: SingleHand | null = null,
+): number =>
+	starRatingFor(sectionBestForHand(progress, rangeKey, hand, onlyHand));
 
 export const sectionMastered = (
 	progress: PieceProgress,

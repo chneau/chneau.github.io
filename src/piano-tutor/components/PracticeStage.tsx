@@ -33,11 +33,12 @@ import {
 	leadNoteOf,
 	loopHint,
 } from "../practice-view";
-import { LEARNED_THRESHOLD } from "../progress";
+import { LEARNED_THRESHOLD, starRatingFor } from "../progress";
 import { type TrickyCounts, trickyMidis } from "../tricky";
 import { StageSheet } from "./EngravedSheet";
 import { Keyboard } from "./Keyboard";
 import { StageCanvas } from "./StageCanvas";
+import { StarRating } from "./StarRating";
 import type { PracticeSession } from "./usePracticeSession";
 
 const focusableIn = (dialog: HTMLDialogElement): readonly HTMLElement[] =>
@@ -221,6 +222,13 @@ const PracticeFinishedOverlay = ({
 		<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
 			accuracy
 		</Text>
+		<div className="pt-overlay__rating">
+			<StarRating
+				stars={starRatingFor(Math.max(sectionBest, accuracy))}
+				size={22}
+				visibleLabel
+			/>
+		</div>
 		<Group justify="center" gap={6} mt="sm">
 			<Badge variant="light" color="green">
 				{snapshot.hits} / {total} complete
