@@ -250,7 +250,12 @@ export const SongPicker = ({
 								<Text size="sm" fw={600} truncate>
 									{entry.title}
 								</Text>
-								<Text size="xs" c="dimmed" truncate>
+								<Text
+									size="xs"
+									c="dimmed"
+									truncate
+									className="pt-songopt__meta"
+								>
 									{entry.composer} · {entry.bpm} BPM
 									{hasBothHands(entry) ? " · Both hands" : ""}
 								</Text>
@@ -261,7 +266,12 @@ export const SongPicker = ({
 										All learned
 									</Badge>
 								) : best > 0 ? (
-									<Text size="xs" fw={600} c="green">
+									<Text
+										size="xs"
+										fw={600}
+										c="green"
+										className="pt-songopt__best"
+									>
 										Best {best}%
 									</Text>
 								) : null}
