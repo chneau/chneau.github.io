@@ -15,6 +15,7 @@ import {
 	BookOpen,
 	CaseSensitive,
 	Ear,
+	Fingerprint,
 	Hand,
 	Lightbulb,
 	Metronome,
@@ -111,6 +112,7 @@ type PracticeTabProps = {
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
+	readonly fingerHints: boolean;
 	readonly progress: PieceProgress;
 	readonly log: PracticeLog;
 	readonly pieces: readonly Piece[];
@@ -125,6 +127,7 @@ type PracticeTabProps = {
 	readonly onToggleMetronome: () => void;
 	readonly onToggleLoopDrill: () => void;
 	readonly onToggleFollowRestart: () => void;
+	readonly onToggleFingerHints: () => void;
 	readonly onClearTricky: () => void;
 	readonly onClearLog: () => void;
 	readonly onResetProgress: () => void;
@@ -148,6 +151,7 @@ type ControlsProps = {
 	readonly otherHandOn: boolean;
 	readonly onToggleOtherHand: () => void;
 	readonly showSheet: boolean;
+	readonly fingerHints: boolean;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
@@ -167,6 +171,7 @@ type ControlsProps = {
 	readonly onToggleSheet: () => void;
 	readonly onToggleLetters: () => void;
 	readonly onToggleFollowRestart: () => void;
+	readonly onToggleFingerHints: () => void;
 	readonly onHear: () => void;
 };
 
@@ -377,6 +382,7 @@ const ControlGroup = ({
 	otherHandOn,
 	onToggleOtherHand,
 	showSheet,
+	fingerHints,
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
@@ -392,6 +398,7 @@ const ControlGroup = ({
 	onToggleSheet,
 	onToggleLetters,
 	onToggleFollowRestart,
+	onToggleFingerHints,
 }: ControlGroupProps) => (
 	<Group gap="xs" w={{ base: "100%", sm: "auto" }} style={{ flexWrap: "wrap" }}>
 		<ToggleButton
@@ -436,6 +443,16 @@ const ControlGroup = ({
 			onClick={onToggleLetters}
 		>
 			<CaseSensitive size={16} />
+		</ToggleButton>
+		<ToggleButton
+			active={fingerHints}
+			labelOff="Finger hints off — show finger numbers on the next keys"
+			labelOn="Finger hints on — finger numbers appear on the next keys"
+			ariaOff="Show finger hints"
+			ariaOn="Hide finger hints"
+			onClick={onToggleFingerHints}
+		>
+			<Fingerprint size={16} />
 		</ToggleButton>
 		{mode === "follow" ? (
 			<ToggleButton
@@ -556,6 +573,7 @@ const PracticeControls = ({
 	otherHandOn,
 	onToggleOtherHand,
 	showSheet,
+	fingerHints,
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
@@ -575,6 +593,7 @@ const PracticeControls = ({
 	onToggleSheet,
 	onToggleLetters,
 	onToggleFollowRestart,
+	onToggleFingerHints,
 	onHear,
 }: ControlsProps) => {
 	const [settingsOpen, setSettingsOpen] = useState(false);
@@ -599,6 +618,7 @@ const PracticeControls = ({
 		otherHandOn,
 		onToggleOtherHand,
 		showSheet,
+		fingerHints,
 		soundOn,
 		metronomeOn,
 		restartOnWrong,
@@ -617,6 +637,7 @@ const PracticeControls = ({
 		onToggleSheet,
 		onToggleLetters,
 		onToggleFollowRestart,
+		onToggleFingerHints,
 	};
 	return (
 		<>
@@ -711,6 +732,34 @@ const PracticeControls = ({
 	);
 };
 
+const PracticeIntro = ({ onDismiss }: { readonly onDismiss: () => void }) => (
+	<Alert
+		variant="light"
+		color="violet"
+		className="pt-intro"
+		title="New here? Three easy steps"
+		withCloseButton
+		closeButtonLabel="Dismiss getting started tips"
+		onClose={onDismiss}
+		icon={<Lightbulb size={18} />}
+	>
+		<ol className="pt-intro__steps">
+			<li>
+				Press <strong>Listen</strong> to hear the section once.
+			</li>
+			<li>
+				Press <strong>Play</strong> in <em>Wait for me</em> and play the glowing
+				key — the notes wait for you.
+			</li>
+			<li>
+				Try <em>Follow me</em> to let the roll move with your own playing, or{" "}
+				<em>Keep time</em> for a steady beat — and <strong>By ear</strong> for a
+				quiz.
+			</li>
+		</ol>
+	</Alert>
+);
+
 export const PracticeTab = ({
 	piece,
 	fullPiece,
@@ -732,6 +781,7 @@ export const PracticeTab = ({
 	soundOn,
 	metronomeOn,
 	restartOnWrong,
+	fingerHints,
 	progress,
 	log,
 	pieces,
@@ -746,6 +796,7 @@ export const PracticeTab = ({
 	onToggleMetronome,
 	onToggleLoopDrill,
 	onToggleFollowRestart,
+	onToggleFingerHints,
 	onClearTricky,
 	onClearLog,
 	onResetProgress,
@@ -878,31 +929,7 @@ export const PracticeTab = ({
 		<div className="pt-practice">
 			<div className="pt-practice__main">
 				{introDone ? null : (
-					<Alert
-						variant="light"
-						color="violet"
-						className="pt-intro"
-						title="New here? Three easy steps"
-						withCloseButton
-						closeButtonLabel="Dismiss getting started tips"
-						onClose={() => setIntroDone(true)}
-						icon={<Lightbulb size={18} />}
-					>
-						<ol className="pt-intro__steps">
-							<li>
-								Press <strong>Listen</strong> to hear the section once.
-							</li>
-							<li>
-								Press <strong>Play</strong> in <em>Wait for me</em> and play the
-								glowing key — the notes wait for you.
-							</li>
-							<li>
-								Try <em>Follow me</em> to let the roll move with your own
-								playing, or <em>Keep time</em> for a steady beat — and{" "}
-								<strong>By ear</strong> for a quiz.
-							</li>
-						</ol>
-					</Alert>
+					<PracticeIntro onDismiss={() => setIntroDone(true)} />
 				)}
 				<MobileSectionPicker
 					ranges={ranges}
@@ -925,6 +952,7 @@ export const PracticeTab = ({
 					otherHandOn={otherHandOn}
 					onToggleOtherHand={onToggleOtherHand}
 					showSheet={sheetOn}
+					fingerHints={fingerHints}
 					soundOn={soundOn}
 					metronomeOn={metronomeOn}
 					restartOnWrong={restartOnWrong}
@@ -945,6 +973,7 @@ export const PracticeTab = ({
 					onToggleLoopDrill={onToggleLoopDrill}
 					onToggleSheet={() => setSheetOn(!sheetOn)}
 					onToggleFollowRestart={onToggleFollowRestart}
+					onToggleFingerHints={onToggleFingerHints}
 				/>
 				<StageArea
 					hand={hand}
@@ -964,6 +993,7 @@ export const PracticeTab = ({
 					tempoBpm={Math.round(piece.bpm * speed)}
 					showSheet={sheetOn}
 					showLetters={showLetters}
+					fingerHints={fingerHints}
 					onNextSection={onNextSection}
 				/>
 				<PracticeHint

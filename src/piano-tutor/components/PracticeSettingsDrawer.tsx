@@ -9,6 +9,7 @@ import {
 import {
 	BookOpen,
 	CaseSensitive,
+	Fingerprint,
 	Hand,
 	Metronome,
 	Mic,
@@ -35,6 +36,7 @@ export type PracticeControlSettings = {
 	readonly otherHandOn: boolean;
 	readonly onToggleOtherHand: () => void;
 	readonly showSheet: boolean;
+	readonly fingerHints: boolean;
 	readonly soundOn: boolean;
 	readonly metronomeOn: boolean;
 	readonly restartOnWrong: boolean;
@@ -50,6 +52,7 @@ export type PracticeControlSettings = {
 	readonly onToggleSheet: () => void;
 	readonly onToggleLetters: () => void;
 	readonly onToggleFollowRestart: () => void;
+	readonly onToggleFingerHints: () => void;
 };
 
 const SettingsHeading = ({
@@ -92,6 +95,7 @@ export const PracticeSettingsDrawer = ({
 		otherHandOn,
 		onToggleOtherHand,
 		showSheet,
+		fingerHints,
 		soundOn,
 		metronomeOn,
 		restartOnWrong,
@@ -107,6 +111,7 @@ export const PracticeSettingsDrawer = ({
 		onToggleSheet,
 		onToggleLetters,
 		onToggleFollowRestart,
+		onToggleFingerHints,
 	} = settings;
 	return (
 		<Drawer
@@ -230,6 +235,19 @@ export const PracticeSettingsDrawer = ({
 							</span>
 						}
 						description="Show letters under every note."
+					/>
+					<Switch
+						size="lg"
+						className="pt-settings__toggle"
+						checked={fingerHints}
+						onChange={onToggleFingerHints}
+						label={
+							<span className="pt-settings__label">
+								<Fingerprint size={16} />
+								Finger hints
+							</span>
+						}
+						description="Show 1–5 finger numbers on the next keys (thumb = 1, pinky = 5)."
 					/>
 					{mode === "follow" ? (
 						<Switch

@@ -22,6 +22,7 @@ import {
 } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { playChime, playTone, primeAudio } from "../audio";
+import { fingerHintsForSteps } from "../fingering";
 import { useNoteInput } from "../note-input";
 import { groupSteps, uniqueMidis } from "../pieces";
 import { starRatingFor } from "../progress";
@@ -59,7 +60,11 @@ const promptFor = (
 	return `Read the sheet, then play the glowing ${target}.`;
 };
 
-export const SightReadingTab = () => {
+export const SightReadingTab = ({
+	fingerHints,
+}: {
+	readonly fingerHints: boolean;
+}) => {
 	const { subscribe } = useNoteInput();
 	const [storedDifficulty, setStoredDifficulty] = usePersistentState<string>(
 		"piano-tutor:sight-difficulty",
@@ -82,6 +87,10 @@ export const SightReadingTab = () => {
 		[exercise.piece.notes],
 	);
 	const totalNotes = useMemo(() => totalSightNotes(steps), [steps]);
+	const stepFingerHints = useMemo(
+		() => (fingerHints ? fingerHintsForSteps(steps) : []),
+		[fingerHints, steps],
+	);
 	const [run, setRun] = useState<SightRun>(() => initialSightRun());
 	const runRef = useRef(run);
 	const [notice, setNotice] = useState<
@@ -158,6 +167,8 @@ export const SightReadingTab = () => {
 
 	const currentStep =
 		run.status === "active" ? steps[run.stepIndex] : undefined;
+	const currentFingerHints =
+		run.status === "active" ? stepFingerHints[run.stepIndex] : undefined;
 	const matchedNotes = new Set(run.matched);
 	const expected =
 		currentStep?.midis.filter((midi) => !matchedNotes.has(midi)) ?? [];
@@ -269,6 +280,7 @@ export const SightReadingTab = () => {
 						label={`Sight-reading keyboard for ${exercise.piece.origin}`}
 						used={uniqueMidis(exercise.piece.notes)}
 						expected={expected}
+						fingerHints={currentFingerHints}
 						flash={flash}
 						keyboardEnabled={run.status === "active"}
 						onStrike={handleStrike}

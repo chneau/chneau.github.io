@@ -17,6 +17,7 @@ const chipsFor = ({
 	otherHandOn,
 	metronomeOn,
 	restartOnWrong,
+	fingerHints,
 	micStatus,
 	soundOn,
 }: PracticeControlSettings): StatusChip[] => {
@@ -40,6 +41,9 @@ const chipsFor = ({
 	}
 	if (mode === "follow" && restartOnWrong) {
 		chips.push({ key: "restart", label: "Restart on slip" });
+	}
+	if (fingerHints) {
+		chips.push({ key: "fingers", label: "Finger hints" });
 	}
 	if (mode === "tempo" && metronomeOn) {
 		chips.push({ key: "metronome", label: "Metronome" });

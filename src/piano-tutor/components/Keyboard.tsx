@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { FingerHint } from "../fingering";
 import { keyboardLayout, noteName } from "../pieces";
 import { hasBlockingDialog, isTypingTarget } from "../typing-target";
 
@@ -43,6 +44,7 @@ type KeyboardProps = {
 	readonly label: string;
 	readonly expected?: readonly number[];
 	readonly used?: readonly number[];
+	readonly fingerHints?: ReadonlyMap<number, FingerHint>;
 	readonly flash?: KeyFlash | null;
 	readonly keyboardEnabled?: boolean;
 	readonly onStrike?: (midi: number) => void;
@@ -54,6 +56,7 @@ export const Keyboard = ({
 	label,
 	expected,
 	used,
+	fingerHints,
 	flash,
 	keyboardEnabled = true,
 	onStrike,
@@ -214,13 +217,16 @@ export const Keyboard = ({
 		if (usedSet.has(key.midi)) classes.push("pt-key--used");
 		if (flash && flash.midi === key.midi)
 			classes.push(`pt-key--${flash.verdict}`);
+		const fingerHint = expectedSet.has(key.midi)
+			? fingerHints?.get(key.midi)
+			: undefined;
 		return (
 			<button
 				key={key.midi}
 				type="button"
 				className={classes.join(" ")}
 				style={{ left: `${key.x * 100}%`, width: `${key.width * 100}%` }}
-				aria-label={`${noteName(key.midi)} key`}
+				aria-label={`${noteName(key.midi)} key${fingerHint ? `, ${fingerHint.hand} hand finger ${fingerHint.finger}` : ""}`}
 				ref={(node) => {
 					if (node) {
 						keyRefs.current.set(key.midi, node);
@@ -235,6 +241,11 @@ export const Keyboard = ({
 					if (event.detail === 0) onStrike?.(key.midi);
 				}}
 			>
+				{fingerHint ? (
+					<span className="pt-key__finger" aria-hidden="true">
+						{fingerHint.finger}
+					</span>
+				) : null}
 				{keyboardEnabled && hints.has(key.midi) ? (
 					<span className="pt-key__hint" aria-hidden="true">
 						{hints.get(key.midi)}

@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { fingerHintsForSteps } from "../fingering";
 import {
 	beatCountLabel,
 	groupSteps,
@@ -526,6 +527,7 @@ type PracticeStageProps = {
 	readonly tempoBpm: number;
 	readonly showSheet: boolean;
 	readonly showLetters: boolean;
+	readonly fingerHints: boolean;
 	readonly onNextSection: () => void;
 };
 
@@ -546,6 +548,7 @@ export const PracticeStage = ({
 	tempoBpm,
 	showSheet,
 	showLetters,
+	fingerHints,
 	onNextSection,
 }: PracticeStageProps) => {
 	const { engine, snapshot, flash, toggle, playDemo, strike } = session;
@@ -588,6 +591,14 @@ export const PracticeStage = ({
 			),
 		[slice],
 	);
+	const stepFingerHints = useMemo(
+		() => (fingerHints ? fingerHintsForSteps(slice.steps) : []),
+		[fingerHints, slice.steps],
+	);
+	const currentFingerHints =
+		snapshot.status === "finished"
+			? undefined
+			: stepFingerHints[snapshot.stepIndex];
 
 	return (
 		<div className="pt-stagewrap">
@@ -637,6 +648,7 @@ export const PracticeStage = ({
 				label={`Piano keys for ${piece.title} — ${range.label}${hand === "both" ? "" : ` · ${hand} hand`}`}
 				used={usedMidis}
 				expected={expected}
+				fingerHints={currentFingerHints}
 				flash={flash}
 				onStrike={strike}
 			/>

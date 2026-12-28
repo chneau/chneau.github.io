@@ -274,6 +274,10 @@ const usePracticePreferences = () => {
 		"piano-tutor:metronome",
 		false,
 	);
+	const [fingerHints, setFingerHints] = usePersistentState<boolean>(
+		"piano-tutor:finger-hints",
+		false,
+	);
 	const [followRestart, setFollowRestart] = usePersistentState<boolean>(
 		"piano-tutor:follow-restart",
 		true,
@@ -290,6 +294,8 @@ const usePracticePreferences = () => {
 		setSoundOn,
 		metronomeOn,
 		setMetronomeOn,
+		fingerHints,
+		setFingerHints,
 		followRestart,
 		setFollowRestart,
 	};
@@ -312,6 +318,8 @@ const PianoTutorPage = () => {
 		setSoundOn,
 		metronomeOn,
 		setMetronomeOn,
+		fingerHints,
+		setFingerHints,
 		followRestart,
 		setFollowRestart,
 	} = usePracticePreferences();
@@ -507,6 +515,7 @@ const PianoTutorPage = () => {
 									soundOn={soundOn}
 									metronomeOn={metronomeOn}
 									restartOnWrong={followRestart}
+									fingerHints={fingerHints}
 									progress={pieceProgress}
 									log={recording.log}
 									pieces={pieces}
@@ -535,6 +544,7 @@ const PianoTutorPage = () => {
 										loopDrill.reset();
 										setFollowRestart(!followRestart);
 									}}
+									onToggleFingerHints={() => setFingerHints(!fingerHints)}
 									onClearTricky={() => recording.clearTricky(piece.id)}
 									onClearLog={recording.clearLog}
 									onResetProgress={handleResetProgress}
@@ -579,7 +589,7 @@ const PianoTutorPage = () => {
 							</Tabs.Panel>
 
 							<Tabs.Panel value="sight" pt={{ base: 8, sm: "md" }}>
-								<SightReadingTab />
+								<SightReadingTab fingerHints={fingerHints} />
 							</Tabs.Panel>
 						</Tabs>
 					</Stack>
