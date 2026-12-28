@@ -149,7 +149,7 @@ const wetHands: Piece = {
 	bpm: 74,
 	beatsPerBar: 4,
 	bars: 24,
-	range: [60, 84],
+	range: [64, 81],
 	difficulty: "Getting there",
 	blurb:
 		"The calm piano piece from Minecraft. Right-hand melody only — the backing track is left out.",

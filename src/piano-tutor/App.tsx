@@ -111,6 +111,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 				keys: ["Shift", "H"],
 				description: "Hear the next notes (follow on)",
 			},
+			{ keys: ["A–'"], description: "Play notes from the computer keyboard" },
+			{ keys: ["Z", "X"], description: "Shift the typing octave down / up" },
 		],
 	},
 	{
