@@ -16,6 +16,7 @@ import type { TrickyCounts } from "../tricky";
 import type { MicrophoneController } from "../useMicrophone";
 import { EarQuiz } from "./EarQuiz";
 import { EchoQuiz } from "./EchoQuiz";
+import { IntervalChordQuiz } from "./IntervalChordQuiz";
 import { MicCheckModal } from "./MicCheckModal";
 import { TunerCard } from "./TunerCard";
 
@@ -178,10 +179,13 @@ export const EarTab = ({
 					keyboardActive={activeQuiz === "echo"}
 					onActivate={() => activate("echo")}
 				/>
+				<IntervalChordQuiz
+					keyboardActive={activeQuiz === "interval"}
+					onActivate={() => activate("interval")}
+				/>
 				<fieldset
 					aria-label="Tuner"
 					style={{
-						gridColumn: "1 / -1",
 						border: 0,
 						padding: 0,
 						margin: 0,

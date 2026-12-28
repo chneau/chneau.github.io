@@ -1,6 +1,6 @@
 import { removePersisted } from "../shared/hooks/usePersistentState";
 
-export type EarQuizId = "ear" | "echo";
+export type EarQuizId = "ear" | "echo" | "interval";
 
 export type EarActiveQuiz = EarQuizId | null;
 
