@@ -52,7 +52,9 @@ export const registerServiceWorker = () => {
 
 	window.addEventListener("load", () => {
 		const scriptUrl = `/sw.js?v=${encodeURIComponent(buildToken())}`;
-		const baseline = navigator.serviceWorker.controller?.scriptURL ?? scriptUrl;
+		const absoluteScriptUrl = new URL(scriptUrl, window.location.origin).href;
+		const baseline =
+			navigator.serviceWorker.controller?.scriptURL ?? absoluteScriptUrl;
 		let reloaded = false;
 		const reloadIfUpdated = () => {
 			if (reloaded) return;
@@ -71,18 +73,29 @@ export const registerServiceWorker = () => {
 				scope: "/",
 			})
 			.then((registration) => {
+				const activateWaiting = () => {
+					registration.waiting?.postMessage({ type: "SKIP_WAITING" });
+				};
 				const checkForUpdate = () => {
 					if (document.visibilityState === "hidden") return;
-					registration.update().catch(() => {});
+					registration
+						.update()
+						.then(activateWaiting)
+						.catch(() => {});
 				};
-				registration.update().catch(() => {});
+				registration
+					.update()
+					.then(activateWaiting)
+					.catch(() => {});
 				reloadIfUpdated();
 				registration.addEventListener("updatefound", () => {
 					registration.installing?.addEventListener("statechange", () => {
 						if (registration.active) announceScope(registration);
+						window.setTimeout(activateWaiting, 0);
 					});
 				});
 				announceScope(registration);
+				activateWaiting();
 				document.addEventListener("visibilitychange", checkForUpdate);
 				window.addEventListener("focus", checkForUpdate);
 				window.addEventListener("online", checkForUpdate);
