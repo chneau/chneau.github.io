@@ -773,6 +773,8 @@ export const SheetTab = ({
 		loopLabel,
 		loopNewBest,
 		bestScores,
+		sectionBest,
+		clearSectionBest,
 	} = useSheetFollowSession({
 		piece,
 		range,
@@ -886,6 +888,8 @@ export const SheetTab = ({
 				autoLoopActive={autoLoopActive}
 				loopLabel={loopLabel}
 				loopNewBest={loopNewBest}
+				sectionBest={sectionBest}
+				onClearBest={clearSectionBest}
 				microphone={microphone}
 				onRestart={resetFollow}
 				onPlayNote={onStrike}

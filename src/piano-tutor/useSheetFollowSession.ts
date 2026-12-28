@@ -15,6 +15,7 @@ import {
 	BEST_FOLLOW_OPTIONS,
 	type BestFollowScores,
 	bestFollowScore,
+	clearBestFollowScore,
 	type FollowLoopScore,
 	followAccuracy,
 	followPrompt,
@@ -283,6 +284,12 @@ export const useSheetFollowSession = ({
 		},
 		[bestScores, hand, loopContext, piece.id, range.key, scope, setBestScores],
 	);
+	const clearSectionBest = useCallback(() => {
+		setBestScores((previous) =>
+			clearBestFollowScore(previous, piece.id, range.key, hand),
+		);
+		setLoopState(loopProgressFor(loopContext));
+	}, [hand, loopContext, piece.id, range.key, setBestScores]);
 	const handleFollowVerdict = useCallback(
 		(midi: number, wrong: boolean, verdict: SheetFollowVerdict) => {
 			if (wrong) {
@@ -392,5 +399,7 @@ export const useSheetFollowSession = ({
 		loopLabel,
 		loopNewBest: autoLoopActive && currentLoop.newBest,
 		bestScores,
+		sectionBest: historicalBest,
+		clearSectionBest,
 	};
 };

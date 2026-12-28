@@ -144,6 +144,19 @@ export const hasAnyFollowBest = (
 		(range) => bestFollowScore(scores, pieceId, range.key, hand) !== null,
 	);
 
+export const clearBestFollowScore = (
+	scores: BestFollowScores,
+	pieceId: string,
+	rangeKey: string,
+	hand: HandMode,
+): BestFollowScores => {
+	const key = bestScoreKey(pieceId, rangeKey, hand);
+	if (!(key in scores)) return scores;
+	return Object.fromEntries(
+		Object.entries(scores).filter(([entryKey]) => entryKey !== key),
+	);
+};
+
 export const clearBestFollowScoresForPiece = (
 	scores: BestFollowScores,
 	pieceId: string,

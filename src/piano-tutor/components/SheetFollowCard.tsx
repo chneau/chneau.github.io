@@ -18,6 +18,7 @@ import {
 	type SheetFollowState,
 } from "../sheet-follow";
 import type { MicrophoneController } from "../useMicrophone";
+import { ConfirmButton } from "./ConfirmButton";
 import { MicCheckModal } from "./MicCheckModal";
 
 type SheetFollowCardProps = {
@@ -42,6 +43,8 @@ type SheetFollowCardProps = {
 	readonly autoLoopActive: boolean;
 	readonly loopLabel: string | null;
 	readonly loopNewBest: boolean;
+	readonly sectionBest: number | null;
+	readonly onClearBest: () => void;
 	readonly onRestart: () => void;
 	readonly onPlayNote: (midi: number) => void;
 	readonly onOpenPractice?: () => void;
@@ -326,6 +329,8 @@ export const SheetFollowCard = ({
 	autoLoopActive,
 	loopLabel,
 	loopNewBest,
+	sectionBest,
+	onClearBest,
 	onRestart,
 	onPlayNote,
 	onOpenPractice,
@@ -336,7 +341,36 @@ export const SheetFollowCard = ({
 	const [calibrated, setCalibrated] = useState(
 		() => loadMicCalibration() !== null,
 	);
+	const [clearedBest, setClearedBest] = useState<{
+		readonly label: string;
+		readonly context: string;
+	} | null>(null);
+	const headingRef = useRef<HTMLParagraphElement | null>(null);
 	const hearRef = useRef<HTMLButtonElement | null>(null);
+	const bestContext = `${scope}:${sectionKey}:${hand}`;
+	const liveMessage =
+		clearedBest !== null &&
+		clearedBest.context === bestContext &&
+		sectionBest === null
+			? `Auto-loop best for ${clearedBest.label} cleared.`
+			: "";
+	const handleClearBest = () => {
+		headingRef.current?.focus();
+		setClearedBest({ label: sectionLabel, context: bestContext });
+		onClearBest();
+	};
+	const handleScopeChange = (next: SheetFollowScope) => {
+		setClearedBest(null);
+		onScopeChange(next);
+	};
+	const handleSectionChange = (next: string) => {
+		setClearedBest(null);
+		onSectionChange(next);
+	};
+	const handleHandChange = (next: HandMode) => {
+		setClearedBest(null);
+		onHandChange(next);
+	};
 	const startRef = useRef<HTMLButtonElement | null>(null);
 	const practiceRef = useRef<HTMLButtonElement | null>(null);
 	useLayoutEffect(() => {
@@ -363,7 +397,12 @@ export const SheetFollowCard = ({
 	};
 	return (
 		<Card withBorder padding="md" className="pt-no-print pt-sheet__follow">
-			<Text fw={600}>Play along on the sheet</Text>
+			<Text fw={600} ref={headingRef} tabIndex={-1}>
+				Play along on the sheet
+			</Text>
+			<span className="sr-only" role="status" aria-live="polite">
+				{liveMessage}
+			</span>
 			<Group gap="xs" mt="xs" align="center">
 				<Switch
 					size="sm"
@@ -407,17 +446,28 @@ export const SheetFollowCard = ({
 					sectionLabel={sectionLabel}
 					sections={sections}
 					sectionKey={sectionKey}
-					onScopeChange={onScopeChange}
-					onSectionChange={onSectionChange}
+					onScopeChange={handleScopeChange}
+					onSectionChange={handleSectionChange}
 					autoLoop={autoLoop}
 					onAutoLoopChange={onAutoLoopChange}
 				/>
+			) : null}
+			{scope === "section" && sectionBest !== null ? (
+				<Group gap="xs" mt="xs">
+					<ConfirmButton
+						key={`${sectionKey}:${hand}`}
+						size="xs"
+						label="Reset best"
+						confirmLabel="Tap again to reset best"
+						onConfirm={handleClearBest}
+					/>
+				</Group>
 			) : null}
 			{twoHands ? (
 				<SheetHandControl
 					follow={follow}
 					hand={hand}
-					onHandChange={onHandChange}
+					onHandChange={handleHandChange}
 				/>
 			) : null}
 			{follow ? (

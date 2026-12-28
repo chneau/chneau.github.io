@@ -5,6 +5,7 @@ import {
 	autoLoopNotice,
 	bestFollowScore,
 	clampFollowScore,
+	clearBestFollowScore,
 	clearBestFollowScoresForPiece,
 	followAccuracy,
 	followPrompt,
@@ -225,6 +226,33 @@ describe("followPrompt", () => {
 			"wet-hands:phrase-0:both": 92,
 			"wet-hands:phrase-0:right": 60,
 		});
+	});
+
+	test("clears one piece/section/hand best only", () => {
+		const scores = {
+			"wet-hands:phrase-0:both": 90,
+			"wet-hands:phrase-0:right": 80,
+			"wet-hands:phrase-1:both": 75,
+			"canon-in-d:phrase-0:both": 70,
+		};
+		const cleared = clearBestFollowScore(
+			scores,
+			"wet-hands",
+			"phrase-0",
+			"both",
+		);
+		expect(cleared).toEqual({
+			"wet-hands:phrase-0:right": 80,
+			"wet-hands:phrase-1:both": 75,
+			"canon-in-d:phrase-0:both": 70,
+		});
+		expect(scores["wet-hands:phrase-0:both"]).toBe(90);
+		expect(clearBestFollowScore(scores, "wet-hands", "phrase-2", "both")).toBe(
+			scores,
+		);
+		expect(clearBestFollowScore(scores, "wet-hands", "phrase-0", "left")).toBe(
+			scores,
+		);
 	});
 
 	test("clears best scores for one piece only", () => {
