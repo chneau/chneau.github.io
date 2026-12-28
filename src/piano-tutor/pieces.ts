@@ -29,6 +29,7 @@ export type Piece = {
 	readonly difficulty: PieceDifficulty;
 	readonly blurb: string;
 	readonly tip: string;
+	readonly mergeLastBarIntoPhrase?: boolean;
 	readonly notes: readonly PieceNote[];
 };
 
@@ -428,11 +429,24 @@ export const PIECES: readonly Piece[] = [
 ];
 
 export const phrasesOf = (piece: Piece): readonly PhraseRange[] => {
-	const phrases: PhraseRange[] = [];
+	const starts: number[] = [];
 	for (let startBar = 1; startBar <= piece.bars; startBar += PHRASE_BARS) {
-		const endBar = Math.min(piece.bars, startBar + PHRASE_BARS - 1);
-		phrases.push({
-			key: `phrase-${phrases.length}`,
+		starts.push(startBar);
+	}
+	if (
+		piece.mergeLastBarIntoPhrase &&
+		starts.length > 1 &&
+		starts[starts.length - 1] === piece.bars
+	) {
+		starts.pop();
+	}
+	return starts.map((startBar, index) => {
+		const endBar =
+			index === starts.length - 1
+				? piece.bars
+				: Math.min(piece.bars, startBar + PHRASE_BARS - 1);
+		return {
+			key: `phrase-${index}`,
 			label:
 				startBar === endBar ? `Bar ${startBar}` : `Bars ${startBar}–${endBar}`,
 			shortLabel: `${startBar}–${endBar}`,
@@ -440,9 +454,8 @@ export const phrasesOf = (piece: Piece): readonly PhraseRange[] => {
 			endBar,
 			startBeat: (startBar - 1) * piece.beatsPerBar,
 			endBeat: endBar * piece.beatsPerBar,
-		});
-	}
-	return phrases;
+		};
+	});
 };
 
 export const wholeRange = (piece: Piece): PhraseRange => ({

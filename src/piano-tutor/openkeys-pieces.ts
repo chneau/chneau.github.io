@@ -257,6 +257,7 @@ export const openkeysPieces: readonly Piece[] = [
 		difficulty: "Getting there",
 		blurb: "3/4 with a one-beat pickup and long held notes.",
 		tip: "The first note is a pickup on beat 3. Hold each long note for its full three beats.",
+		mergeLastBarIntoPhrase: true,
 		notes: [
 			...handNotes(
 				"right",
@@ -280,6 +281,7 @@ export const openkeysPieces: readonly Piece[] = [
 		difficulty: "Getting there",
 		blurb: "A minor in 3/4 with G♯ to watch and a low E in the left hand.",
 		tip: "Watch the G♯ in bars 4, 7 and 15 — it is the black key just below A.",
+		mergeLastBarIntoPhrase: true,
 		notes: [
 			...handNotes(
 				"right",
