@@ -871,10 +871,8 @@ export const PracticeTab = ({
 		);
 	}, [ranges, fullPiece, progress, hand]);
 
-	const progressValue =
-		total === 0
-			? 0
-			: Math.min(100, (100 * Math.min(snapshot.stepIndex, total)) / total);
+	const stepsDone = total === 0 ? 0 : Math.min(snapshot.stepIndex, total);
+	const progressValue = total === 0 ? 0 : (100 * stepsDone) / total;
 
 	return (
 		<div className="pt-practice">
@@ -998,6 +996,8 @@ export const PracticeTab = ({
 				microphone={microphone}
 				midi={midi}
 				progressValue={progressValue}
+				stepsDone={stepsDone}
+				stepsTotal={total}
 				accuracy={accuracy}
 				streak={snapshot.streak}
 				mistakes={snapshot.wrong + snapshot.misses}

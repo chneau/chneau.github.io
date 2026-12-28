@@ -5,7 +5,8 @@ import {
 	Card,
 	Divider,
 	Group,
-	Progress,
+	ProgressRoot,
+	ProgressSection,
 	Stack,
 	Switch,
 	Text,
@@ -183,6 +184,8 @@ type ProgressCardProps = {
 	readonly progress: PieceProgress;
 	readonly hand: HandMode;
 	readonly progressValue: number;
+	readonly stepsDone: number;
+	readonly stepsTotal: number;
 	readonly accuracy: number | null;
 	readonly streak: number;
 	readonly mistakes: number;
@@ -235,6 +238,8 @@ const ProgressCard = ({
 	progress,
 	hand,
 	progressValue,
+	stepsDone,
+	stepsTotal,
 	accuracy,
 	streak,
 	mistakes,
@@ -267,13 +272,26 @@ const ProgressCard = ({
 					{hand === "both" ? "" : ` · ${hand} hand`}
 				</Badge>
 			</Group>
-			<Progress
-				value={progressValue}
-				size="lg"
-				radius="xl"
-				mt="sm"
-				aria-label="Section progress"
-			/>
+			<Group justify="space-between" align="center" mt="sm">
+				<Text size="xs" c="dimmed">
+					Run progress
+				</Text>
+				<Text size="xs" c="dimmed">
+					{stepsDone} of {stepsTotal} steps
+				</Text>
+			</Group>
+			<ProgressRoot size="lg" radius="xl" mt={4}>
+				<ProgressSection
+					value={progressValue}
+					withAria={false}
+					role="progressbar"
+					aria-label="Run progress"
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={progressValue}
+					aria-valuetext={`${stepsDone} of ${stepsTotal} steps`}
+				/>
+			</ProgressRoot>
 			<div className="pt-stats">
 				<div>
 					<span>Accuracy</span>
@@ -882,6 +900,8 @@ type PracticeSidebarProps = {
 	readonly microphone: MicrophoneController;
 	readonly midi: MidiController;
 	readonly progressValue: number;
+	readonly stepsDone: number;
+	readonly stepsTotal: number;
 	readonly accuracy: number | null;
 	readonly streak: number;
 	readonly mistakes: number;
@@ -906,6 +926,8 @@ export const PracticeSidebar = ({
 	microphone,
 	midi,
 	progressValue,
+	stepsDone,
+	stepsTotal,
 	accuracy,
 	streak,
 	mistakes,
@@ -926,6 +948,8 @@ export const PracticeSidebar = ({
 				progress={progress}
 				hand={hand}
 				progressValue={progressValue}
+				stepsDone={stepsDone}
+				stepsTotal={stepsTotal}
 				accuracy={accuracy}
 				streak={streak}
 				mistakes={mistakes}
