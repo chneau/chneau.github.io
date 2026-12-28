@@ -273,6 +273,110 @@ const SheetMicStatus = ({
 	return null;
 };
 
+const useSectionBestReset = ({
+	scope,
+	sectionKey,
+	hand,
+	sectionLabel,
+	sectionBest,
+	onClearBest,
+	onScopeChange,
+	onSectionChange,
+	onHandChange,
+}: {
+	readonly scope: SheetFollowScope;
+	readonly sectionKey: string;
+	readonly hand: HandMode;
+	readonly sectionLabel: string;
+	readonly sectionBest: number | null;
+	readonly onClearBest: () => void;
+	readonly onScopeChange: (scope: SheetFollowScope) => void;
+	readonly onSectionChange: (key: string) => void;
+	readonly onHandChange: (hand: HandMode) => void;
+}) => {
+	const [clearedBest, setClearedBest] = useState<{
+		readonly label: string;
+		readonly context: string;
+	} | null>(null);
+	const headingRef = useRef<HTMLParagraphElement | null>(null);
+	const bestContext = `${scope}:${sectionKey}:${hand}`;
+	const clearContext = () => setClearedBest(null);
+	const liveMessage =
+		clearedBest !== null &&
+		clearedBest.context === bestContext &&
+		sectionBest === null
+			? `Auto-loop best for ${clearedBest.label} cleared.`
+			: "";
+	const handleClearBest = () => {
+		headingRef.current?.focus();
+		setClearedBest({ label: sectionLabel, context: bestContext });
+		onClearBest();
+	};
+	return {
+		headingRef,
+		liveMessage,
+		handleClearBest,
+		handleScopeChange: (next: SheetFollowScope) => {
+			clearContext();
+			onScopeChange(next);
+		},
+		handleSectionChange: (next: string) => {
+			clearContext();
+			onSectionChange(next);
+		},
+		handleHandChange: (next: HandMode) => {
+			clearContext();
+			onHandChange(next);
+		},
+	};
+};
+
+const SheetSectionActions = ({
+	showPractice,
+	showResetBest,
+	sectionLabel,
+	handSpoken,
+	sectionKey,
+	hand,
+	onOpenPractice,
+	onClearBest,
+}: {
+	readonly showPractice: boolean;
+	readonly showResetBest: boolean;
+	readonly sectionLabel: string;
+	readonly handSpoken: string;
+	readonly sectionKey: string;
+	readonly hand: HandMode;
+	readonly onOpenPractice?: () => void;
+	readonly onClearBest: () => void;
+}) => {
+	if (!showPractice && !showResetBest) return null;
+	return (
+		<Group gap="xs" mt="xs">
+			{showPractice ? (
+				<Button
+					size="xs"
+					variant="light"
+					leftSection={<Play size={14} />}
+					aria-label={`Practise this section: ${sectionLabel}${handSpoken}`}
+					onClick={onOpenPractice}
+				>
+					Practise this section
+				</Button>
+			) : null}
+			{showResetBest ? (
+				<ConfirmButton
+					key={`${sectionKey}:${hand}`}
+					size="xs"
+					label="Reset best"
+					confirmLabel="Tap again to reset best"
+					onConfirm={onClearBest}
+				/>
+			) : null}
+		</Group>
+	);
+};
+
 const SheetHandControl = ({
 	follow,
 	hand,
@@ -341,36 +445,29 @@ export const SheetFollowCard = ({
 	const [calibrated, setCalibrated] = useState(
 		() => loadMicCalibration() !== null,
 	);
-	const [clearedBest, setClearedBest] = useState<{
-		readonly label: string;
-		readonly context: string;
-	} | null>(null);
-	const headingRef = useRef<HTMLParagraphElement | null>(null);
+	const {
+		headingRef,
+		liveMessage,
+		handleClearBest,
+		handleScopeChange,
+		handleSectionChange,
+		handleHandChange,
+	} = useSectionBestReset({
+		scope,
+		sectionKey,
+		hand,
+		sectionLabel,
+		sectionBest,
+		onClearBest,
+		onScopeChange,
+		onSectionChange,
+		onHandChange,
+	});
 	const hearRef = useRef<HTMLButtonElement | null>(null);
-	const bestContext = `${scope}:${sectionKey}:${hand}`;
-	const liveMessage =
-		clearedBest !== null &&
-		clearedBest.context === bestContext &&
-		sectionBest === null
-			? `Auto-loop best for ${clearedBest.label} cleared.`
-			: "";
-	const handleClearBest = () => {
-		headingRef.current?.focus();
-		setClearedBest({ label: sectionLabel, context: bestContext });
-		onClearBest();
-	};
-	const handleScopeChange = (next: SheetFollowScope) => {
-		setClearedBest(null);
-		onScopeChange(next);
-	};
-	const handleSectionChange = (next: string) => {
-		setClearedBest(null);
-		onSectionChange(next);
-	};
-	const handleHandChange = (next: HandMode) => {
-		setClearedBest(null);
-		onHandChange(next);
-	};
+	const handSpoken = hand === "both" ? "" : `, ${hand} hand`;
+	const showSectionPractice =
+		scope === "section" && onOpenPractice !== undefined && !(follow && done);
+	const showResetBest = scope === "section" && sectionBest !== null;
 	const startRef = useRef<HTMLButtonElement | null>(null);
 	const practiceRef = useRef<HTMLButtonElement | null>(null);
 	useLayoutEffect(() => {
@@ -452,17 +549,16 @@ export const SheetFollowCard = ({
 					onAutoLoopChange={onAutoLoopChange}
 				/>
 			) : null}
-			{scope === "section" && sectionBest !== null ? (
-				<Group gap="xs" mt="xs">
-					<ConfirmButton
-						key={`${sectionKey}:${hand}`}
-						size="xs"
-						label="Reset best"
-						confirmLabel="Tap again to reset best"
-						onConfirm={handleClearBest}
-					/>
-				</Group>
-			) : null}
+			<SheetSectionActions
+				showPractice={showSectionPractice}
+				showResetBest={showResetBest}
+				sectionLabel={sectionLabel}
+				handSpoken={handSpoken}
+				sectionKey={sectionKey}
+				hand={hand}
+				onOpenPractice={onOpenPractice}
+				onClearBest={handleClearBest}
+			/>
 			{twoHands ? (
 				<SheetHandControl
 					follow={follow}
