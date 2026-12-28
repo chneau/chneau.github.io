@@ -1,5 +1,5 @@
 import { Box, Stack, Tabs } from "@mantine/core";
-import { BookOpen, Ear, Piano, Play } from "lucide-react";
+import { BookOpen, Ear, Eye, Piano, Play } from "lucide-react";
 import {
 	type PointerEvent as ReactPointerEvent,
 	useCallback,
@@ -20,6 +20,7 @@ import { EarPanel } from "./components/EarTab";
 import { HeroHeader } from "./components/HeroHeader";
 import { PracticeTab } from "./components/PracticeTab";
 import { SheetTab } from "./components/SheetTab";
+import { SightReadingTab } from "./components/SightReadingTab";
 import { SongPicker } from "./components/SongPicker";
 import type { CustomSong } from "./custom-song";
 import { NoteInputProvider, useNoteInput } from "./note-input";
@@ -45,7 +46,7 @@ import { usePracticeRecording } from "./usePracticeRecording";
 import { usePracticeShortcuts } from "./usePracticeShortcuts";
 import { useSectionShortcuts } from "./useSectionShortcuts";
 
-type TabKey = "practice" | "sheet" | "ear";
+type TabKey = "practice" | "sheet" | "ear" | "sight";
 
 const SPEEDS = SPEED_OPTIONS.map((option) => Number(option.value));
 
@@ -129,6 +130,19 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 			},
 		],
 	},
+	{
+		title: "Sight reading tab",
+		shortcuts: [
+			{
+				keys: ["A–'"],
+				description: "Play notes from the computer keyboard",
+			},
+			{
+				keys: ["Z", "X"],
+				description: "Shift the typing octave down / up",
+			},
+		],
+	},
 ];
 
 const pointerControlFor = (target: EventTarget): HTMLElement | null =>
@@ -157,7 +171,10 @@ const releasePointerFocus = (event: ReactPointerEvent<HTMLDivElement>) => {
 };
 
 const isTabKey = (value: string | null): value is TabKey =>
-	value === "practice" || value === "sheet" || value === "ear";
+	value === "practice" ||
+	value === "sheet" ||
+	value === "ear" ||
+	value === "sight";
 
 const PAGE_FOOTER = (
 	<Footer
@@ -172,6 +189,23 @@ const PAGE_FOOTER = (
 			</a>
 		}
 	/>
+);
+
+const PianoTutorTabList = () => (
+	<Tabs.List className="pt-no-print">
+		<Tabs.Tab value="practice" leftSection={<Play size={13} />}>
+			Practice
+		</Tabs.Tab>
+		<Tabs.Tab value="sheet" leftSection={<BookOpen size={13} />}>
+			Cheat sheet
+		</Tabs.Tab>
+		<Tabs.Tab value="ear" leftSection={<Ear size={13} />}>
+			By ear
+		</Tabs.Tab>
+		<Tabs.Tab value="sight" leftSection={<Eye size={13} />}>
+			Sight read
+		</Tabs.Tab>
+	</Tabs.List>
 );
 
 type HeroSectionProps = {
@@ -448,17 +482,7 @@ const PianoTutorPage = () => {
 							keepMounted={false}
 							className="pt-tabs"
 						>
-							<Tabs.List className="pt-no-print">
-								<Tabs.Tab value="practice" leftSection={<Play size={13} />}>
-									Practice
-								</Tabs.Tab>
-								<Tabs.Tab value="sheet" leftSection={<BookOpen size={13} />}>
-									Cheat sheet
-								</Tabs.Tab>
-								<Tabs.Tab value="ear" leftSection={<Ear size={13} />}>
-									By ear
-								</Tabs.Tab>
-							</Tabs.List>
+							<PianoTutorTabList />
 
 							<Tabs.Panel value="practice" pt={{ base: 8, sm: "md" }}>
 								<PracticeTab
@@ -552,6 +576,10 @@ const PianoTutorPage = () => {
 									twoHands={twoHands}
 									onHandChange={changeHand}
 								/>
+							</Tabs.Panel>
+
+							<Tabs.Panel value="sight" pt={{ base: 8, sm: "md" }}>
+								<SightReadingTab />
 							</Tabs.Panel>
 						</Tabs>
 					</Stack>

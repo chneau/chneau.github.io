@@ -595,3 +595,42 @@ export const StageSheet = ({
 		/>
 	</div>
 );
+
+type SightReadingSheetProps = {
+	readonly piece: Piece;
+	readonly highlightIndex: number | null;
+	readonly doneCount: number;
+	readonly doneIndices?: ReadonlySet<number>;
+	readonly wrong?: boolean;
+	readonly showLetters: boolean;
+};
+
+export const SightReadingSheet = ({
+	piece,
+	highlightIndex,
+	doneCount,
+	doneIndices,
+	wrong = false,
+	showLetters,
+}: SightReadingSheetProps) => (
+	<Card withBorder padding="md" className="pt-sheet__engraved pt-sight__sheet">
+		<Group justify="space-between" align="center">
+			<Text fw={600}>Exercise sheet</Text>
+		</Group>
+		<Text size="sm" c="dimmed" mt={4} mb="xs" className="pt-no-print">
+			Read left to right. The glowing cursor marks your place; played labels
+			turn green when letter names are on.
+		</Text>
+		<div className="pt-engrave">
+			<SheetCanvas
+				piece={piece}
+				highlightIndex={highlightIndex}
+				doneCount={doneCount}
+				doneIndices={doneIndices}
+				wrong={wrong}
+				showLetters={showLetters}
+				scrollBlock="center"
+			/>
+		</div>
+	</Card>
+);
