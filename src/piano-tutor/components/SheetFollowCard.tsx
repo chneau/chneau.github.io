@@ -8,7 +8,7 @@ import {
 	Text,
 } from "@mantine/core";
 import { Mic, Play, RotateCcw, Volume2 } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { loadMicCalibration } from "../mic-calibration";
 import type { HandMode, PracticeStep } from "../pieces";
 import {
@@ -92,6 +92,15 @@ export const SheetFollowCard = ({
 	const [calibrated, setCalibrated] = useState(
 		() => loadMicCalibration() !== null,
 	);
+	const hearRef = useRef<HTMLButtonElement | null>(null);
+	const startRef = useRef<HTMLButtonElement | null>(null);
+	const practiceRef = useRef<HTMLButtonElement | null>(null);
+	useLayoutEffect(() => {
+		if (remaining.length > 0) return;
+		if (document.activeElement !== hearRef.current) return;
+		const target = practiceRef.current ?? startRef.current;
+		target?.focus();
+	}, [remaining.length]);
 	const openCheck = () => {
 		if (
 			microphone.status !== "listening" &&
@@ -190,6 +199,7 @@ export const SheetFollowCard = ({
 					</Text>
 					<Group gap="xs" mt="sm">
 						<Button
+							ref={hearRef}
 							size="xs"
 							variant="light"
 							leftSection={<Volume2 size={14} />}
@@ -205,6 +215,7 @@ export const SheetFollowCard = ({
 								: "Hear the next note"}
 						</Button>
 						<Button
+							ref={startRef}
 							size="xs"
 							variant="subtle"
 							aria-keyshortcuts="R"
@@ -217,6 +228,7 @@ export const SheetFollowCard = ({
 					</Group>
 					{done && onOpenPractice ? (
 						<Button
+							ref={practiceRef}
 							size="xs"
 							mt="sm"
 							leftSection={<Play size={14} />}

@@ -21,7 +21,6 @@ import {
 } from "../custom-song";
 import { type FileImportResult, importSongFile } from "../file-import";
 import { noteName, type PieceNote } from "../pieces";
-import { useOpenerFocus } from "../useOpenerFocus";
 import { ConfirmButton } from "./ConfirmButton";
 
 export type CustomSongModalProps = {
@@ -260,7 +259,6 @@ export const CustomSongModalContent = ({
 	const [importError, setImportError] = useState<string | null>(null);
 	const [importedName, setImportedName] = useState<string | null>(null);
 	const titleSelectPending = useRef(true);
-	const restoreFocus = useOpenerFocus();
 	const parsed = fileNotes ? null : parseMelody(melody);
 	const { beatsPerBar, meter } = timeSpecOf(time);
 	const timeOptions = timeOptionsFor(time);
@@ -336,15 +334,11 @@ export const CustomSongModalContent = ({
 	};
 
 	const importStatus = importStatusText(importedName, fileNotes !== null);
-	const closeAndRestoreFocus = () => {
-		onClose();
-		restoreFocus();
-	};
 
 	return (
 		<Modal
 			opened
-			onClose={closeAndRestoreFocus}
+			onClose={onClose}
 			title="Practice your own song"
 			centered
 			size="lg"
@@ -485,7 +479,7 @@ export const CustomSongModalContent = ({
 							variant="default"
 							size="sm"
 							className="pt-customsong__cancel"
-							onClick={closeAndRestoreFocus}
+							onClick={onClose}
 						>
 							Cancel
 						</Button>
