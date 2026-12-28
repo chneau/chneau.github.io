@@ -581,7 +581,7 @@ const paintStage = (
 	);
 	const handLegendWidth = showLegend ? paintHandLegend(ctx, width) : 0;
 	if (mode === "tempo" && runKind !== "demo") {
-		paintTimingLegend(ctx, width, handLegendWidth, engine.getSnapshot().timing);
+		paintTimingLegend(ctx, width, handLegendWidth, engine.getTiming());
 	}
 
 	if (status === "playing" && timeBeats < 0) {
