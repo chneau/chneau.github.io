@@ -40,7 +40,7 @@ export const MicCheckModal = ({ onClose, microphone }: MicCheckModalProps) => {
 		>
 			<LoadedMicCheckModal
 				onCancel={closeWithFocus}
-				onClose={onClose}
+				onClose={closeWithFocus}
 				microphone={microphone}
 			/>
 		</LazyModalBoundary>

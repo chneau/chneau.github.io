@@ -1,6 +1,13 @@
 import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { Printer } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type KeyboardEvent as ReactKeyboardEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import {
 	beatCountLabel,
@@ -132,89 +139,145 @@ const SheetBars = ({
 	hand,
 	tricky,
 	onPickBar,
-}: SheetBarsProps) => (
-	<div className="pt-sheet__bars">
-		{bars.map(({ bar, notes }) => {
-			const inRange = bar >= range.startBar && bar <= range.endBar;
-			const following = activeBarIndex === bar;
-			const targetRange = ranges.find(
-				(entry) => bar >= entry.startBar && bar <= entry.endBar,
-			);
-			const canFollowFrom =
-				!follow || stepIndexForBar(steps, bar, beatsPerBar) >= 0;
-			const canPractiseSection =
-				follow ||
-				hand === "both" ||
-				(targetRange !== undefined && rangeHasHand(piece, targetRange, hand));
-			const handScope = hand === "both" ? "" : `${hand}-hand `;
-			const sectionLabel = targetRange?.label ?? `Bar ${bar}`;
-			return (
-				<div
-					key={bar}
-					className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
-				>
-					<button
-						type="button"
-						className="pt-sheet__barnum"
-						aria-current={following ? "step" : undefined}
-						disabled={follow ? !canFollowFrom : !canPractiseSection}
-						title={
-							follow
-								? canFollowFrom
-									? `Start following at bar ${bar}`
-									: `No ${handScope}notes in bar ${bar}`
-								: canPractiseSection
-									? `Practise ${sectionLabel}`
-									: `No ${handScope}notes in ${sectionLabel}`
-						}
-						onClick={() => onPickBar(0, bar)}
+}: SheetBarsProps) => {
+	const [tabbableBar, setTabbableBar] = useState<number | null>(null);
+	const barRefs = useRef(new Map<number, HTMLButtonElement>());
+	const barEnabled = (bar: number): boolean => {
+		if (follow) return stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+		if (hand === "both") return true;
+		const targetRange = ranges.find(
+			(entry) => bar >= entry.startBar && bar <= entry.endBar,
+		);
+		return targetRange !== undefined && rangeHasHand(piece, targetRange, hand);
+	};
+	const enabledBars = bars.flatMap(({ bar }) => (barEnabled(bar) ? [bar] : []));
+	const activeBar =
+		tabbableBar !== null && enabledBars.includes(tabbableBar)
+			? tabbableBar
+			: enabledBars[0];
+	const moveBarFocus = (index: number) => {
+		const bar = enabledBars[index];
+		if (bar === undefined) return;
+		setTabbableBar(bar);
+		barRefs.current.get(bar)?.focus();
+	};
+	const handleBarKeyDown = (
+		event: ReactKeyboardEvent<HTMLButtonElement>,
+		bar: number,
+	) => {
+		if (event.metaKey || event.ctrlKey || event.altKey) return;
+		const currentIndex = enabledBars.indexOf(bar);
+		const lastIndex = enabledBars.length - 1;
+		let targetIndex: number | null = null;
+		if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+			targetIndex =
+				currentIndex < 0 ? 0 : Math.min(lastIndex, currentIndex + 1);
+		} else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+			targetIndex = currentIndex < 0 ? 0 : Math.max(0, currentIndex - 1);
+		} else if (event.key === "Home") {
+			targetIndex = 0;
+		} else if (event.key === "End") {
+			targetIndex = lastIndex;
+		}
+		if (targetIndex === null) return;
+		event.preventDefault();
+		moveBarFocus(targetIndex);
+	};
+	return (
+		<div className="pt-sheet__bars">
+			{bars.map(({ bar, notes }) => {
+				const inRange = bar >= range.startBar && bar <= range.endBar;
+				const following = activeBarIndex === bar;
+				const targetRange = ranges.find(
+					(entry) => bar >= entry.startBar && bar <= entry.endBar,
+				);
+				const canFollowFrom =
+					!follow || stepIndexForBar(steps, bar, beatsPerBar) >= 0;
+				const canPractiseSection =
+					follow ||
+					hand === "both" ||
+					(targetRange !== undefined && rangeHasHand(piece, targetRange, hand));
+				const handScope = hand === "both" ? "" : `${hand}-hand `;
+				const sectionLabel = targetRange?.label ?? `Bar ${bar}`;
+				const enabled = barEnabled(bar);
+				return (
+					<div
+						key={bar}
+						className={`pt-sheet__bar${inRange ? " is-in-range" : ""}${following ? " is-following" : ""}`}
 					>
-						Bar {bar}
-					</button>
-					<span className="pt-sheet__notes">
-						{notes.length === 0 ? (
-							<span className="pt-sheet__rest">hold</span>
-						) : (
-							notes.map((note, noteIndex) => {
-								const fumbles = tricky[String(note.midi)] ?? 0;
-								const flags = follow
-									? noteFollowFlags(note, followState, steps, hand)
-									: { current: false, done: false };
-								const offHand =
-									hand !== "both" &&
-									(hand === "left"
-										? note.hand !== "left"
-										: note.hand === "left");
-								return (
-									<span
-										key={`${note.start}-${note.midi}-${note.hand ?? ""}-${noteIndex}`}
-										className={`pt-sheet__note${note.hand === "left" ? " pt-sheet__note--left" : ""}${offHand ? " pt-sheet__note--off-hand" : ""}${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
-										title={
-											fumbles > 0
-												? `Tricky note — missed or fumbled ${fumbles}× in practice`
-												: note.hand === "left"
-													? "Left hand note"
-													: "Right hand note"
-										}
-									>
-										<strong>{pitchLetter(note.midi)}</strong>
-										<small>{octaveOf(note.midi)}</small>
-										<em>{beatCountLabel(note.duration)}</em>
-										{fumbles > 0 ? (
-											<span className="pt-sheet__fumble" aria-hidden="true">
-												×{fumbles}
-											</span>
-										) : null}
-									</span>
-								);
-							})
-						)}
-					</span>
-				</div>
-			);
-		})}
-	</div>
-);
+						<button
+							type="button"
+							className="pt-sheet__barnum"
+							ref={(node) => {
+								if (node) {
+									barRefs.current.set(bar, node);
+								} else {
+									barRefs.current.delete(bar);
+								}
+							}}
+							tabIndex={enabled && bar === activeBar ? 0 : -1}
+							onFocus={() => setTabbableBar(bar)}
+							onKeyDown={(event) => handleBarKeyDown(event, bar)}
+							aria-current={following ? "step" : undefined}
+							disabled={follow ? !canFollowFrom : !canPractiseSection}
+							title={
+								follow
+									? canFollowFrom
+										? `Start following at bar ${bar}`
+										: `No ${handScope}notes in bar ${bar}`
+									: canPractiseSection
+										? `Practise ${sectionLabel}`
+										: `No ${handScope}notes in ${sectionLabel}`
+							}
+							onClick={() => onPickBar(0, bar)}
+						>
+							Bar {bar}
+						</button>
+						<span className="pt-sheet__notes">
+							{notes.length === 0 ? (
+								<span className="pt-sheet__rest">hold</span>
+							) : (
+								notes.map((note, noteIndex) => {
+									const fumbles = tricky[String(note.midi)] ?? 0;
+									const flags = follow
+										? noteFollowFlags(note, followState, steps, hand)
+										: { current: false, done: false };
+									const offHand =
+										hand !== "both" &&
+										(hand === "left"
+											? note.hand !== "left"
+											: note.hand === "left");
+									return (
+										<span
+											key={`${note.start}-${note.midi}-${note.hand ?? ""}-${noteIndex}`}
+											className={`pt-sheet__note${note.hand === "left" ? " pt-sheet__note--left" : ""}${offHand ? " pt-sheet__note--off-hand" : ""}${fumbles > 0 ? " is-tricky" : ""}${flags.done ? " is-done" : ""}${flags.current ? " is-current" : ""}`}
+											title={
+												fumbles > 0
+													? `Tricky note — missed or fumbled ${fumbles}× in practice`
+													: note.hand === "left"
+														? "Left hand note"
+														: "Right hand note"
+											}
+										>
+											<strong>{pitchLetter(note.midi)}</strong>
+											<small>{octaveOf(note.midi)}</small>
+											<em>{beatCountLabel(note.duration)}</em>
+											{fumbles > 0 ? (
+												<span className="pt-sheet__fumble" aria-hidden="true">
+													×{fumbles}
+												</span>
+											) : null}
+										</span>
+									);
+								})
+							)}
+						</span>
+					</div>
+				);
+			})}
+		</div>
+	);
+};
 
 const useFollowRestartShortcut = (
 	enabled: boolean,
