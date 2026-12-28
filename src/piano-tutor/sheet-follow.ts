@@ -134,6 +134,16 @@ export const recordBestFollowScore = (
 	};
 };
 
+export const hasAnyFollowBest = (
+	scores: BestFollowScores,
+	pieceId: string,
+	ranges: readonly { readonly key: string }[],
+	hand: HandMode,
+): boolean =>
+	ranges.some(
+		(range) => bestFollowScore(scores, pieceId, range.key, hand) !== null,
+	);
+
 export const clearBestFollowScoresForPiece = (
 	scores: BestFollowScores,
 	pieceId: string,

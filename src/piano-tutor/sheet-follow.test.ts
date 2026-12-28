@@ -9,6 +9,7 @@ import {
 	followAccuracy,
 	followPrompt,
 	followSectionOptionLabel,
+	hasAnyFollowBest,
 	initialSheetFollow,
 	parseBestFollowScores,
 	recordBestFollowScore,
@@ -106,6 +107,24 @@ describe("followPrompt", () => {
 		expect(followSectionOptionLabel("✓ Bars 1–4", 96)).toBe(
 			"✓ Bars 1–4 · Best 96%",
 		);
+	});
+	test("detects stored auto-loop bests for visible ranges and current hand", () => {
+		const scores = {
+			"wet-hands:phrase-0:both": 90,
+			"wet-hands:phrase-1:right": 80,
+		};
+		const ranges = [{ key: "phrase-0" }, { key: "phrase-1" }, { key: "all" }];
+		expect(hasAnyFollowBest(scores, "wet-hands", ranges, "both")).toBe(true);
+		expect(
+			hasAnyFollowBest(scores, "wet-hands", [{ key: "phrase-1" }], "both"),
+		).toBe(false);
+		expect(hasAnyFollowBest(scores, "wet-hands", ranges, "right")).toBe(true);
+		expect(
+			hasAnyFollowBest(scores, "wet-hands", [{ key: "phrase-0" }], "right"),
+		).toBe(false);
+		expect(hasAnyFollowBest(scores, "canon-in-d", ranges, "both")).toBe(false);
+		expect(hasAnyFollowBest({}, "wet-hands", ranges, "both")).toBe(false);
+		expect(hasAnyFollowBest(scores, "wet-hands", [], "both")).toBe(false);
 	});
 
 	test("parses persisted best scores safely and clamps values", () => {

@@ -37,6 +37,7 @@ import {
 	type BestFollowScores,
 	bestFollowScore,
 	followSectionOptionLabel,
+	hasAnyFollowBest,
 	noteFollowFlags,
 	type SheetFollowScope,
 	type SheetFollowState,
@@ -567,6 +568,7 @@ const SheetJumpCard = ({
 }) => {
 	const handTitle = hand === "both" ? "" : ` · ${hand} hand`;
 	const handSpoken = hand === "both" ? "" : `, ${hand} hand`;
+	const hasLoopBest = hasAnyFollowBest(bestScores, piece.id, ranges, hand);
 	return (
 		<Card withBorder padding="md" className="pt-no-print pt-sheet__jump">
 			<Text fw={600} mb="xs">
@@ -592,7 +594,12 @@ const SheetJumpCard = ({
 					);
 				})}
 			</Group>
-			<Text size="xs" c="dimmed" mt="xs">
+			{hasLoopBest ? (
+				<Text size="xs" c="dimmed" mt={6}>
+					% = practice best · Best % = auto-loop best
+				</Text>
+			) : null}
+			<Text size="xs" c="dimmed" mt={hasLoopBest ? 4 : "xs"}>
 				Pressing a section opens it in the practice view.
 			</Text>
 		</Card>
