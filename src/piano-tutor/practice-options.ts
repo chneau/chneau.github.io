@@ -11,6 +11,7 @@ export const HAND_OPTIONS = [
 ];
 
 export const SPEED_OPTIONS = [
+	{ label: "¼×", value: "0.25" },
 	{ label: "½×", value: "0.5" },
 	{ label: "¾×", value: "0.75" },
 	{ label: "1×", value: "1" },

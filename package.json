@@ -48,6 +48,7 @@
 		"check:clean": "bun run clean",
 		"check:export": "ts-unused-exports tsconfig.json --ignoreFiles=rsbuild.config.ts",
 		"check:ci": "oxlint --quiet && biome check . && tsc --noEmit",
+		"test:keyboard": "bun scripts/piano-tutor-keyboard-focus.mjs",
 		"generate": "bun run src/birthday/_genIcs.ts && bun run src/shared/_genManifests.ts"
 	},
 	"dependencies": {
@@ -87,6 +88,7 @@
 		"@types/react-dom": "^19.3.0",
 		"gh-pages": "^6.3.0",
 		"oxlint": "1.93.0",
+		"playwright": "1.65.2",
 		"typescript": "^7.0.2"
 	}
 }

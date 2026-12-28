@@ -32,6 +32,7 @@ import {
 } from "./pieces";
 import type { PracticeMode } from "./practice-engine";
 import { dayStreak } from "./practice-log";
+import { SPEED_OPTIONS } from "./practice-options";
 import { EMPTY_PROGRESS, type ProgressMap, sectionLearned } from "./progress";
 import { isTypingTarget } from "./typing-target";
 import { selectionUrl } from "./url-state";
@@ -46,7 +47,7 @@ import { useSectionShortcuts } from "./useSectionShortcuts";
 
 type TabKey = "practice" | "sheet" | "ear";
 
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
+const SPEEDS = SPEED_OPTIONS.map((option) => Number(option.value));
 
 const handPhrasesFor = (
 	phrases: readonly PhraseRange[],
