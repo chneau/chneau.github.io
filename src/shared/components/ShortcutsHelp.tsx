@@ -140,7 +140,13 @@ const bindQuestionKey = () => {
 	if (keyBound || typeof window === "undefined") return;
 	keyBound = true;
 	window.addEventListener("keydown", (event) => {
-		if (event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) {
+		if (
+			event.key !== "?" ||
+			event.repeat ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.altKey
+		) {
 			return;
 		}
 		const el = document.activeElement;
@@ -152,6 +158,12 @@ const bindQuestionKey = () => {
 			return;
 		}
 		if (el instanceof HTMLElement && el.isContentEditable) {
+			return;
+		}
+		if (
+			!sharedOpened &&
+			document.querySelector("dialog[open], [role='dialog']") !== null
+		) {
 			return;
 		}
 		event.preventDefault();

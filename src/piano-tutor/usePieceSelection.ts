@@ -47,6 +47,22 @@ const parseRangeMap = (raw: string): Readonly<Record<string, string>> => {
 
 const RANGE_MAP_OPTIONS = { deserialize: parseRangeMap };
 
+const normalizeStoredSelection = (key: string, value: string): void => {
+	try {
+		const raw = window.localStorage.getItem(key);
+		if (raw === null) return;
+		let current: unknown;
+		try {
+			current = JSON.parse(raw);
+		} catch {
+			current = undefined;
+		}
+		if (current !== value) {
+			window.localStorage.setItem(key, JSON.stringify(value));
+		}
+	} catch {}
+};
+
 const sameNotes = (
 	left: CustomSong["notes"],
 	right: CustomSong["notes"],
@@ -254,6 +270,37 @@ export const usePieceSelection = (): PieceSelection => {
 		},
 		[pieces, handMode, rememberRange, setStoredHand, setPieceId],
 	);
+
+	const normalizedRef = useRef(false);
+	useEffect(() => {
+		if (normalizedRef.current) return;
+		normalizedRef.current = true;
+		const nextHand: HandMode =
+			storedHand === "left" || storedHand === "right" ? storedHand : "both";
+		if (nextHand !== storedHand) setStoredHand(nextHand);
+		normalizeStoredSelection("piano-tutor:hand", nextHand);
+		const nextPieceId = pieces.some((entry) => entry.id === pieceId)
+			? pieceId
+			: piece.id;
+		if (nextPieceId !== pieceId) setPieceId(nextPieceId);
+		normalizeStoredSelection("piano-tutor:piece", nextPieceId);
+		const nextRangeKey = ranges.some((entry) => entry.key === rangeKey)
+			? rangeKey
+			: range.key;
+		if (nextRangeKey !== rangeKey) setRangeKey(nextRangeKey);
+		normalizeStoredSelection("piano-tutor:range", nextRangeKey);
+	}, [
+		storedHand,
+		setStoredHand,
+		pieces,
+		pieceId,
+		piece.id,
+		setPieceId,
+		ranges,
+		rangeKey,
+		range.key,
+		setRangeKey,
+	]);
 
 	const sharedAppliedRef = useRef(false);
 	useEffect(() => {
