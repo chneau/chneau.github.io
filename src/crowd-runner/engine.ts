@@ -158,6 +158,7 @@ type Barrel = {
 	x: number;
 	z: number;
 	hp: number;
+	maxHp: number;
 	flash: number;
 	displayedHp: number;
 	special: boolean;
@@ -3125,6 +3126,7 @@ export const createCrowdRunner = (
 			x,
 			z,
 			hp,
+			maxHp: hp,
 			flash: 0,
 			displayedHp: -1,
 			special,
@@ -3957,11 +3959,20 @@ export const createCrowdRunner = (
 			barrel.z += speed * dt;
 			barrel.flash = Math.max(0, barrel.flash - dt / 0.12);
 			barrel.group.position.z = barrel.z;
+			const stress = Math.max(
+				0,
+				Math.min(1, 1 - barrel.hp / Math.max(1, barrel.maxHp)),
+			);
+			const shrink = 1 - stress * 0.06;
 			if (reducedMotion) {
-				barrel.group.scale.setScalar(1);
+				barrel.group.scale.setScalar(shrink);
 			} else {
-				const expand = 1 + barrel.flash * 0.14;
-				const squash = 1 - barrel.flash * 0.12;
+				const jitter =
+					Math.sin(elapsed * (10 + stress * 14) + barrel.z * 3) *
+					stress *
+					0.022;
+				const expand = shrink * (1 + barrel.flash * 0.14 + jitter);
+				const squash = shrink * (1 - barrel.flash * 0.12 - jitter * 0.6);
 				barrel.group.scale.set(expand, squash, expand);
 			}
 			if (barrel.beacon) {
