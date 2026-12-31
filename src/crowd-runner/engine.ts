@@ -3648,6 +3648,9 @@ export const createCrowdRunner = (
 		shake = 0;
 		hurtId = 0;
 		vibrate(outcome === "won" ? [16, 36, 16, 36, 56] : [44, 48, 84]);
+		combo = 0;
+		comboTimer = 0;
+		fever = 0;
 		overdriveTimer = 0;
 		hitstopTimer = 0;
 		slamTelegraphTimer = 0;
