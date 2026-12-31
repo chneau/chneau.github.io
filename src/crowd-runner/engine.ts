@@ -2544,13 +2544,18 @@ export const createCrowdRunner = (
 		});
 	}
 
+	const clamp01 = (value: number): number => {
+		if (!Number.isFinite(value)) return 0;
+		return Math.max(0, Math.min(1, value));
+	};
+
 	const emitHud = () => {
 		const stageProgress =
 			phase === "won"
 				? 1
 				: phase === "ready"
 					? 0
-					: Math.min(1, stageTime / bossTimeForStage(stage));
+					: clamp01(stageTime / bossTimeForStage(stage));
 		options.onHud({
 			phase,
 			stage,
@@ -2568,13 +2573,9 @@ export const createCrowdRunner = (
 			stageBannerId,
 			combo,
 			comboMultiplier: comboBoost(),
-			comboRatio: comboTimer > 0 ? comboTimer / COMBO_WINDOW : 0,
-			fever: Math.max(
-				0,
-				Math.min(
-					1,
-					overdriveTimer > 0 ? overdriveTimer / OVERDRIVE_DURATION : fever,
-				),
+			comboRatio: comboTimer > 0 ? clamp01(comboTimer / COMBO_WINDOW) : 0,
+			fever: clamp01(
+				overdriveTimer > 0 ? overdriveTimer / OVERDRIVE_DURATION : fever,
 			),
 			overdrive: overdriveTimer > 0,
 			weaponTier,

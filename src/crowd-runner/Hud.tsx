@@ -62,6 +62,11 @@ type StatChipProps = {
 	title?: string;
 };
 
+const toPercent = (ratio: number): number => {
+	if (!Number.isFinite(ratio)) return 0;
+	return Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+};
+
 const StatChip = ({ label, value, className, title }: StatChipProps) => (
 	<span className={`crowd-chip ${className}`} title={title}>
 		<span className="crowd-chip__label">{label}</span>
@@ -112,7 +117,7 @@ const StageProgress = ({
 	biome: string;
 	accent: string;
 }) => {
-	const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+	const percent = toPercent(progress);
 	const bossNear = bossActive || percent >= 80;
 	return (
 		<div
@@ -291,9 +296,11 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 	if (hud.phase === "ready" || hud.phase === "won" || hud.phase === "lost") {
 		return null;
 	}
-	const feverPercent = Math.round(Math.max(0, Math.min(1, hud.fever)) * 100);
+	const feverPercent = toPercent(hud.fever);
 	const overdriveEnding =
-		hud.overdrive && hud.fever <= 1.5 / OVERDRIVE_DURATION;
+		hud.overdrive &&
+		Number.isFinite(hud.fever) &&
+		hud.fever <= 1.5 / OVERDRIVE_DURATION;
 	const comboClass =
 		hud.comboMultiplier >= 5
 			? "crowd-combo crowd-combo--hot"
@@ -315,7 +322,7 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 					<span className="crowd-combo__timer">
 						<span
 							className="crowd-combo__fill"
-							style={{ width: `${Math.round(hud.comboRatio * 100)}%` }}
+							style={{ width: `${toPercent(hud.comboRatio)}%` }}
 						/>
 					</span>
 				</span>
@@ -360,8 +367,9 @@ type BuffChipProps = {
 };
 
 const BuffChip = ({ label, seconds, total, tone }: BuffChipProps) => {
-	const percent = Math.round(Math.max(0, Math.min(1, seconds / total)) * 100);
-	const ending = (tone === "rapid" || tone === "magnet") && seconds <= 1.2;
+	const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+	const percent = total > 0 ? toPercent(safeSeconds / total) : 0;
+	const ending = (tone === "rapid" || tone === "magnet") && safeSeconds <= 1.2;
 	return (
 		<span
 			className={
@@ -371,7 +379,7 @@ const BuffChip = ({ label, seconds, total, tone }: BuffChipProps) => {
 			}
 		>
 			<span className="crowd-buff__label">{label}</span>
-			<span className="crowd-buff__time">{Math.ceil(seconds)}s</span>
+			<span className="crowd-buff__time">{Math.ceil(safeSeconds)}s</span>
 			<span
 				className="crowd-buff__track"
 				role="progressbar"
@@ -420,13 +428,21 @@ const HudBuffs = ({ hud }: { hud: HudState }) => {
 };
 
 const BossBar = ({ hud }: { hud: HudState }) => {
-	if (!hud.bossActive || hud.bossMaxHp <= 0) return null;
-	const percent = Math.max(
-		0,
-		Math.min(100, (hud.bossHp / hud.bossMaxHp) * 100),
+	if (
+		!hud.bossActive ||
+		!Number.isFinite(hud.bossMaxHp) ||
+		hud.bossMaxHp <= 0
+	) {
+		return null;
+	}
+	const hp = Number.isFinite(hud.bossHp)
+		? Math.max(0, Math.min(hud.bossMaxHp, hud.bossHp))
+		: 0;
+	const percent = Math.round(
+		Math.max(0, Math.min(100, (hp / hud.bossMaxHp) * 100)),
 	);
-	const phaseTwo = hud.bossHp <= hud.bossMaxHp * 0.5;
-	const lowHp = hud.bossHp <= hud.bossMaxHp * 0.2;
+	const phaseTwo = hp <= hud.bossMaxHp * 0.5;
+	const lowHp = hp <= hud.bossMaxHp * 0.2;
 	const bossClass = phaseTwo
 		? lowHp
 			? "crowd-boss crowd-boss--phase2 crowd-boss--low"
@@ -441,13 +457,13 @@ const BossBar = ({ hud }: { hud: HudState }) => {
 			aria-label="Stage boss health"
 			aria-valuemin={0}
 			aria-valuemax={hud.bossMaxHp}
-			aria-valuenow={hud.bossHp}
-			aria-valuetext={`${hud.bossHp} / ${hud.bossMaxHp} — Phase 2 at 50%`}
+			aria-valuenow={hp}
+			aria-valuetext={`${hp} / ${hud.bossMaxHp} — Phase 2 at 50%`}
 		>
 			<div className="crowd-boss__head">
 				<span>{phaseTwo ? "Stage boss · Phase 2" : "Stage boss"}</span>
 				<span>
-					{hud.bossHp} / {hud.bossMaxHp}
+					{hp} / {hud.bossMaxHp}
 				</span>
 			</div>
 			<div className="crowd-boss__track">
