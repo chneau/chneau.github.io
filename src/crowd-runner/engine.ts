@@ -2632,7 +2632,12 @@ export const createCrowdRunner = (
 		ctx.strokeStyle = accent;
 		ctx.stroke();
 		ctx.fillStyle = "#ffffff";
-		ctx.font = `700 ${text.length > 8 ? 44 : 54}px system-ui, sans-serif`;
+		let fontSize = text.length > 8 ? 44 : 54;
+		ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+		while (fontSize > 20 && ctx.measureText(text).width > 284) {
+			fontSize -= 2;
+			ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+		}
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
 		ctx.fillText(text, 160, 66);
