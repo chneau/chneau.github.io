@@ -354,8 +354,15 @@ type BuffChipProps = {
 
 const BuffChip = ({ label, seconds, total, tone }: BuffChipProps) => {
 	const percent = Math.round(Math.max(0, Math.min(1, seconds / total)) * 100);
+	const ending = (tone === "rapid" || tone === "magnet") && seconds <= 1.2;
 	return (
-		<span className={`crowd-buff crowd-buff--${tone}`}>
+		<span
+			className={
+				ending
+					? `crowd-buff crowd-buff--${tone} crowd-buff--ending`
+					: `crowd-buff crowd-buff--${tone}`
+			}
+		>
 			<span className="crowd-buff__label">{label}</span>
 			<span className="crowd-buff__time">{Math.ceil(seconds)}s</span>
 			<span
@@ -412,9 +419,10 @@ const BossBar = ({ hud }: { hud: HudState }) => {
 		Math.min(100, (hud.bossHp / hud.bossMaxHp) * 100),
 	);
 	const phaseTwo = hud.bossHp <= hud.bossMaxHp * 0.5;
+	const lowHp = hud.bossHp <= hud.bossMaxHp * 0.2;
 	return (
 		<div
-			className="crowd-boss"
+			className={lowHp ? "crowd-boss crowd-boss--low" : "crowd-boss"}
 			role="progressbar"
 			aria-label="Stage boss health"
 			aria-valuemin={0}
