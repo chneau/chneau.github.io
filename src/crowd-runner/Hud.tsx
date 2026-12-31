@@ -64,7 +64,8 @@ type StatChipProps = {
 
 const StatChip = ({ label, value, className, title }: StatChipProps) => (
 	<span className={`crowd-chip ${className}`} title={title}>
-		<span className="crowd-chip__label">{label}</span> {value}
+		<span className="crowd-chip__label">{label}</span>
+		<span className="crowd-chip__value">{value}</span>
 	</span>
 );
 
@@ -425,9 +426,16 @@ const BossBar = ({ hud }: { hud: HudState }) => {
 	);
 	const phaseTwo = hud.bossHp <= hud.bossMaxHp * 0.5;
 	const lowHp = hud.bossHp <= hud.bossMaxHp * 0.2;
+	const bossClass = phaseTwo
+		? lowHp
+			? "crowd-boss crowd-boss--phase2 crowd-boss--low"
+			: "crowd-boss crowd-boss--phase2"
+		: lowHp
+			? "crowd-boss crowd-boss--low"
+			: "crowd-boss";
 	return (
 		<div
-			className={lowHp ? "crowd-boss crowd-boss--low" : "crowd-boss"}
+			className={bossClass}
 			role="progressbar"
 			aria-label="Stage boss health"
 			aria-valuemin={0}

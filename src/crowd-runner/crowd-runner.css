@@ -218,6 +218,13 @@ body,
 	color: var(--crowd-muted);
 }
 
+.crowd-chip__value {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-variant-numeric: tabular-nums;
+}
+
 .crowd-chip--stage {
 	background: linear-gradient(
 		135deg,
@@ -702,6 +709,20 @@ body,
 	border-radius: 999px;
 	background: linear-gradient(90deg, #ff3b52, #ff9f43);
 	transition: width 80ms linear;
+}
+
+.crowd-boss--phase2 {
+	border-color: rgba(255, 92, 108, 0.8);
+}
+
+.crowd-boss--phase2 .crowd-boss__head {
+	color: #ffe1e4;
+}
+
+.crowd-boss--phase2 .crowd-boss__track {
+	box-shadow:
+		inset 0 1px 3px rgba(0, 0, 0, 0.4),
+		0 0 10px rgba(255, 92, 108, 0.45);
 }
 
 .crowd-boss--low {
@@ -1773,6 +1794,14 @@ body,
 
 	.crowd-chip__label {
 		font-size: 10px;
+	}
+
+	.crowd-chip {
+		max-width: 100%;
+	}
+
+	.crowd-chip__value {
+		max-width: 76px;
 	}
 
 	.crowd-chip__biome-dot {
