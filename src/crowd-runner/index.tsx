@@ -15,8 +15,15 @@ registerServiceWorker();
 const container = document.getElementById("root");
 if (!container) throw new Error("Root container #root was not found.");
 
-createRoot(container).render(
+const app = (
 	<ThemedProvider theme={crowdRunnerTheme}>
 		<App />
-	</ThemedProvider>,
+	</ThemedProvider>
 );
+
+if (import.meta.hot) {
+	import.meta.hot.data.root ??= createRoot(container);
+	import.meta.hot.data.root.render(app);
+} else {
+	createRoot(container).render(app);
+}
