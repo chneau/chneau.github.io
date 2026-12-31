@@ -3885,8 +3885,20 @@ export const createCrowdRunner = (
 		resetMuzzleFlashes();
 		resetParticles();
 		clearStageEntities();
+		const biome = biomeForStage(stage);
 		applyBiome(stage);
-		stageBanner = `Stage ${stage} · ${biomeForStage(stage).name}`;
+		triggerShockwave(playerX, PLAYER_Z - 0.7, biome.accent);
+		spawnParticles(
+			playerX,
+			0.9,
+			PLAYER_Z - 0.7,
+			10,
+			tempColor.set(biome.accent),
+			3.2,
+			2.4,
+		);
+		sfx.gate();
+		stageBanner = `Stage ${stage} · ${biome.name}`;
 		stageBannerId += 1;
 		stageBannerTimer = 1.8;
 		if (stage >= 5) awardBadge("stage-5");
