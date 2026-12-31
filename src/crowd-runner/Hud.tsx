@@ -255,7 +255,9 @@ const HudTopBar = ({
 					trackValue={hud.weaponTier}
 					threshold={1}
 					className="crowd-chip--weapon"
-					title="Weapon tier"
+					title={`Weapon tier ${hud.weaponTier + 1}/${
+						WEAPON_TIER_NAMES.length
+					} · ${weaponName}`}
 				/>
 				{hud.phase === "playing" || hud.phase === "paused" ? (
 					<HeaderAction

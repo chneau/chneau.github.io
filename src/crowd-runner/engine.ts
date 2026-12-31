@@ -4204,6 +4204,12 @@ export const createCrowdRunner = (
 		bossAuraOuter.visible = true;
 		bossAuraInner.position.set(boss.x, 0.075, boss.z);
 		bossAuraOuter.position.set(boss.x, 0.075, boss.z);
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(boss.x, 0.09, boss.z);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set("#ff3b4f");
+		shockwaveMaterial.opacity = 0.95;
+		shockwaveRing.visible = true;
 		raiseShake(0.65);
 		for (const popup of popupPool) {
 			popup.active = false;
