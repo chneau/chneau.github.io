@@ -494,8 +494,9 @@ export const createCrowdRunner = (
 	const badgeChecked = new Set<BadgeId>();
 	const awardBadge = (badge: BadgeId) => {
 		if (badgeChecked.has(badge)) return;
+		if (!options.onBadge(badge)) return;
 		badgeChecked.add(badge);
-		if (options.onBadge(badge)) sfx.badge();
+		sfx.badge();
 	};
 	const geometries: THREE.BufferGeometry[] = [];
 	const materials: THREE.Material[] = [];
