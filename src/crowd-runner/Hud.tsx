@@ -1086,6 +1086,18 @@ const LostOverlay = ({
 	</>
 );
 
+export const CrowdFallback = () => (
+	<div className="crowd-overlay" role="alert">
+		<div className="crowd-card">
+			<h1>3D arena unavailable</h1>
+			<p className="crowd-card__hint">
+				Crowd Runner needs WebGL to draw the lane. Enable hardware acceleration
+				or try another browser, then reload.
+			</p>
+		</div>
+	</div>
+);
+
 export const CrowdOverlay = ({
 	hud,
 	bestStage,

@@ -3,22 +3,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkipLink } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { unlockedBadgeCount, useBadgeProgress } from "./badges";
-import { createCrowdRunner } from "./engine";
-import { CrowdHud, CrowdOverlay } from "./Hud";
+import { CrowdFallback, CrowdHud, CrowdOverlay } from "./Hud";
 import {
 	META_MAX_LEVEL,
 	type MetaUpgradeId,
 	type MetaUpgradeLevels,
 	metaUpgradeCost,
-	streakBonusFor,
 } from "./meta";
 import {
 	type BestFlags,
 	type CrowdRunnerHandle,
 	type HudState,
 	INITIAL_HUD,
-	type StageResult,
 } from "./types";
+import { useCrowdRunner } from "./useCrowdRunner";
 
 const readCounter = (raw: string, min: number, max: number): number => {
 	const parsed: unknown = JSON.parse(raw);
@@ -83,7 +81,6 @@ export const App = () => {
 		stage: false,
 		score: false,
 	});
-	const [engineError, setEngineError] = useState(false);
 	const {
 		unlocked: badges,
 		toast: badgeToast,
@@ -105,55 +102,22 @@ export const App = () => {
 		setMuted((previous) => !previous);
 	}, [setMuted]);
 
-	useEffect(() => {
-		const canvas = canvasRef.current;
-		if (!canvas) return;
-		let handle: CrowdRunnerHandle;
-		try {
-			handle = createCrowdRunner(canvas, {
-				onHud: setHud,
-				onBadge: handleBadgeUnlocked,
-				onStageEnd: (result: StageResult) => {
-					const reached =
-						result.outcome === "won" ? result.stage + 1 : result.stage;
-					const newBestStage = reached > bestStageRef.current;
-					const newHighScore =
-						result.score > highScoreRef.current && result.score > 0;
-					if (newBestStage) bestStageRef.current = reached;
-					if (newHighScore) highScoreRef.current = result.score;
-					const nextStreak =
-						result.outcome === "won" ? winStreakRef.current + 1 : 0;
-					winStreakRef.current = nextStreak;
-					setWinStreak(nextStreak);
-					const streakBonus =
-						result.outcome === "won" ? streakBonusFor(nextStreak) : 0;
-					const creditedCoins = result.coins + streakBonus;
-					coinsRef.current += creditedCoins;
-					setNewBest({ stage: newBestStage, score: newHighScore });
-					setBestStage((previous) => Math.max(previous, reached));
-					setHighScore((previous) => Math.max(previous, result.score));
-					setCoins((previous) => previous + creditedCoins);
-				},
-				onMuteToggle: toggleMute,
-			});
-			setEngineError(false);
-		} catch {
-			setEngineError(true);
-			return;
-		}
-		engineRef.current = handle;
-		return () => {
-			engineRef.current = null;
-			handle.dispose();
-		};
-	}, [
+	const engineError = useCrowdRunner(
+		engineRef,
+		canvasRef,
+		setHud,
+		handleBadgeUnlocked,
+		toggleMute,
+		winStreakRef,
+		bestStageRef,
+		highScoreRef,
+		coinsRef,
+		setWinStreak,
+		setNewBest,
 		setBestStage,
 		setHighScore,
 		setCoins,
-		setWinStreak,
-		toggleMute,
-		handleBadgeUnlocked,
-	]);
+	);
 
 	useEffect(() => {
 		engineRef.current?.setMuted(muted);
@@ -312,15 +276,7 @@ export const App = () => {
 				onTogglePause={togglePause}
 			/>
 			{engineError ? (
-				<div className="crowd-overlay" role="alert">
-					<div className="crowd-card">
-						<h1>3D arena unavailable</h1>
-						<p className="crowd-card__hint">
-							Crowd Runner needs WebGL to draw the lane. Enable hardware
-							acceleration or try another browser, then reload.
-						</p>
-					</div>
-				</div>
+				<CrowdFallback />
 			) : (
 				<CrowdOverlay
 					hud={hud}
