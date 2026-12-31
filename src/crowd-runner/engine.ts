@@ -2573,6 +2573,40 @@ export const createCrowdRunner = (
 		});
 	}
 
+	const SPAWN_Z_GAP = 3.5;
+	const pickSpawnZ = (range: number, gap: number): number => {
+		let candidate = SPAWN_Z - Math.random() * range;
+		for (let attempt = 0; attempt < 6; attempt += 1) {
+			const z = SPAWN_Z - Math.random() * range;
+			let blocked = false;
+			for (const gate of gates) {
+				if (Math.abs(gate.z - z) < gap) {
+					blocked = true;
+					break;
+				}
+			}
+			if (!blocked) {
+				for (const barrel of barrels) {
+					if (Math.abs(barrel.z - z) < gap) {
+						blocked = true;
+						break;
+					}
+				}
+			}
+			if (!blocked) {
+				for (const hazard of hazards) {
+					if (hazard.active && Math.abs(hazard.z - z) < gap) {
+						blocked = true;
+						break;
+					}
+				}
+			}
+			candidate = z;
+			if (!blocked) return candidate;
+		}
+		return candidate;
+	};
+
 	const clamp01 = (value: number): number => {
 		if (!Number.isFinite(value)) return 0;
 		return Math.max(0, Math.min(1, value));
@@ -3188,7 +3222,7 @@ export const createCrowdRunner = (
 	};
 
 	const spawnGatePair = () => {
-		const z = SPAWN_Z - Math.random() * 2;
+		const z = pickSpawnZ(2, SPAWN_Z_GAP);
 		if (Math.random() < RISKY_PAIR_CHANCE) {
 			const safeKind =
 				GATE_KINDS[Math.floor(Math.random() * GATE_KINDS.length)] ?? "squad";
@@ -3236,7 +3270,7 @@ export const createCrowdRunner = (
 		specialCrateCounter += 1;
 		const special = specialCrateCounter % 2 === 0;
 		const x = (Math.random() * 2 - 1) * 2.5;
-		const z = SPAWN_Z - Math.random() * 6;
+		const z = pickSpawnZ(6, SPAWN_Z_GAP);
 		const hp = Math.round((8 + stage * 5) * (special ? 1.4 : 1));
 		const group = new THREE.Group();
 		group.position.set(x, 0, z);
@@ -4283,11 +4317,11 @@ export const createCrowdRunner = (
 		if (slot < 0) return false;
 		const hazard = hazards[slot];
 		if (!hazard) return false;
+		hazard.z = pickSpawnZ(6, SPAWN_Z_GAP);
 		hazard.active = true;
 		hazard.hit = false;
 		hazard.saw = stage >= 2 && hazardSerial % 2 === 1;
 		hazardSerial += 1;
-		hazard.z = SPAWN_Z - Math.random() * 6;
 		hazard.centerX = (Math.random() * 2 - 1) * 1.1;
 		hazard.amplitude = 1.1 + Math.random() * 1.2;
 		hazard.slideSpeed = 1.1 + Math.random() * 0.9;
