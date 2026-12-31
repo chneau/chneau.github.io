@@ -234,6 +234,21 @@ body,
 	color: var(--crowd-gold);
 }
 
+.crowd-chip--record {
+	border-color: rgba(255, 226, 122, 0.85);
+	background: linear-gradient(
+		135deg,
+		rgba(120, 84, 10, 0.92),
+		rgba(28, 24, 44, 0.92)
+	);
+	color: #fff3c4;
+	box-shadow: 0 0 18px rgba(255, 210, 70, 0.45);
+}
+
+.crowd-chip--record .crowd-chip__label {
+	color: #ffe27a;
+}
+
 .crowd-chip--best {
 	color: var(--crowd-cyan);
 }
@@ -422,6 +437,20 @@ body,
 	border-radius: 999px;
 	background: linear-gradient(90deg, #ffd166, #ff9f43);
 	transition: width 100ms linear;
+}
+
+.crowd-combo--urgent {
+	opacity: 0.82;
+	animation: crowd-combo-urgent 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes crowd-combo-urgent {
+	from {
+		opacity: 0.6;
+	}
+	to {
+		opacity: 1;
+	}
 }
 
 .crowd-combo--cool {
@@ -1682,6 +1711,7 @@ body,
 	}
 
 	.crowd-card,
+	.crowd-combo--urgent,
 	.crowd-chip--pulse,
 	.crowd-chip--danger,
 	.crowd-progress__marker--hot,

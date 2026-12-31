@@ -156,6 +156,28 @@ const StageProgress = ({
 	);
 };
 
+const ScoreChip = ({
+	score,
+	highScore,
+}: {
+	score: number;
+	highScore: number;
+}) => {
+	const recordBreaking = highScore > 0 && score > highScore;
+	return (
+		<StatChip
+			label="Score"
+			value={score}
+			className={
+				recordBreaking
+					? "crowd-chip--score crowd-chip--record"
+					: "crowd-chip--score"
+			}
+			title={recordBreaking ? "New personal best" : "Score"}
+		/>
+	);
+};
+
 const HudTopBar = ({
 	hud,
 	highScore,
@@ -191,11 +213,7 @@ const HudTopBar = ({
 					/>
 					Stage {hud.stage}
 				</span>
-				<StatChip
-					label="Score"
-					value={hud.score}
-					className="crowd-chip--score"
-				/>
+				<ScoreChip score={hud.score} highScore={highScore} />
 				<PulseStatChip
 					label="Coins"
 					value={totalCoins}
@@ -275,10 +293,16 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 			: hud.comboMultiplier >= 3
 				? "crowd-combo crowd-combo--warm"
 				: "crowd-combo crowd-combo--cool";
+	const comboUrgent = hud.comboRatio <= 0.25;
 	return (
 		<div className="crowd-status">
 			{hud.comboMultiplier > 1 ? (
-				<span className={comboClass} key={hud.comboMultiplier}>
+				<span
+					className={
+						comboUrgent ? `${comboClass} crowd-combo--urgent` : comboClass
+					}
+					key={hud.comboMultiplier}
+				>
 					<span className="crowd-combo__mult">x{hud.comboMultiplier}</span>
 					<span className="crowd-combo__meta">{hud.combo} combo</span>
 					<span className="crowd-combo__timer">
