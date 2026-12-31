@@ -4066,6 +4066,9 @@ export const createCrowdRunner = (
 	const updateHazards = (speed: number, dt: number) => {
 		let dirty = false;
 		let sawDirty = false;
+		const sawPulse = reducedMotion ? 0 : Math.sin(elapsed * 8.5);
+		sawTeethMaterial.emissiveIntensity = 0.95 + sawPulse * 0.42;
+		sawBodyMaterial.emissiveIntensity = 0.5 + sawPulse * 0.2;
 		for (let i = 0; i < HAZARD_CAP; i += 1) {
 			const hazard = hazards[i];
 			if (!hazard?.active) continue;
