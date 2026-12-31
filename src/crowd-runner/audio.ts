@@ -32,6 +32,8 @@ export const createSfx = (): Sfx => {
 	let lastImpact = 0;
 	let lastBadge = 0;
 	let lastBoss = 0;
+	let lastPickup = 0;
+	let pickupLift = 0;
 	let activeVoices = 0;
 	const MAX_VOICES = 28;
 	const SHOOT_COOLDOWN_MS = 65;
@@ -228,8 +230,14 @@ export const createSfx = (): Sfx => {
 	};
 
 	const pickup = () => {
-		tone(880, 1320, 0.09, "sine", 0.09);
-		tone(1320, 1760, 0.12, "sine", 0.07, 0.06);
+		const now = performance.now();
+		const gap = Math.min(2000, Math.max(0, now - lastPickup));
+		lastPickup = now;
+		pickupLift = Math.max(0, pickupLift - gap / 1600);
+		pickupLift = Math.min(1, pickupLift + 0.14);
+		const pitch = 1 + pickupLift * 0.22;
+		tone(880 * pitch, 1320 * pitch, 0.09, "sine", 0.09);
+		tone(1320 * pitch, 1760 * pitch, 0.12, "sine", 0.07, 0.06);
 	};
 
 	const overdrive = () => {
