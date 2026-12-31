@@ -92,6 +92,12 @@ export const App = () => {
 	const winStreakRef = useRef(winStreak);
 	const bestStageRef = useRef(bestStage);
 	const highScoreRef = useRef(highScore);
+	const coinsRef = useRef(coins);
+	const levelsRef = useRef<MetaUpgradeLevels>({
+		squad: squadLevel,
+		fireRate: rateLevel,
+		damage: damageLevel,
+	});
 
 	const toggleMute = useCallback(() => {
 		setMuted((previous) => !previous);
@@ -155,6 +161,18 @@ export const App = () => {
 	}, [highScore]);
 
 	useEffect(() => {
+		coinsRef.current = coins;
+	}, [coins]);
+
+	useEffect(() => {
+		levelsRef.current = {
+			squad: squadLevel,
+			fireRate: rateLevel,
+			damage: damageLevel,
+		};
+	}, [squadLevel, rateLevel, damageLevel]);
+
+	useEffect(() => {
 		engineRef.current?.setUpgrades({
 			squad: squadLevel,
 			fireRate: rateLevel,
@@ -177,6 +195,8 @@ export const App = () => {
 		setNewBest({ stage: false, score: false });
 		setBestStage(1);
 		setHighScore(0);
+		coinsRef.current = 0;
+		levelsRef.current = { squad: 0, fireRate: 0, damage: 0 };
 		setCoins(0);
 		setSquadLevel(0);
 		setRateLevel(0);
@@ -220,36 +240,28 @@ export const App = () => {
 
 	const buyUpgrade = useCallback(
 		(id: MetaUpgradeId) => {
-			const currentLevels: MetaUpgradeLevels = {
-				squad: squadLevel,
-				fireRate: rateLevel,
-				damage: damageLevel,
-			};
+			const currentLevels = levelsRef.current;
 			const level = currentLevels[id];
-			if (level >= META_MAX_LEVEL) return;
+			if (!Number.isFinite(level) || level >= META_MAX_LEVEL) return;
 			const cost = metaUpgradeCost(id, level);
-			if (coins < cost) return;
-			setCoins(coins - cost);
+			const currentCoins = coinsRef.current;
+			if (!Number.isFinite(currentCoins) || currentCoins < cost) return;
+			const nextLevel = Math.min(META_MAX_LEVEL, level + 1);
+			const nextCoins = Math.max(0, currentCoins - cost);
 			const nextLevels: MetaUpgradeLevels = {
-				squad: id === "squad" ? level + 1 : squadLevel,
-				fireRate: id === "fireRate" ? level + 1 : rateLevel,
-				damage: id === "damage" ? level + 1 : damageLevel,
+				squad: id === "squad" ? nextLevel : currentLevels.squad,
+				fireRate: id === "fireRate" ? nextLevel : currentLevels.fireRate,
+				damage: id === "damage" ? nextLevel : currentLevels.damage,
 			};
-			if (id === "squad") setSquadLevel(level + 1);
-			else if (id === "fireRate") setRateLevel(level + 1);
-			else setDamageLevel(level + 1);
+			coinsRef.current = nextCoins;
+			levelsRef.current = nextLevels;
+			setCoins(nextCoins);
+			if (id === "squad") setSquadLevel(nextLevel);
+			else if (id === "fireRate") setRateLevel(nextLevel);
+			else setDamageLevel(nextLevel);
 			engineRef.current?.setUpgrades(nextLevels);
 		},
-		[
-			coins,
-			squadLevel,
-			rateLevel,
-			damageLevel,
-			setCoins,
-			setSquadLevel,
-			setRateLevel,
-			setDamageLevel,
-		],
+		[setCoins, setSquadLevel, setRateLevel, setDamageLevel],
 	);
 
 	return (
