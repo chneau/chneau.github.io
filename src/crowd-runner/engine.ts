@@ -95,8 +95,8 @@ const CHEVRON_COUNT = 16;
 const CHEVRON_SPAN = 96;
 const TREE_COUNT = 40;
 const TREE_SPAN = 100;
-const BULLET_WIDTH_SCALES: readonly number[] = [0.95, 1.08, 1.24, 1.02];
-const BULLET_LENGTH_SCALES: readonly number[] = [0.95, 1.05, 1.18, 1.55];
+const BULLET_WIDTH_SCALES: readonly number[] = [0.92, 1.06, 1.22, 1.08];
+const BULLET_LENGTH_SCALES: readonly number[] = [0.9, 1.08, 1.26, 1.72];
 const HORIZON_PEAK_COUNT = 50;
 const HORIZON_MONOLITH_COUNT = 12;
 
@@ -1497,15 +1497,15 @@ export const createCrowdRunner = (
 	const bulletTintFallback = new THREE.Color("#ffe66d");
 	const bulletNormalTints: readonly THREE.Color[] = [
 		new THREE.Color("#ffe66d"),
-		new THREE.Color("#fff0a0"),
-		new THREE.Color("#9df7ff"),
-		new THREE.Color("#ffe27a"),
+		new THREE.Color("#fff6c8"),
+		new THREE.Color("#7df7ff"),
+		new THREE.Color("#ffd166"),
 	];
 	const bulletOverdriveTints: readonly THREE.Color[] = [
 		new THREE.Color("#ffc93c"),
-		new THREE.Color("#ffd25e"),
-		new THREE.Color("#6fe9ff"),
-		new THREE.Color("#ffb84d"),
+		new THREE.Color("#ffde86"),
+		new THREE.Color("#5fe3ff"),
+		new THREE.Color("#ffb03a"),
 	];
 	const bulletTintFor = (tier: number, overdrive: boolean): THREE.Color => {
 		const tints = overdrive ? bulletOverdriveTints : bulletNormalTints;
