@@ -4443,7 +4443,7 @@ export const createCrowdRunner = (
 		bossEnragePulse = reducedMotion ? 0 : 1;
 		if (!reducedMotion) evolveFovKick = Math.max(evolveFovKick, 3);
 		boss.slamTimer = 1.0;
-		hitstopTimer = 0.11;
+		if (!reducedMotion) hitstopTimer = 0.11;
 		popupCooldown = 0.45;
 		bossAuraInner.visible = true;
 		bossAuraOuter.visible = true;
@@ -5567,7 +5567,7 @@ export const createCrowdRunner = (
 		);
 		camera.lookAt(playerX * 0.18, 0.8, -7.5);
 		const overdriveKick =
-			overdriveTimer > 0 ? (reducedMotion ? 2 : OVERDRIVE_FOV_KICK) : 0;
+			overdriveTimer > 0 && !reducedMotion ? OVERDRIVE_FOV_KICK : 0;
 		const rapidKick = rapidTimer > 0 && !reducedMotion ? RAPID_FOV_KICK : 0;
 		if (reducedMotion) {
 			evolveFovKick = 0;
