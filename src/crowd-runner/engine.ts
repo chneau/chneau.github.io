@@ -3149,8 +3149,8 @@ export const createCrowdRunner = (
 		);
 	};
 
-	const spawnBarrel = () => {
-		if (barrels.length >= 4) return;
+	const spawnBarrel = (): boolean => {
+		if (barrels.length >= 4) return false;
 		specialCrateCounter += 1;
 		const special = specialCrateCounter % 2 === 0;
 		const x = (Math.random() * 2 - 1) * 2.5;
@@ -3196,6 +3196,7 @@ export const createCrowdRunner = (
 		refreshBarrelLabel(barrel, true);
 		barrels.push(barrel);
 		scene.add(group);
+		return true;
 	};
 
 	const spawnPickup = (
@@ -3367,7 +3368,8 @@ export const createCrowdRunner = (
 		});
 	};
 
-	const spawnEnemyWave = () => {
+	const spawnEnemyWave = (): boolean => {
+		if (enemies.length >= ENEMY_CAP) return false;
 		const count = Math.min(9, 2 + Math.floor(stage * 0.8));
 		const scoutChance =
 			stage < 2 ? 0.06 : Math.min(0.34, 0.1 + (stage - 2) * 0.045);
@@ -3391,9 +3393,11 @@ export const createCrowdRunner = (
 						: "runner";
 			spawnEnemy(kind, x, startZ - i * 0.8 - Math.random() * 1.2);
 		}
+		return true;
 	};
 
 	const spawnBoss = () => {
+		if (boss.active) return;
 		boss.active = true;
 		boss.enraged = false;
 		bossEnragePulse = 0;
@@ -3833,7 +3837,7 @@ export const createCrowdRunner = (
 	};
 
 	const beginStage = () => {
-		stageTime = 34;
+		stageTime = 0;
 		gateTimer = 2.0;
 		barrelTimer = 3.6;
 		waveTimer = 1.2;
@@ -4974,13 +4978,19 @@ export const createCrowdRunner = (
 			}
 			barrelTimer -= dt;
 			if (barrelTimer <= 0) {
-				spawnBarrel();
-				barrelTimer = 5.2;
+				if (spawnBarrel()) {
+					barrelTimer = 5.2;
+				} else {
+					barrelTimer = 0;
+				}
 			}
 			waveTimer -= dt;
 			if (waveTimer <= 0) {
-				spawnEnemyWave();
-				waveTimer = Math.max(1.25, 2.9 - stage * 0.12);
+				if (spawnEnemyWave()) {
+					waveTimer = Math.max(1.25, 2.9 - stage * 0.12);
+				} else {
+					waveTimer = 0;
+				}
 			}
 			hazardTimer -= dt;
 			if (hazardTimer <= 0) {
