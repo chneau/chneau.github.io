@@ -3279,6 +3279,17 @@ export const createCrowdRunner = (
 	};
 
 	const collectPickup = (pickup: Pickup) => {
+		spawnParticles(
+			pickup.x,
+			0.6,
+			pickup.z,
+			reducedMotion ? 2 : 4,
+			pickupColors[pickup.kind],
+			2.8,
+			2.2,
+			0.65,
+			0.75,
+		);
 		if (pickup.kind === "squad") {
 			squad = Math.min(SQUAD_CAP, squad + Math.round(pickup.amount));
 			if (squad >= 50) awardBadge("crowd-50");
@@ -3799,10 +3810,15 @@ export const createCrowdRunner = (
 			const barrel = barrels[i];
 			if (!barrel) continue;
 			barrel.z += speed * dt;
-			barrel.flash = Math.max(0, barrel.flash - dt * 6);
+			barrel.flash = Math.max(0, barrel.flash - dt / 0.12);
 			barrel.group.position.z = barrel.z;
-			const pulse = 1 + barrel.flash * 0.16;
-			barrel.group.scale.setScalar(pulse);
+			if (reducedMotion) {
+				barrel.group.scale.setScalar(1);
+			} else {
+				const expand = 1 + barrel.flash * 0.14;
+				const squash = 1 - barrel.flash * 0.12;
+				barrel.group.scale.set(expand, squash, expand);
+			}
 			if (barrel.beacon) {
 				barrel.beacon.rotation.y = elapsed * 1.8;
 				barrel.beacon.scale.setScalar(
@@ -4318,7 +4334,7 @@ export const createCrowdRunner = (
 							prevZ + 0.7 >= barrel.z
 						) {
 							barrel.hp -= bdmg;
-							barrel.flash = 0.22;
+							barrel.flash = 1;
 							refreshBarrelLabel(barrel);
 							spawnParticles(
 								nx,
