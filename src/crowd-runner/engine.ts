@@ -2998,6 +2998,9 @@ export const createCrowdRunner = (
 		biomeDashColor.set(biome.dash);
 		dashMaterial.color.copy(biomeDashColor);
 		chevronMaterial.color.copy(biomeDashColor);
+		chevronMaterial.opacity = 0.17;
+		curbMaterial.emissive.copy(CURB_EMISSIVE_OFF);
+		curbMaterial.emissiveIntensity = 0;
 		gatePostMaterial.color.set(biome.post);
 		sunLight.color.set(biome.sun).lerp(sceneFog.color, 0.1);
 		hemiLight.color.set(biome.hemiSky).lerp(sceneSky, 0.14);
