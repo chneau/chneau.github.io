@@ -106,5 +106,7 @@ const BIOMES: readonly StageBiome[] = [
 	},
 ];
 
-export const biomeForStage = (stage: number): StageBiome =>
-	BIOMES[(Math.max(1, stage) - 1) % BIOMES.length] ?? MEADOW_BIOME;
+export const biomeForStage = (stage: number): StageBiome => {
+	const safeStage = Number.isFinite(stage) ? Math.floor(stage) : 1;
+	return BIOMES[(Math.max(1, safeStage) - 1) % BIOMES.length] ?? MEADOW_BIOME;
+};
