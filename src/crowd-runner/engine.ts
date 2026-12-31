@@ -352,6 +352,11 @@ const OTHER_REWARDS: readonly PickupKind[] = [
 const POWERUP_KINDS: readonly PowerupKind[] = ["shield", "rapid", "magnet"];
 const GATE_KINDS: readonly GateKind[] = ["squad", "fire", "damage"];
 const RISKY_PAIR_CHANCE = 0.42;
+const BOSS_BASE_EMISSIVE = new THREE.Color("#3a0714");
+const BOSS_PHASE_TWO_EMISSIVE = new THREE.Color("#ff4b2e");
+const BOSS_HIT_FLASH_EMISSIVE = new THREE.Color("#ffffff");
+const BOSS_BASE_CORE = new THREE.Color("#ffd166");
+const BOSS_PHASE_TWO_CORE = new THREE.Color("#ff5c3c");
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.max(min, Math.min(max, value));
@@ -3763,7 +3768,7 @@ export const createCrowdRunner = (
 			const gate = gates[i];
 			if (!gate) continue;
 			gate.z += speed * dt;
-			gate.flash = Math.max(0, gate.flash - dt * 5);
+			gate.flash = Math.max(0, gate.flash - dt / 0.12);
 			gate.labelTimer -= dt;
 			if (gate.dirty && gate.labelTimer <= 0) {
 				refreshGateLabel(gate);
@@ -3771,7 +3776,7 @@ export const createCrowdRunner = (
 				gate.labelTimer = 0.06;
 			}
 			gate.group.position.z = gate.z;
-			const pulse = 1 + gate.flash * 0.09;
+			const pulse = reducedMotion ? 1 : 1 + gate.flash * gate.flash * 0.11;
 			gate.group.scale.set(pulse, pulse, 1);
 			gate.fieldMaterial.opacity = reducedMotion
 				? 0.2
@@ -4069,7 +4074,7 @@ export const createCrowdRunner = (
 		boss.bodyMaterial.color.set("#d62839");
 		boss.bodyMaterial.emissive.set("#ff4b2e");
 		bossCoreMaterial.color.set("#ff5c3c");
-		boss.flash = 0.5;
+		boss.flash = 1;
 		boss.slamTimer = 1.0;
 		hitstopTimer = 0.11;
 		popupCooldown = 0.45;
@@ -4095,7 +4100,7 @@ export const createCrowdRunner = (
 		if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
 			enterBossPhaseTwo();
 		}
-		boss.flash = Math.max(0, boss.flash - dt * 6);
+		boss.flash = Math.max(0, boss.flash - dt / 0.09);
 		const advanceSpeed = boss.speed * (boss.enraged ? 1.75 : 1);
 		if (boss.z < BOSS_TARGET_Z) {
 			boss.z = Math.min(BOSS_TARGET_Z, boss.z + advanceSpeed * dt);
@@ -4165,8 +4170,16 @@ export const createCrowdRunner = (
 		boss.group.rotation.y =
 			Math.sin(elapsed * (boss.enraged ? 2.1 : 1.5)) * 0.25;
 		const pulse =
-			1 + boss.flash * 0.06 + (boss.enraged ? Math.sin(elapsed * 9) * 0.03 : 0);
+			1 +
+			(reducedMotion ? 0 : boss.flash * 0.06) +
+			(boss.enraged ? Math.sin(elapsed * 9) * 0.03 : 0);
 		boss.group.scale.set(pulse, pulse, pulse);
+		boss.bodyMaterial.emissive
+			.copy(boss.enraged ? BOSS_PHASE_TWO_EMISSIVE : BOSS_BASE_EMISSIVE)
+			.lerp(BOSS_HIT_FLASH_EMISSIVE, boss.flash);
+		bossCoreMaterial.color
+			.copy(boss.enraged ? BOSS_PHASE_TWO_CORE : BOSS_BASE_CORE)
+			.lerp(BOSS_HIT_FLASH_EMISSIVE, boss.flash);
 		boss.bodyMaterial.emissiveIntensity =
 			0.55 +
 			(boss.enraged ? 0.45 + Math.sin(elapsed * 12) * 0.3 : 0) +
@@ -4278,7 +4291,7 @@ export const createCrowdRunner = (
 								raiseShake(0.18);
 							}
 						}
-						gate.flash = 0.18;
+						gate.flash = 1;
 						if (Math.random() < 0.2) {
 							spawnParticles(
 								nx,
@@ -4463,7 +4476,7 @@ export const createCrowdRunner = (
 						const crit = Math.random() < critChance;
 						const dealt = bdmg * (crit ? 2 : 1);
 						boss.hp -= dealt;
-						boss.flash = crit ? 0.26 : 0.18;
+						boss.flash = crit ? 1 : 0.82;
 						raiseShake(crit ? 0.24 : 0.1);
 						spawnParticles(
 							nx,
