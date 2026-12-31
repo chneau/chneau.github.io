@@ -566,9 +566,6 @@ const MetaUpgradePanel = ({
 									: "crowd-upgrade"
 						}
 						disabled={!affordable}
-						aria-label={`${upgrade.label}, level ${level}, ${
-							maxed ? "max level" : `${cost} coins`
-						}`}
 						onClick={() => onBuyUpgrade(upgrade.id)}
 					>
 						<span className="crowd-upgrade__label">{upgrade.label}</span>
