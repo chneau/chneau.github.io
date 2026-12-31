@@ -4738,9 +4738,9 @@ export const createCrowdRunner = (
 										0.6,
 										enemy.z,
 										4,
-										particleColors.orange,
-										3,
-										1.8,
+										particleColors.cyan,
+										3.2,
+										1.9,
 									);
 									sfx.pop();
 								} else {
@@ -4748,7 +4748,7 @@ export const createCrowdRunner = (
 										enemy.x,
 										0.7,
 										enemy.z,
-										10,
+										9,
 										particleColors.red,
 										3.6,
 										2.3,
@@ -4757,8 +4757,8 @@ export const createCrowdRunner = (
 										enemy.x,
 										0.75,
 										enemy.z,
-										4,
-										particleColors.yellow,
+										3,
+										particleColors.orange,
 										3.1,
 										2,
 									);
