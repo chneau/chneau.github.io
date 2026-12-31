@@ -1,3 +1,4 @@
+import { Medal } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SkipLink } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
@@ -273,7 +274,12 @@ export const App = () => {
 			/>
 			{badgeToast ? (
 				<div className="crowd-badge-toast" key={badgeToast.id} role="status">
-					Badge unlocked: {badgeToast.label}
+					<span className="crowd-badge-toast__icon" aria-hidden="true">
+						<Medal size={14} strokeWidth={2.4} />
+					</span>
+					<span className="crowd-badge-toast__text">
+						Badge unlocked: {badgeToast.label}
+					</span>
 				</div>
 			) : null}
 		</div>

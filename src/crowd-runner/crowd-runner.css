@@ -1,11 +1,11 @@
 :root {
 	--crowd-sky: #78d5ff;
 	--crowd-ink: #07152f;
-	--crowd-glass: rgba(7, 20, 44, 0.74);
+	--crowd-glass: rgba(7, 20, 44, 0.82);
 	--crowd-glass-strong: rgba(8, 18, 38, 0.92);
 	--crowd-border: rgba(255, 255, 255, 0.18);
 	--crowd-text: #f7fbff;
-	--crowd-muted: #c6dcff;
+	--crowd-muted: #dce9ff;
 	--crowd-gold: #ffe27a;
 	--crowd-green: #39e08a;
 	--crowd-red: #ff5c6c;
@@ -727,6 +727,9 @@ body,
 	bottom: clamp(18px, 4vh, 32px);
 	z-index: 4;
 	transform: translateX(-50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 	max-width: calc(100% - 24px);
 	padding: 8px 16px;
 	border-radius: 999px;
@@ -742,14 +745,50 @@ body,
 	letter-spacing: 0.02em;
 	white-space: nowrap;
 	overflow: hidden;
-	text-overflow: ellipsis;
 	box-shadow:
 		0 14px 34px -18px rgba(0, 0, 0, 0.9),
 		0 0 22px -8px rgba(255, 200, 60, 0.6);
 	backdrop-filter: blur(10px);
 	-webkit-backdrop-filter: blur(10px);
 	pointer-events: none;
-	animation: crowd-badge-toast 2.1s var(--app-ease) both;
+	animation:
+		crowd-badge-toast 2.1s var(--app-ease) both,
+		crowd-badge-glow 0.9s ease-in-out infinite alternate;
+}
+
+.crowd-badge-toast__icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 226, 122, 0.85);
+	background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc93c 60%, #b97900);
+	color: #4a2b00;
+	box-shadow: 0 0 10px rgba(255, 210, 80, 0.55);
+}
+
+.crowd-badge-toast__text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@keyframes crowd-badge-glow {
+	from {
+		border-color: rgba(255, 226, 122, 0.65);
+		box-shadow:
+			0 14px 34px -18px rgba(0, 0, 0, 0.9),
+			0 0 12px -8px rgba(255, 200, 60, 0.45);
+	}
+	to {
+		border-color: rgba(255, 240, 180, 1);
+		box-shadow:
+			0 14px 34px -18px rgba(0, 0, 0, 0.9),
+			0 0 26px -4px rgba(255, 210, 80, 0.85);
+	}
 }
 
 .crowd-hurt {
@@ -1184,7 +1223,7 @@ body,
 
 .crowd-upgrade:disabled {
 	cursor: not-allowed;
-	opacity: 0.45;
+	opacity: 0.58;
 }
 
 .crowd-upgrade__label {
