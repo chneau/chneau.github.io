@@ -2309,7 +2309,7 @@ export const createCrowdRunner = (
 		}
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText(text, popupCanvas.width / 2, popupCanvas.height / 2);
+		ctx.fillText(text, popupCanvas.width / 2, popupCanvas.height / 2, 330);
 		texture.needsUpdate = true;
 	};
 
@@ -2670,7 +2670,7 @@ export const createCrowdRunner = (
 		}
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText(text, 160, 66);
+		ctx.fillText(text, 160, 66, 284);
 		texture.needsUpdate = true;
 	};
 
