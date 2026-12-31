@@ -2444,6 +2444,7 @@ export const createCrowdRunner = (
 	let rapidTimer = 0;
 	let magnetTimer = 0;
 	let squadLean = 0;
+	let squadRecoil = 0;
 	let squadEvolveTimer = 0;
 	let squadTintState = 0;
 	let squadPaletteTier: WeaponTier | -1 = -1;
@@ -3591,6 +3592,7 @@ export const createCrowdRunner = (
 		rapidTimer = 0;
 		magnetTimer = 0;
 		squadLean = 0;
+		squadRecoil = 0;
 		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
@@ -3735,6 +3737,7 @@ export const createCrowdRunner = (
 		rapidTimer = 0;
 		magnetTimer = 0;
 		squadLean = 0;
+		squadRecoil = 0;
 		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
@@ -3874,6 +3877,9 @@ export const createCrowdRunner = (
 				spawnBullet(baseX, baseZ, 0, shotDamage * 3.4, 0.38, weaponTier);
 			}
 			if (bulletCount >= BULLET_CAP) break;
+		}
+		if (!reducedMotion) {
+			squadRecoil = Math.min(1, squadRecoil + 0.65);
 		}
 		const rapidActive = rapidTimer > 0;
 		const buffed = boosting || rapidActive;
@@ -4788,8 +4794,10 @@ export const createCrowdRunner = (
 		}
 		targetX = clamp(targetX, -PLAYER_LIMIT, PLAYER_LIMIT);
 		playerX += (targetX - playerX) * (1 - Math.exp(-dt * 12));
-		const leanTarget = move * 0.14 * (reducedMotion ? 0.35 : 1);
+		const steerDelta = clamp((targetX - playerX) * 1.8, -1, 1);
+		const leanTarget = steerDelta * 0.14 * (reducedMotion ? 0.35 : 1);
 		squadLean += (leanTarget - squadLean) * (1 - Math.exp(-dt * 12));
+		squadRecoil *= Math.exp(-dt * 16);
 
 		stageTime += dt;
 		const bossTime = bossTimeForStage(stage);
@@ -4920,6 +4928,7 @@ export const createCrowdRunner = (
 		weaponBarrelMesh.count = count;
 		pauldronMesh.count = weaponTier >= 2 ? count : 0;
 		soldierGroup.rotation.z = squadLean;
+		soldierGroup.rotation.x = squadRecoil * 0.028;
 		const evolvePulse =
 			squadEvolveTimer > 0
 				? 1 +
