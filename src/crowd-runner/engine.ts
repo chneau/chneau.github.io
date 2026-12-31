@@ -5400,20 +5400,52 @@ export const createCrowdRunner = (
 	};
 
 	const updateLaneBoost = () => {
+		let tint: THREE.Color | null = null;
+		let frequency = 10;
+		let dashBlend = 0.48;
+		let chevronBlend = 0.58;
+		let baseOpacity = 0.24;
+		let opacityRange = 0.12;
 		if (overdriveTimer > 0) {
-			const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(elapsed * 10) * 0.5;
-			dashMaterial.color
-				.copy(biomeDashColor)
-				.lerp(LANE_OVERDRIVE_TINT, 0.48 + pulse * 0.22);
-			chevronMaterial.color
-				.copy(biomeDashColor)
-				.lerp(LANE_OVERDRIVE_TINT, 0.58);
-			chevronMaterial.opacity = reducedMotion ? 0.32 : 0.24 + pulse * 0.12;
-		} else {
+			tint = LANE_OVERDRIVE_TINT;
+		} else if (rapidTimer > 0) {
+			tint = CURB_EMISSIVE_RAPID;
+			frequency = 8;
+			dashBlend = 0.24;
+			chevronBlend = 0.3;
+			baseOpacity = 0.2;
+			opacityRange = 0.06;
+		} else if (magnetTimer > 0) {
+			tint = CURB_EMISSIVE_MAGNET;
+			frequency = 6;
+			dashBlend = 0.24;
+			chevronBlend = 0.3;
+			baseOpacity = 0.2;
+			opacityRange = 0.06;
+		} else if (shieldTimer > 0) {
+			tint = CURB_EMISSIVE_SHIELD;
+			frequency = 7;
+			dashBlend = 0.24;
+			chevronBlend = 0.3;
+			baseOpacity = 0.2;
+			opacityRange = 0.06;
+		}
+		if (!tint) {
 			dashMaterial.color.copy(biomeDashColor);
 			chevronMaterial.color.copy(biomeDashColor);
 			chevronMaterial.opacity = 0.17;
+			return;
 		}
+		const pulse = reducedMotion
+			? 0.5
+			: 0.5 + Math.sin(elapsed * frequency) * 0.5;
+		dashMaterial.color
+			.copy(biomeDashColor)
+			.lerp(tint, dashBlend + pulse * (dashBlend * 0.45));
+		chevronMaterial.color
+			.copy(biomeDashColor)
+			.lerp(tint, chevronBlend + pulse * (chevronBlend * 0.25));
+		chevronMaterial.opacity = baseOpacity + pulse * opacityRange;
 	};
 
 	const updateCurbEmissive = () => {
