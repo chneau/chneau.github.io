@@ -2700,6 +2700,7 @@ export const createCrowdRunner = (
 		}
 		particleCursor = 0;
 		particleDirty = false;
+		particleMesh.count = 0;
 		particleMesh.instanceMatrix.needsUpdate = true;
 	};
 
@@ -3726,7 +3727,22 @@ export const createCrowdRunner = (
 		}
 		enemies.length = 0;
 		pickups.length = 0;
+		bodyMesh.count = 0;
+		plateMesh.count = 0;
+		headMesh.count = 0;
+		visorMesh.count = 0;
+		weaponBodyMesh.count = 0;
+		weaponBarrelMesh.count = 0;
+		pauldronMesh.count = 0;
+		syncInstanceLayers(runnerLayers, 0);
+		syncInstanceLayers(scoutLayers, 0);
+		syncInstanceLayers(bruteLayers, 0);
+		bulletMesh.count = 0;
 		pickupMesh.count = 0;
+		particleMesh.count = 0;
+		hazardMesh.count = 0;
+		sawBodyMesh.count = 0;
+		sawTeethMesh.count = 0;
 		bulletCount = 0;
 		boss.active = false;
 		boss.hp = 0;
@@ -4162,6 +4178,9 @@ export const createCrowdRunner = (
 	};
 
 	const updateHazards = (speed: number, dt: number) => {
+		hazardMesh.count = HAZARD_CAP;
+		sawBodyMesh.count = HAZARD_CAP;
+		sawTeethMesh.count = HAZARD_CAP;
 		let dirty = false;
 		let sawDirty = false;
 		const sawPulse = reducedMotion ? 0 : Math.sin(elapsed * 8.5);
@@ -5009,7 +5028,10 @@ export const createCrowdRunner = (
 	};
 
 	const updateParticles = (dt: number) => {
-		if (!particleDirty) return;
+		if (!particleDirty) {
+			particleMesh.count = 0;
+			return;
+		}
 		let anyAlive = false;
 		for (let i = 0; i < PARTICLE_CAP; i += 1) {
 			if ((particleAlive[i] ?? 0) === 0) continue;
@@ -5045,6 +5067,7 @@ export const createCrowdRunner = (
 				life * 9,
 			);
 		}
+		particleMesh.count = anyAlive ? PARTICLE_CAP : 0;
 		particleMesh.instanceMatrix.needsUpdate = true;
 		particleDirty = anyAlive;
 	};
@@ -5730,6 +5753,9 @@ export const createCrowdRunner = (
 		pickups.length = 0;
 		bulletCount = 0;
 		shadowMesh.count = 0;
+		scene.traverse((object) => {
+			if (object instanceof THREE.InstancedMesh) object.count = 0;
+		});
 		bossShadow.visible = false;
 		for (const geometry of geometries) geometry.dispose();
 		for (const material of materials) material.dispose();
