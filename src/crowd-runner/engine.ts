@@ -4402,6 +4402,7 @@ export const createCrowdRunner = (
 		bossCoreMaterial.color.set("#ff5c3c");
 		boss.flash = 1;
 		bossEnragePulse = reducedMotion ? 0 : 1;
+		if (!reducedMotion) evolveFovKick = Math.max(evolveFovKick, 3);
 		boss.slamTimer = 1.0;
 		hitstopTimer = 0.11;
 		popupCooldown = 0.45;
