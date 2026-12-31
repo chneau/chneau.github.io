@@ -265,6 +265,7 @@ type GeoPart = {
 
 const SQUAD_EVOLVE_DURATION = 0.55;
 const ACCENT_GOLD = "#ffd166";
+const ACCENT_FLAME = "#ffb347";
 const ACCENT_WARM = "#ffe27a";
 const ACCENT_AMBER = "#ffb000";
 const ACCENT_GREEN = "#39e08a";
@@ -1614,7 +1615,7 @@ export const createCrowdRunner = (
 
 	const pickupColors: Record<PickupKind, THREE.Color> = {
 		squad: new THREE.Color(ACCENT_GREEN),
-		fire: new THREE.Color("#ffb347"),
+		fire: new THREE.Color(ACCENT_FLAME),
 		damage: new THREE.Color(DANGER_RED),
 		coins: new THREE.Color(ACCENT_GOLD),
 		weapon: new THREE.Color("#ff5fe0"),
@@ -2980,7 +2981,11 @@ export const createCrowdRunner = (
 		triggerShockwave(
 			playerX,
 			PLAYER_Z - 0.8,
-			milestone >= 50 ? ACCENT_WARM : milestone >= 25 ? "#ffb347" : "#7dfcff",
+			milestone >= 50
+				? ACCENT_WARM
+				: milestone >= 25
+					? ACCENT_FLAME
+					: "#7dfcff",
 		);
 		if (big) {
 			sfx.evolve();
@@ -3442,7 +3447,7 @@ export const createCrowdRunner = (
 			barrel.x,
 			1.7,
 			barrel.z,
-			special ? ACCENT_GOLD : "#ffb347",
+			special ? ACCENT_GOLD : ACCENT_FLAME,
 			special ? 1.05 : 0.9,
 		);
 		spawnParticles(
@@ -3593,7 +3598,7 @@ export const createCrowdRunner = (
 		boss.minionTimer = 2.4;
 		boss.slamTimer = 1.8;
 		boss.bodyMaterial.color.set("#8f1d33");
-		boss.bodyMaterial.emissive.set("#3a0714");
+		boss.bodyMaterial.emissive.copy(BOSS_BASE_EMISSIVE);
 		boss.bodyMaterial.emissiveIntensity = 0.55;
 		bossCoreMaterial.color.set(ACCENT_GOLD);
 		bossCore.scale.setScalar(1);
@@ -3935,7 +3940,7 @@ export const createCrowdRunner = (
 		bossEnragePulse = 0;
 		boss.slamTimer = 0;
 		boss.bodyMaterial.color.set("#8f1d33");
-		boss.bodyMaterial.emissive.set("#3a0714");
+		boss.bodyMaterial.emissive.copy(BOSS_BASE_EMISSIVE);
 		boss.bodyMaterial.emissiveIntensity = 0.55;
 		bossCoreMaterial.color.set(ACCENT_GOLD);
 		bossCore.scale.setScalar(1);
