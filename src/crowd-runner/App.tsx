@@ -2,7 +2,7 @@ import { Medal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkipLink } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
-import { useBadgeProgress } from "./badges";
+import { unlockedBadgeCount, useBadgeProgress } from "./badges";
 import { createCrowdRunner } from "./engine";
 import { CrowdHud, CrowdOverlay } from "./Hud";
 import {
@@ -89,6 +89,7 @@ export const App = () => {
 		unlock: handleBadgeUnlocked,
 		reset: resetBadgeProgress,
 	} = useBadgeProgress();
+	const badgeTotal = unlockedBadgeCount(badges);
 	const winStreakRef = useRef(winStreak);
 	const bestStageRef = useRef(bestStage);
 	const highScoreRef = useRef(highScore);
@@ -149,6 +150,10 @@ export const App = () => {
 	useEffect(() => {
 		engineRef.current?.setMuted(muted);
 	}, [muted]);
+
+	useEffect(() => {
+		if (badgeTotal === 0) engineRef.current?.resetBadges();
+	}, [badgeTotal]);
 
 	useEffect(() => {
 		winStreakRef.current = winStreak;
