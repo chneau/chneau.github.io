@@ -4258,6 +4258,11 @@ export const createCrowdRunner = (
 					0.75,
 					0.8,
 				);
+				triggerShockwave(
+					hazard.x,
+					hazard.z,
+					hazard.saw ? "#ffd166" : "#ff9f43",
+				);
 				spawnPopup(
 					`-${loss} SQUAD`,
 					playerX,
