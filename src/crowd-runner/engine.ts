@@ -2316,11 +2316,16 @@ export const createCrowdRunner = (
 		popup.maxLife = 0.95;
 		popup.baseScale = scale;
 		popup.vy = 1.9;
-		popup.sprite.position.set(x, y, z);
-		popup.material.opacity = 1;
-		popup.sprite.visible = true;
 		const distance = Math.max(4, 13.2 - z);
 		const factor = scale * (distance / 14);
+		const visibleHalf =
+			Math.tan((BASE_FOV * Math.PI) / 360) *
+			distance *
+			Math.max(0.2, camera.aspect);
+		const maxX = Math.max(0, visibleHalf - 1.2 * factor - 0.12);
+		popup.sprite.position.set(clamp(x, -maxX, maxX), y, z);
+		popup.material.opacity = 1;
+		popup.sprite.visible = true;
 		popup.sprite.scale.set(2.4 * factor, 0.72 * factor, 1);
 	};
 
