@@ -3737,7 +3737,9 @@ export const createCrowdRunner = (
 	};
 
 	const applyGate = (gate: Gate) => {
-		const negative = gate.value < 0;
+		const gateValue = Number.isFinite(gate.value) ? gate.value : 0;
+		const multiplier = gateValue > 0 ? gateValue : 1;
+		const negative = gateValue < 0;
 		if (negative) {
 			sfx.hit();
 		} else {
@@ -3754,7 +3756,7 @@ export const createCrowdRunner = (
 			negative ? 3.6 : 4.4,
 			2.8,
 		);
-		if (gate.value > 0) {
+		if (gateValue > 0) {
 			spawnParticles(
 				gate.x,
 				0.9,
@@ -3786,7 +3788,7 @@ export const createCrowdRunner = (
 		let popupText = "";
 		let popupAccent = ACCENT_GREEN;
 		if (gate.kind === "squad") {
-			const delta = Math.round(gate.value);
+			const delta = Math.round(gateValue);
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText =
 				delta === 0 ? "SQUAD 0" : delta > 0 ? `+${delta}` : `${delta}`;
@@ -3800,15 +3802,15 @@ export const createCrowdRunner = (
 						: `Squad ${delta}`,
 			);
 		} else if (gate.kind === "fire") {
-			fireRate = clamp(fireRate * gate.value, MIN_FIRE_RATE, MAX_FIRE_RATE);
-			popupText = `+FIRE x${gate.value.toFixed(2)}`;
-			popupAccent = "#36c5ff";
-			bigUpgrade = gate.value >= 1.5;
+			fireRate = clamp(fireRate * multiplier, MIN_FIRE_RATE, MAX_FIRE_RATE);
+			popupText = `${gateValue >= 1 ? "+" : ""}FIRE x${multiplier.toFixed(2)}`;
+			popupAccent = gateValue >= 1 ? "#36c5ff" : DANGER_RED;
+			bigUpgrade = gateValue >= 1.5;
 			if (addWeaponPoints(1) === null) {
-				showToast(`Fire rate x${gate.value.toFixed(2)}`);
+				showToast(`Fire rate x${multiplier.toFixed(2)}`);
 			}
 		} else if (gate.kind === "bonus") {
-			const delta = Math.round(gate.value);
+			const delta = Math.round(gateValue);
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText = delta === 0 ? "LOCK 0" : delta > 0 ? `+${delta}` : `${delta}`;
 			popupAccent =
@@ -3826,16 +3828,16 @@ export const createCrowdRunner = (
 				addWeaponPoints(1);
 			}
 		} else {
-			damage = clamp(damage * gate.value, MIN_DAMAGE, MAX_DAMAGE);
-			popupText = `+DMG x${gate.value.toFixed(2)}`;
-			popupAccent = ACCENT_ORANGE;
-			bigUpgrade = gate.value >= 1.5;
+			damage = clamp(damage * multiplier, MIN_DAMAGE, MAX_DAMAGE);
+			popupText = `${gateValue >= 1 ? "+" : ""}DMG x${multiplier.toFixed(2)}`;
+			popupAccent = gateValue >= 1 ? ACCENT_ORANGE : DANGER_RED;
+			bigUpgrade = gateValue >= 1.5;
 			if (addWeaponPoints(1) === null) {
-				showToast(`Damage x${gate.value.toFixed(2)}`);
+				showToast(`Damage x${multiplier.toFixed(2)}`);
 			}
 		}
 		if (squad >= 50) awardBadge("crowd-50");
-		if (gate.value >= 1) {
+		if (gateValue >= 1) {
 			const baseScore = gate.kind === "bonus" ? 40 + stage * 8 : 18 + stage * 4;
 			score += Math.round(baseScore * comboBoost());
 		}
