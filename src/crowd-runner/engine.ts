@@ -4003,6 +4003,7 @@ export const createCrowdRunner = (
 		specialCrateCounter = 0;
 		playerX = 0;
 		targetX = 0;
+		squadZoom = 0;
 		clearSteering();
 		releaseDrag();
 		sfx.resume();
