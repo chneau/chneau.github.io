@@ -2056,6 +2056,51 @@ export const createCrowdRunner = (
 	bossShadow.visible = false;
 	scene.add(bossShadow);
 
+	const bossAuraInnerGeometry = makeGeometry(
+		new THREE.RingGeometry(1.45, 1.68, 18),
+	);
+	bossAuraInnerGeometry.rotateX(-Math.PI / 2);
+	const bossAuraOuterGeometry = makeGeometry(
+		new THREE.RingGeometry(1.95, 2.08, 18),
+	);
+	bossAuraOuterGeometry.rotateX(-Math.PI / 2);
+	const bossAuraInnerMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xff3b4f,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			toneMapped: false,
+			side: THREE.DoubleSide,
+		}),
+	);
+	const bossAuraOuterMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xffb000,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			toneMapped: false,
+			side: THREE.DoubleSide,
+		}),
+	);
+	const bossAuraInner = new THREE.Mesh(
+		bossAuraInnerGeometry,
+		bossAuraInnerMaterial,
+	);
+	bossAuraInner.position.set(0, 0.075, 0);
+	bossAuraInner.visible = false;
+	bossAuraInner.renderOrder = 3;
+	scene.add(bossAuraInner);
+	const bossAuraOuter = new THREE.Mesh(
+		bossAuraOuterGeometry,
+		bossAuraOuterMaterial,
+	);
+	bossAuraOuter.position.set(0, 0.075, 0);
+	bossAuraOuter.visible = false;
+	bossAuraOuter.renderOrder = 3;
+	scene.add(bossAuraOuter);
+
 	const boss: Boss = {
 		active: false,
 		x: 0,
@@ -3179,6 +3224,12 @@ export const createCrowdRunner = (
 		bossCore.scale.setScalar(1);
 		bossShadow.visible = true;
 		bossShadow.position.set(0, 0.065, boss.z);
+		bossAuraInner.visible = false;
+		bossAuraOuter.visible = false;
+		bossAuraInnerMaterial.opacity = 0;
+		bossAuraOuterMaterial.opacity = 0;
+		bossAuraInner.position.set(boss.x, 0.075, boss.z);
+		bossAuraOuter.position.set(boss.x, 0.075, boss.z);
 		slamTelegraphTimer = 0;
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
@@ -3375,6 +3426,10 @@ export const createCrowdRunner = (
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
 		bossShadow.visible = false;
+		bossAuraInner.visible = false;
+		bossAuraOuter.visible = false;
+		bossAuraInnerMaterial.opacity = 0;
+		bossAuraOuterMaterial.opacity = 0;
 		shieldTimer = 0;
 		rapidTimer = 0;
 		magnetTimer = 0;
@@ -3427,6 +3482,10 @@ export const createCrowdRunner = (
 		bossCore.scale.setScalar(1);
 		boss.group.visible = false;
 		bossShadow.visible = false;
+		bossAuraInner.visible = false;
+		bossAuraOuter.visible = false;
+		bossAuraInnerMaterial.opacity = 0;
+		bossAuraOuterMaterial.opacity = 0;
 		slamTelegraphTimer = 0;
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
@@ -3940,6 +3999,10 @@ export const createCrowdRunner = (
 		boss.slamTimer = 1.0;
 		hitstopTimer = 0.11;
 		popupCooldown = 0.45;
+		bossAuraInner.visible = true;
+		bossAuraOuter.visible = true;
+		bossAuraInner.position.set(boss.x, 0.075, boss.z);
+		bossAuraOuter.position.set(boss.x, 0.075, boss.z);
 		raiseShake(0.65);
 		for (const popup of popupPool) {
 			popup.active = false;
@@ -4035,6 +4098,18 @@ export const createCrowdRunner = (
 			(boss.enraged ? 0.45 + Math.sin(elapsed * 12) * 0.3 : 0) +
 			boss.flash * 2.2;
 		bossShadow.position.set(boss.x, 0.065, boss.z);
+		const auraPulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 6.4) * 0.09;
+		const auraAlpha = reducedMotion
+			? 0.55
+			: 0.55 + Math.sin(elapsed * 6.4) * 0.22;
+		bossAuraInner.visible = boss.enraged;
+		bossAuraOuter.visible = boss.enraged;
+		bossAuraInner.position.set(boss.x, 0.075, boss.z);
+		bossAuraOuter.position.set(boss.x, 0.075, boss.z);
+		bossAuraInner.scale.set(auraPulse, 1, auraPulse);
+		bossAuraOuter.scale.set(auraPulse, 1, auraPulse);
+		bossAuraInnerMaterial.opacity = boss.enraged ? auraAlpha * 0.8 : 0;
+		bossAuraOuterMaterial.opacity = boss.enraged ? auraAlpha : 0;
 		bossCore.scale.setScalar(
 			1 + Math.sin(elapsed * (boss.enraged ? 13 : 6)) * 0.16,
 		);

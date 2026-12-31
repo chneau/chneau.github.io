@@ -1385,6 +1385,87 @@ body,
 	}
 }
 
+@media (max-height: 700px) {
+	.crowd-overlay {
+		place-items: start center;
+		padding: 12px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	.crowd-card {
+		max-height: none;
+		overflow: visible;
+		padding: 20px clamp(16px, 4vw, 26px);
+		border-radius: 22px;
+	}
+
+	.crowd-card__actions,
+	.crowd-pause-actions {
+		margin-top: 14px;
+	}
+
+	.crowd-meta,
+	.crowd-badges {
+		margin-top: 12px;
+	}
+}
+
+@media (max-height: 520px) {
+	.crowd-overlay {
+		padding: 8px;
+	}
+
+	.crowd-card {
+		padding: 14px;
+		border-radius: 18px;
+	}
+
+	.crowd-card__body {
+		margin-top: 6px;
+		line-height: 1.45;
+	}
+
+	.crowd-card__score {
+		margin-top: 8px;
+		gap: 6px;
+	}
+
+	.crowd-card__stat {
+		padding: 6px 9px;
+	}
+
+	.crowd-card__actions {
+		margin-top: 10px;
+	}
+
+	.crowd-pause-actions {
+		margin-top: 12px;
+	}
+
+	.crowd-guide {
+		margin-top: 12px;
+		gap: 6px;
+	}
+
+	.crowd-guide li {
+		padding: 7px 9px;
+	}
+
+	.crowd-meta,
+	.crowd-badges {
+		margin-top: 10px;
+	}
+
+	.crowd-meta {
+		padding: 10px;
+	}
+
+	.crowd-badges {
+		padding: 8px 10px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.crowd-toast,
 	.crowd-hurt,
