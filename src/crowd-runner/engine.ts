@@ -4134,7 +4134,7 @@ export const createCrowdRunner = (
 		}
 	};
 
-	const spawnHazard = () => {
+	const spawnHazard = (): boolean => {
 		let slot = -1;
 		for (let i = 0; i < HAZARD_CAP; i += 1) {
 			const hazard = hazards[i];
@@ -4143,9 +4143,9 @@ export const createCrowdRunner = (
 				break;
 			}
 		}
-		if (slot < 0) return;
+		if (slot < 0) return false;
 		const hazard = hazards[slot];
-		if (!hazard) return;
+		if (!hazard) return false;
 		hazard.active = true;
 		hazard.hit = false;
 		hazard.saw = stage >= 2 && hazardSerial % 2 === 1;
@@ -4177,6 +4177,7 @@ export const createCrowdRunner = (
 		hazardMesh.instanceMatrix.needsUpdate = true;
 		sawBodyMesh.instanceMatrix.needsUpdate = true;
 		sawTeethMesh.instanceMatrix.needsUpdate = true;
+		return true;
 	};
 
 	const updateHazards = (speed: number, dt: number) => {
@@ -4983,8 +4984,11 @@ export const createCrowdRunner = (
 			}
 			hazardTimer -= dt;
 			if (hazardTimer <= 0) {
-				spawnHazard();
-				hazardTimer = stage === 1 ? 14 : Math.max(3.2, 7.2 - stage * 0.45);
+				if (spawnHazard()) {
+					hazardTimer = stage === 1 ? 14 : Math.max(3.2, 7.2 - stage * 0.45);
+				} else {
+					hazardTimer = 0;
+				}
 			}
 		}
 		if (finaleTimer <= 0 && !boss.active && stageTime >= bossTime) spawnBoss();
