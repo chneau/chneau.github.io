@@ -387,6 +387,7 @@ const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
 const CURB_EMISSIVE_SHIELD = new THREE.Color("#35e6ff");
 const CURB_EMISSIVE_OVERDRIVE = new THREE.Color("#ffb000");
 const CURB_EMISSIVE_OFF = new THREE.Color("#000000");
+const LANE_OVERDRIVE_TINT = new THREE.Color("#ffd166");
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
 const ENEMY_KNOCKBACK_MAX = 3.6;
 const ENEMY_KNOCKBACK_DECAY = 8;
@@ -562,6 +563,7 @@ export const createCrowdRunner = (
 	const dummy = new THREE.Object3D();
 	const tempColor = new THREE.Color();
 	const victoryBiomeColor = new THREE.Color("#ffffff");
+	const biomeDashColor = new THREE.Color("#ffffff");
 
 	const dashGeometry = makeGeometry(new THREE.BoxGeometry(0.18, 0.04, 1.7));
 	const dashMaterial = makeMaterial(
@@ -2937,8 +2939,9 @@ export const createCrowdRunner = (
 		grassMaterial.color.set(biome.grass);
 		roadMaterial.color.set(biome.road);
 		curbMaterial.color.set(biome.curb);
-		dashMaterial.color.set(biome.dash);
-		chevronMaterial.color.set(biome.dash);
+		biomeDashColor.set(biome.dash);
+		dashMaterial.color.copy(biomeDashColor);
+		chevronMaterial.color.copy(biomeDashColor);
 		gatePostMaterial.color.set(biome.post);
 		sunLight.color.set(biome.sun).lerp(sceneFog.color, 0.1);
 		hemiLight.color.set(biome.hemiSky).lerp(sceneSky, 0.14);
@@ -5396,6 +5399,23 @@ export const createCrowdRunner = (
 		if (shockwaveTimer <= 0) shockwaveRing.visible = false;
 	};
 
+	const updateLaneBoost = () => {
+		if (overdriveTimer > 0) {
+			const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(elapsed * 10) * 0.5;
+			dashMaterial.color
+				.copy(biomeDashColor)
+				.lerp(LANE_OVERDRIVE_TINT, 0.48 + pulse * 0.22);
+			chevronMaterial.color
+				.copy(biomeDashColor)
+				.lerp(LANE_OVERDRIVE_TINT, 0.58);
+			chevronMaterial.opacity = reducedMotion ? 0.32 : 0.24 + pulse * 0.12;
+		} else {
+			dashMaterial.color.copy(biomeDashColor);
+			chevronMaterial.color.copy(biomeDashColor);
+			chevronMaterial.opacity = 0.17;
+		}
+	};
+
 	const updateCurbEmissive = () => {
 		if (overdriveTimer > 0) {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_OVERDRIVE);
@@ -5445,6 +5465,7 @@ export const createCrowdRunner = (
 			}
 		}
 		updateCurbEmissive();
+		updateLaneBoost();
 		updateParticles(dt);
 		updatePopups(dt);
 		updateMuzzleFlashes(dt);
