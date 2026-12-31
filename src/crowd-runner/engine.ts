@@ -3882,6 +3882,7 @@ export const createCrowdRunner = (
 	};
 
 	const startRun = (startStage = 1) => {
+		if (phase === "playing" && finaleTimer <= 0) return;
 		if (phase === "paused") {
 			const earnedCoins = pendingCoins;
 			pendingCoins = 0;
