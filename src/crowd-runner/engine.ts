@@ -4827,14 +4827,14 @@ export const createCrowdRunner = (
 	const updateWorld = (speed: number, dt: number) => {
 		for (let i = 0; i < DASH_COUNT; i += 1) {
 			let z = (dashZ[i] ?? 0) + speed * dt;
-			if (z > 12) z -= DASH_SPAN;
+			while (z > 12) z -= DASH_SPAN;
 			dashZ[i] = z;
 			writeInstanceTransform(dashMatrixArray, i, 0, 0.03, z, 1, 0);
 		}
 		dashMesh.instanceMatrix.needsUpdate = true;
 		for (let i = 0; i < CHEVRON_COUNT; i += 1) {
 			let z = (chevronZ[i] ?? 0) + speed * dt;
-			if (z > 12) z -= CHEVRON_SPAN;
+			while (z > 12) z -= CHEVRON_SPAN;
 			chevronZ[i] = z;
 			writeInstanceTransform(
 				chevronMatrixArray,
@@ -4849,7 +4849,7 @@ export const createCrowdRunner = (
 		chevronMesh.instanceMatrix.needsUpdate = true;
 		for (let i = 0; i < TREE_COUNT; i += 1) {
 			let z = (treeZ[i] ?? 0) + speed * dt;
-			if (z > 14) z -= TREE_SPAN;
+			while (z > 14) z -= TREE_SPAN;
 			treeZ[i] = z;
 			const scale = treeScale[i] ?? 1;
 			writeInstanceTransform(
