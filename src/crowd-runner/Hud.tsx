@@ -1100,9 +1100,13 @@ export const CrowdOverlay = ({
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
 	useEffect(() => {
 		if (hud.phase === "playing") return;
-		dialogRef.current
-			?.querySelector<HTMLButtonElement>(".crowd-cta--primary")
-			?.focus();
+		const primary = dialogRef.current?.querySelector<HTMLButtonElement>(
+			".crowd-cta--primary",
+		);
+		primary?.focus();
+		return () => {
+			if (primary && document.activeElement === primary) primary.blur();
+		};
 	}, [hud.phase]);
 	if (hud.phase === "playing") return null;
 	return (
