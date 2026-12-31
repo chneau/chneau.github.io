@@ -3639,6 +3639,10 @@ export const createCrowdRunner = (
 		slamTelegraphTimer = 0;
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
+		hitstopTimer = 0;
+		shockwaveTimer = 0;
+		shockwaveMaterial.opacity = 0;
+		shockwaveRing.visible = false;
 		for (let i = 0; i < HAZARD_CAP; i += 1) {
 			const hazard = hazards[i];
 			if (!hazard) continue;
@@ -4590,6 +4594,12 @@ export const createCrowdRunner = (
 										4.2,
 										2.4,
 									);
+									shockwaveTimer = SHOCKWAVE_DURATION;
+									shockwaveRing.position.set(enemy.x, 0.09, enemy.z);
+									shockwaveRing.scale.set(0.6, 1, 0.6);
+									shockwaveMaterial.color.set("#ff6b4a");
+									shockwaveMaterial.opacity = 0.95;
+									shockwaveRing.visible = true;
 									sfx.barrel();
 									raiseShake(0.32);
 									vibrate([18, 24, 30]);
