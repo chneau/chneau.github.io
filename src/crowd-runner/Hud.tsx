@@ -267,6 +267,7 @@ const HudTopBar = ({
 						iconOnly
 						label={hud.phase === "paused" ? "Resume game" : "Pause game"}
 						menuLabel={hud.phase === "paused" ? "Resume game" : "Pause game"}
+						ariaPressed={hud.phase === "paused"}
 						icon={
 							hud.phase === "paused" ? <Play size={16} /> : <Pause size={16} />
 						}
@@ -1093,6 +1094,7 @@ export const CrowdOverlay = ({
 			ref={dialogRef}
 			open
 			className="crowd-overlay"
+			aria-modal="true"
 			aria-labelledby="crowd-overlay-title"
 		>
 			<div className="crowd-card">
