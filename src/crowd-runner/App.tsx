@@ -20,6 +20,22 @@ import {
 	type StageResult,
 } from "./types";
 
+const readCounter = (raw: string, min: number, max: number): number => {
+	const parsed: unknown = JSON.parse(raw);
+	if (typeof parsed !== "number" || !Number.isFinite(parsed)) return min;
+	return Math.max(min, Math.min(max, Math.floor(parsed)));
+};
+
+const STAGE_OPTIONS = {
+	deserialize: (raw: string) => readCounter(raw, 1, Number.MAX_SAFE_INTEGER),
+};
+const COUNTER_OPTIONS = {
+	deserialize: (raw: string) => readCounter(raw, 0, Number.MAX_SAFE_INTEGER),
+};
+const LEVEL_OPTIONS = {
+	deserialize: (raw: string) => readCounter(raw, 0, META_MAX_LEVEL),
+};
+
 export const App = () => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const engineRef = useRef<CrowdRunnerHandle | null>(null);
@@ -27,31 +43,41 @@ export const App = () => {
 	const [bestStage, setBestStage] = usePersistentState<number>(
 		"crowd-runner:best-stage",
 		1,
+		STAGE_OPTIONS,
 	);
 	const [highScore, setHighScore] = usePersistentState<number>(
 		"crowd-runner:high-score",
 		0,
+		COUNTER_OPTIONS,
 	);
 	const [muted, setMuted] = usePersistentState<boolean>(
 		"crowd-runner:muted",
 		false,
 	);
-	const [coins, setCoins] = usePersistentState<number>("crowd-runner:coins", 0);
+	const [coins, setCoins] = usePersistentState<number>(
+		"crowd-runner:coins",
+		0,
+		COUNTER_OPTIONS,
+	);
 	const [squadLevel, setSquadLevel] = usePersistentState<number>(
 		"crowd-runner:upgrade-squad",
 		0,
+		LEVEL_OPTIONS,
 	);
 	const [rateLevel, setRateLevel] = usePersistentState<number>(
 		"crowd-runner:upgrade-rate",
 		0,
+		LEVEL_OPTIONS,
 	);
 	const [damageLevel, setDamageLevel] = usePersistentState<number>(
 		"crowd-runner:upgrade-damage",
 		0,
+		LEVEL_OPTIONS,
 	);
 	const [winStreak, setWinStreak] = usePersistentState<number>(
 		"crowd-runner:win-streak",
 		0,
+		COUNTER_OPTIONS,
 	);
 	const [newBest, setNewBest] = useState<BestFlags>({
 		stage: false,

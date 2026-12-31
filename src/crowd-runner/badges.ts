@@ -82,8 +82,27 @@ const EMPTY_BADGES: BadgeUnlocked = {
 	"brute-hunter": false,
 };
 
+const parseBadges = (raw: string): BadgeUnlocked => {
+	const parsed: unknown = JSON.parse(raw);
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+		return EMPTY_BADGES;
+	}
+	const record = parsed as Record<string, unknown>;
+	const next: BadgeUnlocked = { ...EMPTY_BADGES };
+	for (const badge of BADGES) {
+		next[badge.id] = record[badge.id] === true;
+	}
+	return next;
+};
+
+const BADGE_OPTIONS = { deserialize: parseBadges };
+
 const useBadges = () =>
-	usePersistentState<BadgeUnlocked>(BADGE_STORAGE_KEY, EMPTY_BADGES);
+	usePersistentState<BadgeUnlocked>(
+		BADGE_STORAGE_KEY,
+		EMPTY_BADGES,
+		BADGE_OPTIONS,
+	);
 
 export const unlockedBadgeCount = (unlocked: BadgeUnlocked): number =>
 	BADGES.reduce((count, badge) => count + (unlocked[badge.id] ? 1 : 0), 0);

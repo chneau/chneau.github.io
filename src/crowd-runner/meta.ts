@@ -55,8 +55,10 @@ const META_BY_ID: Record<MetaUpgradeId, MetaUpgradeDef> = {
 	damage: DAMAGE_UPGRADE,
 };
 
-const clampLevel = (level: number): number =>
-	Math.max(0, Math.min(META_MAX_LEVEL, Math.floor(level)));
+const clampLevel = (level: number): number => {
+	if (!Number.isFinite(level)) return 0;
+	return Math.max(0, Math.min(META_MAX_LEVEL, Math.floor(level)));
+};
 
 export const metaUpgradeCost = (id: MetaUpgradeId, level: number): number =>
 	Math.round(META_BY_ID[id].baseCost * META_COST_GROWTH ** clampLevel(level));
