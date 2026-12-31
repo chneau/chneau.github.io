@@ -175,6 +175,7 @@ type Pickup = {
 	vx: number;
 	vz: number;
 	burst: number;
+	phase: number;
 };
 
 type Popup = {
@@ -3140,7 +3141,17 @@ export const createCrowdRunner = (
 		amount: number,
 	) => {
 		if (pickups.length >= PICKUP_CAP) return;
-		pickups.push({ x, z, kind, amount, age: 0, vx: 0, vz: 0, burst: 0 });
+		pickups.push({
+			x,
+			z,
+			kind,
+			amount,
+			age: 0,
+			vx: 0,
+			vz: 0,
+			burst: 0,
+			phase: Math.random() * Math.PI * 2,
+		});
 	};
 
 	const spawnBossCoinShower = (x: number, z: number) => {
@@ -3158,6 +3169,7 @@ export const createCrowdRunner = (
 				vx: Math.cos(angle) * speed,
 				vz: Math.sin(angle) * speed,
 				burst: 0.42,
+				phase: angle * 1.7,
 			});
 		}
 		spawnParticles(x, 1.6, z, 16, particleColors.gold, 8.2, 5.2, 1.9, 1.15);
@@ -5142,14 +5154,22 @@ export const createCrowdRunner = (
 						: pickup.burst > 0
 							? 2.1
 							: 1.1;
+			const bob = reducedMotion
+				? 0
+				: Math.sin(elapsed * (powerup ? 7 : 6) + pickup.phase) * 0.14;
+			const floorClearance = baseScale * 0.3 + 0.12;
+			const y = Math.max(floorClearance, 1.0 + bob);
+			const spin = reducedMotion
+				? pickup.phase
+				: elapsed * (powerup ? 5.5 : 4.2) + pickup.phase;
 			writeInstanceTransform(
 				pickupMatrixArray,
 				i,
 				pickup.x,
-				1.0 + Math.sin(elapsed * (powerup ? 7 : 6) + i) * 0.15,
+				y,
 				pickup.z,
 				baseScale,
-				elapsed * (powerup ? 5.5 : 4) + i,
+				spin,
 			);
 			pickupMesh.setColorAt(i, pickupColors[pickup.kind]);
 		}
