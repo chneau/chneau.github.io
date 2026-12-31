@@ -2833,8 +2833,10 @@ export const createCrowdRunner = (
 	};
 
 	const awardCoins = (amount: number) => {
-		pendingCoins += amount;
-		runCoinsEarned += amount;
+		if (!Number.isFinite(amount) || amount <= 0) return;
+		const coins = Math.round(amount);
+		pendingCoins += coins;
+		runCoinsEarned += coins;
 	};
 
 	const setOverdriveVisual = (active: boolean) => {
