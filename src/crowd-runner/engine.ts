@@ -535,7 +535,9 @@ export const createCrowdRunner = (
 		bossEnragePulse = 0;
 		squadRecoil = 0;
 	};
-	motionQuery?.addEventListener("change", onMotionPreferenceChange);
+	if (typeof motionQuery?.addEventListener === "function") {
+		motionQuery.addEventListener("change", onMotionPreferenceChange);
+	}
 	const badgeChecked = new Set<BadgeId>();
 	const awardBadge = (badge: BadgeId) => {
 		if (badgeChecked.has(badge)) return;
@@ -6129,7 +6131,9 @@ export const createCrowdRunner = (
 		window.removeEventListener("blur", onBlur);
 		window.removeEventListener("resize", resize);
 		document.removeEventListener("visibilitychange", onVisibilityChange);
-		motionQuery?.removeEventListener("change", onMotionPreferenceChange);
+		if (typeof motionQuery?.removeEventListener === "function") {
+			motionQuery.removeEventListener("change", onMotionPreferenceChange);
+		}
 		canvas.removeEventListener("pointerdown", onPointerDown);
 		canvas.removeEventListener("pointermove", onPointerMove);
 		canvas.removeEventListener("pointerup", onPointerUp);
