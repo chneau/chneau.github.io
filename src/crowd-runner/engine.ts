@@ -3880,6 +3880,7 @@ export const createCrowdRunner = (
 		finaleTimer = 0;
 		clearSteering();
 		releaseDrag();
+		clearReticle();
 		shake = 0;
 		hurtId = 0;
 		vibrate(outcome === "won" ? [16, 36, 16, 36, 56] : [44, 48, 84]);
