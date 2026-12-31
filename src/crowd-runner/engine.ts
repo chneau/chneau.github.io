@@ -4365,14 +4365,27 @@ export const createCrowdRunner = (
 		}
 		if (slamTelegraphTimer > 0) {
 			slamTelegraphTimer -= dt;
-			const slamPulse = reducedMotion
-				? 0.5
-				: 0.5 + Math.sin(elapsed * 22) * 0.5;
-			slamLaneFillMaterial.opacity = 0.42 + slamPulse * 0.18;
-			slamLaneEdgeMaterial.opacity = 0.82 + slamPulse * 0.18;
-			slamLeadMaterial.opacity = 0.5 + slamPulse * 0.5;
-			const leadScale = reducedMotion ? 1 : 0.94 + slamPulse * 0.08;
-			slamLead.scale.set(leadScale, 1, 1);
+			const urgency = Math.max(
+				0,
+				Math.min(1, 1 - slamTelegraphTimer / SLAM_TELEGRAPH_DURATION),
+			);
+			if (reducedMotion) {
+				slamLaneFillMaterial.opacity = 0.55;
+				slamLaneEdgeMaterial.opacity = 0.95;
+				slamLeadMaterial.opacity = 0.85;
+				slamLead.scale.set(1, 1, 1);
+			} else {
+				const slamPulse = 0.5 + Math.sin(elapsed * (16 + urgency * 14)) * 0.5;
+				slamLaneFillMaterial.opacity =
+					0.38 + urgency * 0.14 + slamPulse * (0.16 + urgency * 0.08);
+				slamLaneEdgeMaterial.opacity =
+					0.78 + urgency * 0.1 + slamPulse * (0.12 + urgency * 0.06);
+				slamLeadMaterial.opacity =
+					0.42 + urgency * 0.2 + slamPulse * (0.28 + urgency * 0.1);
+				const leadScale =
+					0.94 + urgency * 0.04 + slamPulse * (0.05 + urgency * 0.04);
+				slamLead.scale.set(leadScale, 1, 1);
+			}
 			if (slamTelegraphTimer <= 0) {
 				resolveBossSlam();
 				if (phase !== "playing") return;
