@@ -4638,6 +4638,10 @@ export const createCrowdRunner = (
 
 	const updateBoss = (dt: number) => {
 		if (!boss.active) return;
+		if (boss.hp <= 0) {
+			startBossFinale();
+			return;
+		}
 		if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
 			enterBossPhaseTwo();
 		}
