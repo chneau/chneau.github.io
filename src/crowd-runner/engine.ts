@@ -3320,6 +3320,17 @@ export const createCrowdRunner = (
 				4,
 				2.8,
 			);
+			spawnParticles(
+				barrel.x,
+				1.3,
+				barrel.z,
+				12,
+				particleColors.gold,
+				6,
+				4.8,
+				1.3,
+				1.15,
+			);
 			triggerShockwave(barrel.x, barrel.z, "#ffe27a");
 		}
 		sfx.barrel();
@@ -4700,7 +4711,7 @@ export const createCrowdRunner = (
 								0.9,
 								barrel.z,
 								radius > 0 ? 4 : 2,
-								particleColors.orange,
+								barrel.special ? particleColors.yellow : particleColors.orange,
 								2.8,
 								1.6,
 							);
