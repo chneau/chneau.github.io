@@ -123,10 +123,12 @@ export const App = () => {
 				setWinStreak(nextStreak);
 				const streakBonus =
 					result.outcome === "won" ? streakBonusFor(nextStreak) : 0;
+				const creditedCoins = result.coins + streakBonus;
+				coinsRef.current += creditedCoins;
 				setNewBest({ stage: newBestStage, score: newHighScore });
 				setBestStage((previous) => Math.max(previous, reached));
 				setHighScore((previous) => Math.max(previous, result.score));
-				setCoins((previous) => previous + result.coins + streakBonus);
+				setCoins((previous) => previous + creditedCoins);
 			},
 			onMuteToggle: toggleMute,
 		});
