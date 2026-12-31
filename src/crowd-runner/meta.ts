@@ -77,5 +77,7 @@ export const metaStartDamage = (levels: MetaUpgradeLevels): number =>
 		(META_BASE_DAMAGE + clampLevel(levels.damage) * META_DAMAGE_STEP) * 100,
 	) / 100;
 
-export const streakBonusFor = (streak: number): number =>
-	streak >= 2 ? Math.min(streak - 1, 5) * 5 : 0;
+export const streakBonusFor = (streak: number): number => {
+	if (!Number.isFinite(streak) || streak < 2) return 0;
+	return Math.min(streak - 1, 5) * 5;
+};
