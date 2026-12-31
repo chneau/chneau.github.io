@@ -4390,6 +4390,16 @@ export const createCrowdRunner = (
 			awardCoins(2);
 			registerCombo(1, 0.015);
 			spawnPopup("DODGED", playerX, 2.2, PLAYER_Z - 1.2, "#39e08a", 0.95);
+			spawnParticles(
+				playerX,
+				0.9,
+				PLAYER_Z - 0.8,
+				8,
+				particleColors.green,
+				3.2,
+				2.2,
+			);
+			sfx.pickup();
 		}
 		boss.slamTimer = boss.enraged ? 2.5 : 3.8;
 	};
@@ -4456,6 +4466,9 @@ export const createCrowdRunner = (
 						4.5,
 						3,
 					);
+					vibrate([16, 22, 16]);
+					triggerShockwave(playerX, PLAYER_Z - 0.6, "#ff5c6c");
+					spawnPopup("-3 SQUAD", playerX, 2.0, PLAYER_Z - 0.8, "#ff5c6c", 0.95);
 					if (squad <= 0) {
 						endStage("lost");
 						return;
