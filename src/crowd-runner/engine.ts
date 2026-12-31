@@ -2632,7 +2632,11 @@ export const createCrowdRunner = (
 		emitHud();
 	};
 
+	const labelPool: Label[] = [];
+
 	const makeLabel = (): Label => {
+		const reused = labelPool.pop();
+		if (reused) return reused;
 		const labelCanvas = document.createElement("canvas");
 		labelCanvas.width = 320;
 		labelCanvas.height = 128;
@@ -2675,8 +2679,8 @@ export const createCrowdRunner = (
 	};
 
 	const disposeLabel = (label: Label) => {
-		label.texture.dispose();
-		label.material.dispose();
+		label.sprite.removeFromParent();
+		labelPool.push(label);
 	};
 
 	const spawnParticles = (
@@ -6044,6 +6048,11 @@ export const createCrowdRunner = (
 				disposeLabel(barrel.label);
 			}
 		}
+		for (const label of labelPool) {
+			label.texture.dispose();
+			label.material.dispose();
+		}
+		labelPool.length = 0;
 		enemies.length = 0;
 		pickups.length = 0;
 		bulletCount = 0;
