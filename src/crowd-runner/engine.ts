@@ -5511,6 +5511,8 @@ export const createCrowdRunner = (
 	const dispose = () => {
 		renderer.setAnimationLoop(null);
 		finaleTimer = 0;
+		clearSteering();
+		releaseDrag();
 		window.removeEventListener("keydown", onKeyDown);
 		window.removeEventListener("keyup", onKeyUp);
 		window.removeEventListener("blur", onBlur);
@@ -5531,6 +5533,7 @@ export const createCrowdRunner = (
 		}
 		enemies.length = 0;
 		pickups.length = 0;
+		bulletCount = 0;
 		for (const geometry of geometries) geometry.dispose();
 		for (const material of materials) material.dispose();
 		for (const texture of ownedTextures) texture.dispose();
