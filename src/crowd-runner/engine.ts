@@ -6076,6 +6076,7 @@ export const createCrowdRunner = (
 		fillLight.dispose();
 		scene.clear();
 		renderer.dispose();
+		renderer.forceContextLoss();
 		sfx.dispose();
 	};
 
