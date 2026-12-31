@@ -398,7 +398,7 @@ const LANE_OVERDRIVE_TINT = new THREE.Color(ACCENT_GOLD);
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
 const ENEMY_KNOCKBACK_MAX = 3.6;
 const ENEMY_KNOCKBACK_DECAY = 8;
-const ENEMY_KNOCKBACK_MIN_Z = SPAWN_Z - 4;
+const ENEMY_KNOCKBACK_MIN_Z = SPAWN_Z - 12;
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.max(min, Math.min(max, value));
