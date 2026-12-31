@@ -3339,8 +3339,10 @@ export const createCrowdRunner = (
 			scale = 1.5;
 			radius = 0.46;
 		}
+		const maxSpawnX = kind === "brute" ? 3.2 : 3.4;
+		const spawnX = clamp(x, -maxSpawnX, maxSpawnX);
 		enemies.push({
-			x,
+			x: spawnX,
 			z,
 			hp,
 			speed,
