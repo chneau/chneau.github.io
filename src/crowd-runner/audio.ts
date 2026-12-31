@@ -107,12 +107,23 @@ export const createSfx = (): Sfx => {
 		delay = 0,
 		priority = false,
 	) => {
+		if (
+			!Number.isFinite(frequency) ||
+			!Number.isFinite(endFrequency) ||
+			!Number.isFinite(duration) ||
+			!Number.isFinite(volume) ||
+			duration <= 0 ||
+			volume <= 0
+		) {
+			return;
+		}
 		if (muted || (!priority && activeVoices >= MAX_VOICES)) return;
 		const audio = ensure();
 		if (!audio || !master) return;
 		activeVoices += 1;
 		try {
-			const startAt = audio.currentTime + delay;
+			const safeDelay = Number.isFinite(delay) ? Math.max(0, delay) : 0;
+			const startAt = audio.currentTime + safeDelay;
 			const oscillator = audio.createOscillator();
 			const gain = audio.createGain();
 			oscillator.onended = () => {
@@ -147,6 +158,15 @@ export const createSfx = (): Sfx => {
 		frequency: number,
 		priority = false,
 	) => {
+		if (
+			!Number.isFinite(duration) ||
+			!Number.isFinite(volume) ||
+			!Number.isFinite(frequency) ||
+			duration <= 0 ||
+			volume <= 0
+		) {
+			return;
+		}
 		if (muted || (!priority && activeVoices >= MAX_VOICES)) return;
 		const audio = ensure();
 		if (!audio || !master || !noise) return;
