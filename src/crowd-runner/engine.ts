@@ -463,26 +463,32 @@ const writeLayeredTransform = (
 	scale: number,
 	spin: number,
 	impulse = 0,
+	lean = 0,
+	tilt = 0,
 ) => {
 	const offset = index * 16;
 	const horizontal = scale * (1 - impulse * 0.08);
 	const vertical = scale * (1 + impulse * 0.16);
 	const cos = Math.cos(spin) * horizontal;
 	const sin = Math.sin(spin) * horizontal;
+	const leanCos = Math.cos(lean);
+	const leanSin = Math.sin(lean);
+	const tiltCos = Math.cos(tilt);
+	const tiltSin = Math.sin(tilt);
 	for (let i = 0; i < buffers.length; i += 1) {
 		const buffer = buffers[i];
 		if (!buffer) continue;
-		buffer[offset] = cos;
-		buffer[offset + 1] = 0;
-		buffer[offset + 2] = -sin;
+		buffer[offset] = leanCos * cos;
+		buffer[offset + 1] = tiltCos * leanSin * cos + tiltSin * sin;
+		buffer[offset + 2] = tiltSin * leanSin * cos - tiltCos * sin;
 		buffer[offset + 3] = 0;
-		buffer[offset + 4] = 0;
-		buffer[offset + 5] = vertical;
-		buffer[offset + 6] = 0;
+		buffer[offset + 4] = -leanSin * vertical;
+		buffer[offset + 5] = tiltCos * leanCos * vertical;
+		buffer[offset + 6] = tiltSin * leanCos * vertical;
 		buffer[offset + 7] = 0;
-		buffer[offset + 8] = sin;
-		buffer[offset + 9] = 0;
-		buffer[offset + 10] = cos;
+		buffer[offset + 8] = leanCos * sin;
+		buffer[offset + 9] = tiltCos * leanSin * sin - tiltSin * cos;
+		buffer[offset + 10] = tiltSin * leanSin * sin + tiltCos * cos;
 		buffer[offset + 11] = 0;
 		buffer[offset + 12] = x;
 		buffer[offset + 13] = y;
@@ -5309,8 +5315,6 @@ export const createCrowdRunner = (
 		weaponBodyMesh.count = count;
 		weaponBarrelMesh.count = count;
 		pauldronMesh.count = weaponTier >= 2 ? count : 0;
-		soldierGroup.rotation.z = squadLean;
-		soldierGroup.rotation.x = squadRecoil * 0.028;
 		const evolvePulse =
 			squadEvolveTimer > 0
 				? 1 +
@@ -5335,6 +5339,9 @@ export const createCrowdRunner = (
 				z,
 				evolvePulse,
 				0,
+				0,
+				squadLean,
+				squadRecoil * 0.028,
 			);
 			writeInstanceTransform(shadowMatrixArray, i, x, 0.06, z, 0.34, 0);
 		}
