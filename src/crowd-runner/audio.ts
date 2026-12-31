@@ -91,9 +91,11 @@ export const createSfx = (): Sfx => {
 			}
 			return ctx;
 		} catch {
+			const failed = ctx;
 			ctx = null;
 			master = null;
 			noise = null;
+			if (failed) void failed.close().catch(() => undefined);
 			return null;
 		}
 	};
@@ -200,6 +202,14 @@ export const createSfx = (): Sfx => {
 
 	const setMuted = (value: boolean) => {
 		muted = value;
+		if (ctx && ctx.state === "closed") {
+			ctx = null;
+			master = null;
+			noise = null;
+			activeVoices = 0;
+			pickupLift = 0;
+			return;
+		}
 		if (!value && ctx && ctx.state !== "running") {
 			void ctx.resume().catch(() => undefined);
 		}
