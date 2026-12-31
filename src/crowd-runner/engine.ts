@@ -2891,7 +2891,7 @@ export const createCrowdRunner = (
 						: 0;
 		if (nextTier <= weaponTier) return null;
 		weaponTier = nextTier;
-		const name = WEAPON_TIER_NAMES[weaponTier] ?? "Recruit";
+		const name = WEAPON_TIER_NAMES[weaponTier];
 		const accent =
 			weaponTier === 3 ? "#ffd166" : weaponTier === 2 ? "#7dfcff" : "#b8ecff";
 		const burstColor =

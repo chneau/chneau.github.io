@@ -195,7 +195,7 @@ const HudTopBar = ({
 	onToggleMute,
 	onTogglePause,
 }: CrowdHudProps & { accent: string }) => {
-	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
+	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier];
 	const lowSquad =
 		(hud.phase === "playing" || hud.phase === "paused") && hud.squad <= 3;
 	const totalCoins = coins + hud.pendingCoins;

@@ -15,12 +15,12 @@ export type BestFlags = {
 
 export type WeaponTier = 0 | 1 | 2 | 3;
 
-export const WEAPON_TIER_NAMES: readonly string[] = [
+export const WEAPON_TIER_NAMES = [
 	"Recruit",
 	"Trooper",
 	"Vanguard",
 	"Elite",
-];
+] as const;
 
 export const SHIELD_DURATION = 10;
 export const RAPID_FIRE_DURATION = 5;
