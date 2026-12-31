@@ -265,6 +265,8 @@ type GeoPart = {
 
 const SQUAD_EVOLVE_DURATION = 0.55;
 const ACCENT_GOLD = "#ffd166";
+const ACCENT_GREEN = "#39e08a";
+const PURE_WHITE = "#ffffff";
 
 const SOLDIER_PALETTES: readonly [
 	SoldierPalette,
@@ -369,7 +371,7 @@ const GATE_KINDS: readonly GateKind[] = ["squad", "fire", "damage"];
 const RISKY_PAIR_CHANCE = 0.42;
 const BOSS_BASE_EMISSIVE = new THREE.Color("#3a0714");
 const BOSS_PHASE_TWO_EMISSIVE = new THREE.Color("#ff4b2e");
-const BOSS_HIT_FLASH_EMISSIVE = new THREE.Color("#ffffff");
+const BOSS_HIT_FLASH_EMISSIVE = new THREE.Color(PURE_WHITE);
 const BOSS_BASE_CORE = new THREE.Color(ACCENT_GOLD);
 const BOSS_PHASE_TWO_CORE = new THREE.Color("#ff5c3c");
 const SLAM_WARN_FILL = new THREE.Color("#ff5a36");
@@ -598,8 +600,8 @@ export const createCrowdRunner = (
 
 	const dummy = new THREE.Object3D();
 	const tempColor = new THREE.Color();
-	const victoryBiomeColor = new THREE.Color("#ffffff");
-	const biomeDashColor = new THREE.Color("#ffffff");
+	const victoryBiomeColor = new THREE.Color(PURE_WHITE);
+	const biomeDashColor = new THREE.Color(PURE_WHITE);
 
 	const dashGeometry = makeGeometry(new THREE.BoxGeometry(0.18, 0.04, 1.7));
 	const dashMaterial = makeMaterial(
@@ -1595,7 +1597,7 @@ export const createCrowdRunner = (
 	const particleAlive = new Uint8Array(PARTICLE_CAP);
 	let particleCursor = 0;
 	let particleDirty = false;
-	const particleWhite = new THREE.Color("#ffffff");
+	const particleWhite = new THREE.Color(PURE_WHITE);
 	for (let i = 0; i < PARTICLE_CAP; i += 1) {
 		dummy.position.set(0, -50, 0);
 		dummy.rotation.set(0, 0, 0);
@@ -1609,7 +1611,7 @@ export const createCrowdRunner = (
 	scene.add(particleMesh);
 
 	const pickupColors: Record<PickupKind, THREE.Color> = {
-		squad: new THREE.Color("#39e08a"),
+		squad: new THREE.Color(ACCENT_GREEN),
 		fire: new THREE.Color("#ffb347"),
 		damage: new THREE.Color(DANGER_RED),
 		coins: new THREE.Color(ACCENT_GOLD),
@@ -2316,7 +2318,7 @@ export const createCrowdRunner = (
 		ctx.lineWidth = 7;
 		ctx.strokeStyle = accent;
 		ctx.stroke();
-		ctx.fillStyle = "#ffffff";
+		ctx.fillStyle = PURE_WHITE;
 		let fontSize = text.length <= 6 ? 54 : text.length <= 11 ? 42 : 32;
 		ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
 		while (fontSize > 20 && ctx.measureText(text).width > 330) {
@@ -2438,11 +2440,11 @@ export const createCrowdRunner = (
 		yellow: new THREE.Color("#ffe14d"),
 		orange: new THREE.Color(ACCENT_ORANGE),
 		red: new THREE.Color("#ff4d5e"),
-		green: new THREE.Color("#39e08a"),
+		green: new THREE.Color(ACCENT_GREEN),
 		cyan: new THREE.Color("#6fe3ff"),
 		lime: new THREE.Color(RAPID_LIME),
 		violet: new THREE.Color(MAGNET_VIOLET),
-		white: new THREE.Color("#ffffff"),
+		white: new THREE.Color(PURE_WHITE),
 		gold: new THREE.Color(ACCENT_GOLD),
 		steel: new THREE.Color("#c9d6e6"),
 	};
@@ -2716,7 +2718,7 @@ export const createCrowdRunner = (
 		ctx.lineWidth = 8;
 		ctx.strokeStyle = accent;
 		ctx.stroke();
-		ctx.fillStyle = "#ffffff";
+		ctx.fillStyle = PURE_WHITE;
 		let fontSize = text.length > 8 ? 44 : 54;
 		ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
 		while (fontSize > 20 && ctx.measureText(text).width > 284) {
@@ -3124,13 +3126,13 @@ export const createCrowdRunner = (
 	const gateAccent = (gate: Gate): string => {
 		const safeValue = Number.isFinite(gate.value) ? gate.value : 0;
 		if (gate.kind === "squad") {
-			return Math.round(safeValue) >= 0 ? "#39e08a" : DANGER_RED;
+			return Math.round(safeValue) >= 0 ? ACCENT_GREEN : DANGER_RED;
 		}
 		if (gate.kind === "fire") return "#36c5ff";
 		if (gate.kind === "bonus") {
 			const value = Math.round(safeValue);
 			if (value < 0) return "#ff3b4f";
-			return value >= 10 ? ACCENT_GOLD : "#39e08a";
+			return value >= 10 ? ACCENT_GOLD : ACCENT_GREEN;
 		}
 		return ACCENT_ORANGE;
 	};
@@ -3775,13 +3777,13 @@ export const createCrowdRunner = (
 		}
 		let bigUpgrade = false;
 		let popupText = "";
-		let popupAccent = "#39e08a";
+		let popupAccent = ACCENT_GREEN;
 		if (gate.kind === "squad") {
 			const delta = Math.round(gate.value);
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText =
 				delta === 0 ? "SQUAD 0" : delta > 0 ? `+${delta}` : `${delta}`;
-			popupAccent = delta >= 0 ? "#39e08a" : DANGER_RED;
+			popupAccent = delta >= 0 ? ACCENT_GREEN : DANGER_RED;
 			bigUpgrade = delta >= 5;
 			showToast(
 				delta === 0
@@ -3803,7 +3805,7 @@ export const createCrowdRunner = (
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText = delta === 0 ? "LOCK 0" : delta > 0 ? `+${delta}` : `${delta}`;
 			popupAccent =
-				delta >= 10 ? ACCENT_GOLD : delta > 0 ? "#39e08a" : DANGER_RED;
+				delta >= 10 ? ACCENT_GOLD : delta > 0 ? ACCENT_GREEN : DANGER_RED;
 			bigUpgrade = delta >= 5;
 			showToast(
 				delta === 0
@@ -4566,7 +4568,7 @@ export const createCrowdRunner = (
 		} else {
 			awardCoins(2);
 			registerCombo(1, 0.015);
-			spawnPopup("DODGED", playerX, 2.2, PLAYER_Z - 1.2, "#39e08a", 0.95);
+			spawnPopup("DODGED", playerX, 2.2, PLAYER_Z - 1.2, ACCENT_GREEN, 0.95);
 			spawnParticles(
 				playerX,
 				0.9,
