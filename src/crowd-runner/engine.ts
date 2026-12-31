@@ -5241,28 +5241,7 @@ export const createCrowdRunner = (
 		if (shockwaveTimer <= 0) shockwaveRing.visible = false;
 	};
 
-	const updateFrame = (dt: number) => {
-		if (stageBannerTimer > 0) {
-			stageBannerTimer -= dt;
-			if (stageBannerTimer <= 0) {
-				stageBannerTimer = 0;
-				stageBanner = "";
-				emitHud();
-			}
-		}
-		if (phase === "playing") {
-			if (hitstopTimer > 0) {
-				hitstopTimer = Math.max(0, hitstopTimer - dt);
-			} else {
-				updatePlaying(dt);
-			}
-		} else if (phase !== "paused" && toastTimer > 0) {
-			toastTimer -= dt;
-			if (toastTimer <= 0) {
-				toast = "";
-				emitHud();
-			}
-		}
+	const updateCurbEmissive = () => {
 		if (overdriveTimer > 0) {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_OVERDRIVE);
 			curbMaterial.emissiveIntensity =
@@ -5286,6 +5265,31 @@ export const createCrowdRunner = (
 			curbMaterial.emissive.copy(CURB_EMISSIVE_OFF);
 			curbMaterial.emissiveIntensity = 0;
 		}
+	};
+
+	const updateFrame = (dt: number) => {
+		if (stageBannerTimer > 0) {
+			stageBannerTimer -= dt;
+			if (stageBannerTimer <= 0) {
+				stageBannerTimer = 0;
+				stageBanner = "";
+				emitHud();
+			}
+		}
+		if (phase === "playing") {
+			if (hitstopTimer > 0) {
+				hitstopTimer = Math.max(0, hitstopTimer - dt);
+			} else {
+				updatePlaying(dt);
+			}
+		} else if (phase !== "paused" && toastTimer > 0) {
+			toastTimer -= dt;
+			if (toastTimer <= 0) {
+				toast = "";
+				emitHud();
+			}
+		}
+		updateCurbEmissive();
 		updateParticles(dt);
 		updatePopups(dt);
 		updateMuzzleFlashes(dt);
