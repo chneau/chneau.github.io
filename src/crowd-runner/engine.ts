@@ -3531,8 +3531,35 @@ export const createCrowdRunner = (
 		return true;
 	};
 
+	const deactivateHazards = () => {
+		for (let i = 0; i < HAZARD_CAP; i += 1) {
+			const hazard = hazards[i];
+			if (!hazard?.active) continue;
+			hazard.active = false;
+			hazard.hit = false;
+			hideHazardSlot(i);
+			hazardMesh.instanceMatrix.needsUpdate = true;
+			sawBodyMesh.instanceMatrix.needsUpdate = true;
+			sawTeethMesh.instanceMatrix.needsUpdate = true;
+		}
+	};
+
+	const clearArenaObstacles = () => {
+		while (gates.length > 0) removeGateAt(gates.length - 1);
+		while (barrels.length > 0) {
+			const barrel = barrels.pop();
+			if (barrel) {
+				scene.remove(barrel.group);
+				disposeLabel(barrel.label);
+			}
+		}
+		enemies.length = 0;
+		deactivateHazards();
+	};
+
 	const spawnBoss = () => {
 		if (boss.active) return;
+		clearArenaObstacles();
 		boss.active = true;
 		boss.enraged = false;
 		bossEnragePulse = 0;
@@ -3861,15 +3888,7 @@ export const createCrowdRunner = (
 	};
 
 	const clearStageEntities = () => {
-		while (gates.length > 0) removeGateAt(gates.length - 1);
-		while (barrels.length > 0) {
-			const barrel = barrels.pop();
-			if (barrel) {
-				scene.remove(barrel.group);
-				disposeLabel(barrel.label);
-			}
-		}
-		enemies.length = 0;
+		clearArenaObstacles();
 		pickups.length = 0;
 		bodyMesh.count = 0;
 		plateMesh.count = 0;
@@ -3914,18 +3933,6 @@ export const createCrowdRunner = (
 		shockwaveTimer = 0;
 		shockwaveMaterial.opacity = 0;
 		shockwaveRing.visible = false;
-		for (let i = 0; i < HAZARD_CAP; i += 1) {
-			const hazard = hazards[i];
-			if (!hazard) continue;
-			if (hazard.active) {
-				hazard.active = false;
-				hazard.hit = false;
-				hideHazardSlot(i);
-				hazardMesh.instanceMatrix.needsUpdate = true;
-				sawBodyMesh.instanceMatrix.needsUpdate = true;
-				sawTeethMesh.instanceMatrix.needsUpdate = true;
-			}
-		}
 	};
 
 	const startBossFinale = () => {
