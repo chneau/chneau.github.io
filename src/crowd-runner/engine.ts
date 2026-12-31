@@ -3016,8 +3016,13 @@ export const createCrowdRunner = (
 	};
 
 	const addWeaponPoints = (amount: number): WeaponTier | null => {
+		if (!Number.isFinite(amount) || amount <= 0) return null;
 		if (weaponTier >= 3) return null;
-		weaponPoints += amount;
+		const basePoints = Number.isFinite(weaponPoints)
+			? Math.max(0, weaponPoints)
+			: 0;
+		const nextPoints = basePoints + amount;
+		weaponPoints = Number.isFinite(nextPoints) ? nextPoints : HEAVY_POINTS;
 		const nextTier: WeaponTier =
 			weaponPoints >= HEAVY_POINTS
 				? 3
