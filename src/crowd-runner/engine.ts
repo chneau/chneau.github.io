@@ -372,6 +372,18 @@ const writeInstanceTransform = (
 	buffer[offset + 15] = 1;
 };
 
+const syncInstanceLayers = (
+	layers: readonly THREE.InstancedMesh[],
+	count: number,
+) => {
+	for (let i = 0; i < layers.length; i += 1) {
+		const layer = layers[i];
+		if (!layer) continue;
+		layer.count = count;
+		if (count > 0) layer.instanceMatrix.needsUpdate = true;
+	}
+};
+
 const writeLayeredTransform = (
 	buffers: readonly MatrixBuffer[],
 	index: number,
@@ -922,46 +934,58 @@ export const createCrowdRunner = (
 	buffRing.visible = false;
 	scene.add(buffRing);
 
-	const runnerGeometry = makeGeometry(new THREE.DodecahedronGeometry(0.38, 0));
-	const runnerMaterial = makeMaterial(
+	const runnerArmorMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
-			color: 0xd62839,
-			emissive: 0x3d0710,
+			color: 0xc92b3d,
+			emissive: 0x3a0810,
 			emissiveIntensity: 0.55,
+			metalness: 0.15,
+			roughness: 0.5,
+		}),
+	);
+	const runnerTrimMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x5e1b2a,
+			emissive: 0x1c0508,
+			emissiveIntensity: 0.3,
+			metalness: 0.25,
 			roughness: 0.55,
 		}),
 	);
-	const runnerMesh = new THREE.InstancedMesh(
-		runnerGeometry,
-		runnerMaterial,
-		ENEMY_CAP,
+	const runnerVisorMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xff4d5e, toneMapped: false }),
 	);
-	runnerMesh.frustumCulled = false;
-	runnerMesh.count = 0;
-	const runnerMatrixArray = runnerMesh.instanceMatrix.array;
-	scene.add(runnerMesh);
-
-	const scoutGeometry = makeGeometry(new THREE.OctahedronGeometry(0.32, 0));
-	const scoutMaterial = makeMaterial(
+	const scoutArmorMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
-			color: 0xffb703,
+			color: 0xe6a21a,
 			emissive: 0x6b3f00,
-			emissiveIntensity: 0.5,
-			roughness: 0.4,
+			emissiveIntensity: 0.45,
+			metalness: 0.12,
+			roughness: 0.45,
 		}),
 	);
-	const scoutMesh = new THREE.InstancedMesh(
-		scoutGeometry,
-		scoutMaterial,
-		ENEMY_CAP,
+	const scoutTrimMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x5b3a12,
+			emissive: 0x241505,
+			emissiveIntensity: 0.3,
+			metalness: 0.22,
+			roughness: 0.55,
+		}),
 	);
-	scoutMesh.frustumCulled = false;
-	scoutMesh.count = 0;
-	const scoutMatrixArray = scoutMesh.instanceMatrix.array;
-	scene.add(scoutMesh);
-
-	const bruteGeometry = makeGeometry(new THREE.IcosahedronGeometry(0.46, 0));
-	const bruteMaterial = makeMaterial(
+	const scoutHornMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffc233,
+			emissive: 0xb86b00,
+			emissiveIntensity: 0.7,
+			metalness: 0.2,
+			roughness: 0.35,
+		}),
+	);
+	const scoutVisorMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffef6a, toneMapped: false }),
+	);
+	const bruteArmorMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
 			color: 0x6b2747,
 			emissive: 0x240b19,
@@ -970,15 +994,231 @@ export const createCrowdRunner = (
 			roughness: 0.45,
 		}),
 	);
-	const bruteMesh = new THREE.InstancedMesh(
-		bruteGeometry,
-		bruteMaterial,
-		ENEMY_CAP,
+	const bruteTrimMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x3a3548,
+			emissive: 0x14121c,
+			emissiveIntensity: 0.35,
+			metalness: 0.35,
+			roughness: 0.4,
+		}),
 	);
-	bruteMesh.frustumCulled = false;
-	bruteMesh.count = 0;
-	const bruteMatrixArray = bruteMesh.instanceMatrix.array;
-	scene.add(bruteMesh);
+	const bruteCrestMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xb32640,
+			emissive: 0x5b0b1a,
+			emissiveIntensity: 0.6,
+			metalness: 0.18,
+			roughness: 0.4,
+		}),
+	);
+	const bruteCoreMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xff5c6c, toneMapped: false }),
+	);
+
+	const runnerBodyGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.095, h: 0.2, d: 0.11, x: -0.095, y: 0.1, z: 0 },
+			{ w: 0.095, h: 0.2, d: 0.11, x: 0.095, y: 0.1, z: 0 },
+			{ w: 0.25, h: 0.09, d: 0.18, x: 0, y: 0.22, z: 0 },
+			{ w: 0.32, h: 0.28, d: 0.21, x: 0, y: 0.38, z: 0 },
+			{ w: 0.08, h: 0.22, d: 0.1, x: -0.2, y: 0.39, z: 0 },
+			{ w: 0.08, h: 0.22, d: 0.1, x: 0.2, y: 0.39, z: 0 },
+			{ w: 0.22, h: 0.16, d: 0.06, x: 0, y: 0.4, z: -0.13 },
+		]),
+	);
+	const runnerTrimGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.28, h: 0.18, d: 0.045, x: 0, y: 0.4, z: 0.12 },
+			{ w: 0.26, h: 0.045, d: 0.2, x: 0, y: 0.24, z: 0 },
+			{ w: 0.1, h: 0.07, d: 0.14, x: -0.23, y: 0.5, z: 0, rz: 0.2 },
+			{ w: 0.1, h: 0.07, d: 0.14, x: 0.23, y: 0.5, z: 0, rz: -0.2 },
+			{ w: 0.1, h: 0.05, d: 0.13, x: -0.095, y: 0.025, z: 0.02 },
+			{ w: 0.1, h: 0.05, d: 0.13, x: 0.095, y: 0.025, z: 0.02 },
+		]),
+	);
+	const runnerHeadGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.085, h: 0.06, d: 0.085, x: 0, y: 0.54, z: 0 },
+			{ w: 0.16, h: 0.15, d: 0.15, x: 0, y: 0.62, z: 0 },
+			{ w: 0.2, h: 0.095, d: 0.19, x: 0, y: 0.7, z: 0 },
+			{ w: 0.23, h: 0.03, d: 0.2, x: 0, y: 0.655, z: 0.01 },
+			{ w: 0.04, h: 0.05, d: 0.14, x: 0, y: 0.75, z: -0.02 },
+		]),
+	);
+	const runnerVisorGeometry = makeGeometry(
+		boxGeometry([{ w: 0.195, h: 0.045, d: 0.175, x: 0, y: 0.642, z: 0.005 }]),
+	);
+
+	const scoutBodyGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.18, h: 0.14, d: 0.22, x: 0, y: 0.4, z: -0.06 },
+			{ w: 0.22, h: 0.16, d: 0.36, x: 0, y: 0.3, z: 0.04 },
+			{ w: 0.18, h: 0.14, d: 0.16, x: 0, y: 0.34, z: 0.24 },
+			{ w: 0.12, h: 0.1, d: 0.16, x: 0, y: 0.35, z: -0.2 },
+		]),
+	);
+	const scoutLegGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.04, h: 0.2, d: 0.05, x: -0.12, y: 0.1, z: 0.15, rx: -0.35 },
+			{ w: 0.04, h: 0.2, d: 0.05, x: 0.12, y: 0.1, z: 0.15, rx: -0.35 },
+			{ w: 0.04, h: 0.2, d: 0.05, x: -0.12, y: 0.1, z: -0.1, rx: 0.35 },
+			{ w: 0.04, h: 0.2, d: 0.05, x: 0.12, y: 0.1, z: -0.1, rx: 0.35 },
+		]),
+	);
+	const scoutHornGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.ConeGeometry(0.045, 0.28, 4),
+				x: -0.105,
+				y: 0.53,
+				z: 0.17,
+				rx: 0.35,
+				rz: 0.28,
+			},
+			{
+				geometry: new THREE.ConeGeometry(0.045, 0.28, 4),
+				x: 0.105,
+				y: 0.53,
+				z: 0.17,
+				rx: 0.35,
+				rz: -0.28,
+			},
+		]),
+	);
+	const scoutVisorGeometry = makeGeometry(
+		boxGeometry([{ w: 0.17, h: 0.045, d: 0.06, x: 0, y: 0.4, z: 0.3 }]),
+	);
+
+	const bruteBodyGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.17, h: 0.26, d: 0.22, x: -0.17, y: 0.13, z: 0 },
+			{ w: 0.17, h: 0.26, d: 0.22, x: 0.17, y: 0.13, z: 0 },
+			{ w: 0.44, h: 0.2, d: 0.32, x: 0, y: 0.31, z: 0 },
+			{ w: 0.6, h: 0.34, d: 0.38, x: 0, y: 0.54, z: 0 },
+			{ w: 0.16, h: 0.34, d: 0.22, x: -0.4, y: 0.54, z: 0 },
+			{ w: 0.16, h: 0.34, d: 0.22, x: 0.4, y: 0.54, z: 0 },
+			{ w: 0.4, h: 0.3, d: 0.16, x: 0, y: 0.56, z: -0.26 },
+		]),
+	);
+	const brutePlateGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.26, h: 0.16, d: 0.34, x: -0.43, y: 0.72, z: 0, rz: 0.18 },
+			{ w: 0.26, h: 0.16, d: 0.34, x: 0.43, y: 0.72, z: 0, rz: -0.18 },
+			{ w: 0.32, h: 0.26, d: 0.06, x: 0, y: 0.55, z: 0.2 },
+			{ w: 0.48, h: 0.1, d: 0.35, x: 0, y: 0.25, z: 0 },
+			{ w: 0.18, h: 0.1, d: 0.08, x: -0.17, y: 0.18, z: 0.13 },
+			{ w: 0.18, h: 0.1, d: 0.08, x: 0.17, y: 0.18, z: 0.13 },
+		]),
+	);
+	const bruteHeadGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.17, h: 0.07, d: 0.17, x: 0, y: 0.71, z: 0 },
+			{ w: 0.26, h: 0.18, d: 0.24, x: 0, y: 0.79, z: 0.03 },
+			{ w: 0.31, h: 0.085, d: 0.28, x: 0, y: 0.88, z: 0.02 },
+			{ w: 0.07, h: 0.14, d: 0.1, x: -0.15, y: 0.8, z: 0.1 },
+			{ w: 0.07, h: 0.14, d: 0.1, x: 0.15, y: 0.8, z: 0.1 },
+		]),
+	);
+	const bruteCrestGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.ConeGeometry(0.075, 0.28, 4),
+				x: -0.19,
+				y: 0.95,
+				z: 0.04,
+				rx: 0.18,
+				rz: 0.38,
+			},
+			{
+				geometry: new THREE.ConeGeometry(0.075, 0.28, 4),
+				x: 0.19,
+				y: 0.95,
+				z: 0.04,
+				rx: 0.18,
+				rz: -0.38,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.055, 0.17, 0.24),
+				x: 0,
+				y: 0.98,
+				z: -0.04,
+				rx: -0.15,
+			},
+		]),
+	);
+	const bruteCoreGeometry = makeGeometry(
+		boxGeometry([{ w: 0.2, h: 0.16, d: 0.06, x: 0, y: 0.55, z: 0.235 }]),
+	);
+
+	const enemyGroup = new THREE.Group();
+	scene.add(enemyGroup);
+	const makeEnemyMesh = (
+		geometry: THREE.BufferGeometry,
+		material: THREE.Material,
+	) => {
+		const mesh = new THREE.InstancedMesh(geometry, material, ENEMY_CAP);
+		mesh.frustumCulled = false;
+		mesh.count = 0;
+		enemyGroup.add(mesh);
+		return mesh;
+	};
+
+	const runnerBodyMesh = makeEnemyMesh(runnerBodyGeometry, runnerArmorMaterial);
+	const runnerTrimMesh = makeEnemyMesh(runnerTrimGeometry, runnerTrimMaterial);
+	const runnerHeadMesh = makeEnemyMesh(runnerHeadGeometry, runnerArmorMaterial);
+	const runnerVisorMesh = makeEnemyMesh(
+		runnerVisorGeometry,
+		runnerVisorMaterial,
+	);
+	const scoutBodyMesh = makeEnemyMesh(scoutBodyGeometry, scoutArmorMaterial);
+	const scoutLegMesh = makeEnemyMesh(scoutLegGeometry, scoutTrimMaterial);
+	const scoutHornMesh = makeEnemyMesh(scoutHornGeometry, scoutHornMaterial);
+	const scoutVisorMesh = makeEnemyMesh(scoutVisorGeometry, scoutVisorMaterial);
+	const bruteBodyMesh = makeEnemyMesh(bruteBodyGeometry, bruteArmorMaterial);
+	const brutePlateMesh = makeEnemyMesh(brutePlateGeometry, bruteTrimMaterial);
+	const bruteHeadMesh = makeEnemyMesh(bruteHeadGeometry, bruteArmorMaterial);
+	const bruteCrestMesh = makeEnemyMesh(bruteCrestGeometry, bruteCrestMaterial);
+	const bruteCoreMesh = makeEnemyMesh(bruteCoreGeometry, bruteCoreMaterial);
+
+	const runnerBuffers: readonly MatrixBuffer[] = [
+		runnerBodyMesh.instanceMatrix.array,
+		runnerTrimMesh.instanceMatrix.array,
+		runnerHeadMesh.instanceMatrix.array,
+		runnerVisorMesh.instanceMatrix.array,
+	];
+	const scoutBuffers: readonly MatrixBuffer[] = [
+		scoutBodyMesh.instanceMatrix.array,
+		scoutLegMesh.instanceMatrix.array,
+		scoutHornMesh.instanceMatrix.array,
+		scoutVisorMesh.instanceMatrix.array,
+	];
+	const bruteBuffers: readonly MatrixBuffer[] = [
+		bruteBodyMesh.instanceMatrix.array,
+		brutePlateMesh.instanceMatrix.array,
+		bruteHeadMesh.instanceMatrix.array,
+		bruteCrestMesh.instanceMatrix.array,
+		bruteCoreMesh.instanceMatrix.array,
+	];
+	const runnerLayers = [
+		runnerBodyMesh,
+		runnerTrimMesh,
+		runnerHeadMesh,
+		runnerVisorMesh,
+	] as const;
+	const scoutLayers = [
+		scoutBodyMesh,
+		scoutLegMesh,
+		scoutHornMesh,
+		scoutVisorMesh,
+	] as const;
+	const bruteLayers = [
+		bruteBodyMesh,
+		brutePlateMesh,
+		bruteHeadMesh,
+		bruteCrestMesh,
+		bruteCoreMesh,
+	] as const;
 
 	const bulletGeometry = makeGeometry(new THREE.BoxGeometry(0.12, 0.12, 1.2));
 	const bulletMaterial = makeMaterial(
@@ -3661,43 +3901,45 @@ export const createCrowdRunner = (
 		for (let i = 0; i < count; i += 1) {
 			const enemy = enemies[i];
 			if (!enemy) continue;
-			const pulse = 1 + enemy.flash * 0.55;
-			const modelScale = enemy.scale * pulse;
-			const y =
-				enemy.radius * enemy.scale +
-				0.04 +
-				Math.sin(elapsed * 7 + i) * 0.04 * enemy.scale;
+			const modelScale = enemy.scale * (1 + enemy.flash * 0.55);
 			if (enemy.kind === "scout") {
-				writeInstanceTransform(
-					scoutMatrixArray,
+				const phase = elapsed * 19 + i * 1.9;
+				const bounce = Math.abs(Math.sin(phase));
+				writeLayeredTransform(
+					scoutBuffers,
 					scoutCount,
-					enemy.x,
-					y,
-					enemy.z,
+					enemy.x + Math.sin(phase * 0.5) * 0.045,
+					0.025 + bounce * 0.085,
+					enemy.z + Math.sin(phase) * 0.06,
 					modelScale,
-					elapsed * 2.6 + i,
+					Math.sin(phase * 0.55) * 0.14,
 				);
 				scoutCount += 1;
 			} else if (enemy.kind === "brute") {
-				writeInstanceTransform(
-					bruteMatrixArray,
+				const phase = elapsed * 5.2 + i * 1.35;
+				const stomp = Math.abs(Math.sin(phase));
+				const swing = Math.sin(phase * 0.5);
+				writeLayeredTransform(
+					bruteBuffers,
 					bruteCount,
-					enemy.x,
-					y,
-					enemy.z,
-					modelScale,
-					elapsed * 0.55 + i,
+					enemy.x + swing * 0.045,
+					0.025 + stomp * 0.085,
+					enemy.z + Math.sin(phase) * 0.05,
+					modelScale * (1 + stomp * 0.035),
+					swing * 0.16,
 				);
 				bruteCount += 1;
 			} else {
-				writeInstanceTransform(
-					runnerMatrixArray,
+				const phase = elapsed * 8 + i * 1.25;
+				const lunge = Math.max(0, Math.sin(phase));
+				writeLayeredTransform(
+					runnerBuffers,
 					runnerCount,
 					enemy.x,
-					y,
-					enemy.z,
+					0.03 + lunge * 0.045,
+					enemy.z + lunge * 0.16,
 					modelScale,
-					elapsed * 1.2 + i,
+					Math.sin(elapsed * 4 + i * 0.9) * 0.08,
 				);
 				runnerCount += 1;
 			}
@@ -3711,12 +3953,9 @@ export const createCrowdRunner = (
 				0,
 			);
 		}
-		runnerMesh.count = runnerCount;
-		scoutMesh.count = scoutCount;
-		bruteMesh.count = bruteCount;
-		if (runnerCount > 0) runnerMesh.instanceMatrix.needsUpdate = true;
-		if (scoutCount > 0) scoutMesh.instanceMatrix.needsUpdate = true;
-		if (bruteCount > 0) bruteMesh.instanceMatrix.needsUpdate = true;
+		syncInstanceLayers(runnerLayers, runnerCount);
+		syncInstanceLayers(scoutLayers, scoutCount);
+		syncInstanceLayers(bruteLayers, bruteCount);
 		shadowMesh.count = Math.min(SHADOW_CAP, squadCount + count);
 		if (shadowMesh.count > 0) shadowMesh.instanceMatrix.needsUpdate = true;
 	};
