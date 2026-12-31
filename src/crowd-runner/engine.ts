@@ -1,0 +1,2358 @@
+import * as THREE from "three";
+import { prefersReducedMotion } from "../shared";
+import { createSfx } from "./audio";
+import { biomeForStage } from "./biomes";
+import {
+	type CrowdRunnerHandle,
+	type CrowdRunnerOptions,
+	type GamePhase,
+	type StageResult,
+	WEAPON_TIER_NAMES,
+	type WeaponTier,
+} from "./types";
+
+const PLAYER_LIMIT = 2.8;
+const PLAYER_Z = 0;
+const SQUAD_COLS = 8;
+const SQUAD_CAP = 160;
+const SQUAD_GAP_X = 0.34;
+const SQUAD_GAP_Z = 0.32;
+const SQUAD_FRONT_Z = PLAYER_Z - 1.0;
+const BULLET_CAP = 4200;
+const BULLET_SPEED = 58;
+const BULLET_MIN_Z = -96;
+const ENEMY_CAP = 180;
+const PARTICLE_CAP = 520;
+const PICKUP_CAP = 48;
+const POPUP_CAP = 18;
+const MUZZLE_CAP = 12;
+const COMBO_WINDOW = 2.8;
+const COMBO_STEP = 5;
+const COMBO_MAX = 9;
+const OVERDRIVE_DURATION = 6;
+const OVERDRIVE_FIRE_MULT = 1.6;
+const OVERDRIVE_DAMAGE_MULT = 1.15;
+const TWIN_POINTS = 4;
+const TRIPLE_POINTS = 9;
+const HEAVY_POINTS = 16;
+const BASE_FOV = 56;
+const OVERDRIVE_FOV_KICK = 5;
+const START_SQUAD = 12;
+const BASE_FIRE_RATE = 3.5;
+const BASE_DAMAGE = 1;
+const MIN_FIRE_RATE = 1;
+const MAX_FIRE_RATE = 12;
+const MIN_DAMAGE = 0.5;
+const MAX_DAMAGE = 8;
+const SPAWN_Z = -78;
+const DESPAWN_Z = 9;
+const GATE_X = 1.9;
+const GATE_HALF_WIDTH = 0.95;
+const GATE_PASS_RANGE = 1.25;
+const BOSS_TARGET_Z = PLAYER_Z - 3.4;
+const DASH_COUNT = 30;
+const DASH_SPAN = 96;
+const TREE_COUNT = 40;
+const TREE_SPAN = 100;
+
+type GateKind = "squad" | "fire" | "damage";
+type PickupKind = "squad" | "fire" | "damage" | "coins" | "weapon";
+type MatrixBuffer = { [index: number]: number };
+
+type Enemy = {
+	x: number;
+	z: number;
+	hp: number;
+	maxHp: number;
+	speed: number;
+	damage: number;
+	scale: number;
+	flash: number;
+};
+
+type Label = {
+	canvas: HTMLCanvasElement;
+	ctx: CanvasRenderingContext2D;
+	texture: THREE.CanvasTexture;
+	material: THREE.SpriteMaterial;
+	sprite: THREE.Sprite;
+};
+
+type Gate = {
+	kind: GateKind;
+	value: number;
+	max: number;
+	step: number;
+	x: number;
+	z: number;
+	resolved: boolean;
+	flash: number;
+	dirty: boolean;
+	labelTimer: number;
+	displayed: string;
+	comboCharge: number;
+	maxed: boolean;
+	group: THREE.Group;
+	panelMaterial: THREE.MeshStandardMaterial;
+	label: Label;
+};
+
+type Barrel = {
+	x: number;
+	z: number;
+	hp: number;
+	maxHp: number;
+	flash: number;
+	displayedHp: number;
+	special: boolean;
+	group: THREE.Group;
+	label: Label;
+};
+
+type Pickup = {
+	x: number;
+	z: number;
+	kind: PickupKind;
+	amount: number;
+	age: number;
+};
+
+type Popup = {
+	canvas: HTMLCanvasElement;
+	ctx: CanvasRenderingContext2D;
+	texture: THREE.CanvasTexture;
+	material: THREE.SpriteMaterial;
+	sprite: THREE.Sprite;
+	active: boolean;
+	life: number;
+	maxLife: number;
+	baseScale: number;
+	vy: number;
+};
+
+type MuzzleFlash = {
+	material: THREE.SpriteMaterial;
+	sprite: THREE.Sprite;
+	active: boolean;
+	life: number;
+	maxLife: number;
+	baseScale: number;
+};
+
+type Boss = {
+	active: boolean;
+	x: number;
+	z: number;
+	hp: number;
+	maxHp: number;
+	speed: number;
+	flash: number;
+	attackTimer: number;
+	minionTimer: number;
+	group: THREE.Group;
+	bodyMaterial: THREE.MeshStandardMaterial;
+};
+
+const OTHER_REWARDS: readonly PickupKind[] = [
+	"squad",
+	"fire",
+	"damage",
+	"coins",
+];
+const GATE_KINDS: readonly GateKind[] = ["squad", "fire", "damage"];
+
+const clamp = (value: number, min: number, max: number): number =>
+	Math.max(min, Math.min(max, value));
+
+const bossTimeForStage = (stageNumber: number): number =>
+	30 + Math.min(stageNumber, 6) * 2;
+
+const writeInstanceTransform = (
+	buffer: MatrixBuffer,
+	index: number,
+	x: number,
+	y: number,
+	z: number,
+	scale: number,
+	spin: number,
+) => {
+	const offset = index * 16;
+	const cos = Math.cos(spin) * scale;
+	const sin = Math.sin(spin) * scale;
+	buffer[offset] = cos;
+	buffer[offset + 1] = 0;
+	buffer[offset + 2] = -sin;
+	buffer[offset + 3] = 0;
+	buffer[offset + 4] = 0;
+	buffer[offset + 5] = scale;
+	buffer[offset + 6] = 0;
+	buffer[offset + 7] = 0;
+	buffer[offset + 8] = sin;
+	buffer[offset + 9] = 0;
+	buffer[offset + 10] = cos;
+	buffer[offset + 11] = 0;
+	buffer[offset + 12] = x;
+	buffer[offset + 13] = y;
+	buffer[offset + 14] = z;
+	buffer[offset + 15] = 1;
+};
+
+export const createCrowdRunner = (
+	canvas: HTMLCanvasElement,
+	options: CrowdRunnerOptions,
+): CrowdRunnerHandle => {
+	const sfx = createSfx();
+	const reducedMotion = prefersReducedMotion();
+	const geometries: THREE.BufferGeometry[] = [];
+	const materials: THREE.Material[] = [];
+	const ownedTextures: THREE.Texture[] = [];
+
+	const makeGeometry = <T extends THREE.BufferGeometry>(geometry: T): T => {
+		geometries.push(geometry);
+		return geometry;
+	};
+	const makeMaterial = <T extends THREE.Material>(material: T): T => {
+		materials.push(material);
+		return material;
+	};
+
+	const renderer = new THREE.WebGLRenderer({
+		canvas,
+		antialias: true,
+		powerPreference: "high-performance",
+	});
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+	renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+	const scene = new THREE.Scene();
+	const sceneSky = new THREE.Color("#7fd4ff");
+	const sceneFog = new THREE.Fog("#a4e4ff", 68, 150);
+	scene.background = sceneSky;
+	scene.fog = sceneFog;
+
+	const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 240);
+	camera.position.set(0, 8.8, 13.2);
+	camera.lookAt(0, 0.8, -7.5);
+
+	const hemiLight = new THREE.HemisphereLight(0xffffff, 0x6a9a68, 1.55);
+	scene.add(hemiLight);
+	const sunLight = new THREE.DirectionalLight(0xfff4d8, 2.35);
+	sunLight.position.set(7, 16, 8);
+	scene.add(sunLight);
+	const fillLight = new THREE.DirectionalLight(0x8fd0ff, 0.9);
+	fillLight.position.set(-8, 6, -6);
+	scene.add(fillLight);
+
+	const grassGeometry = makeGeometry(new THREE.PlaneGeometry(120, 220));
+	const grassMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({ color: 0x74d468, roughness: 1 }),
+	);
+	const grass = new THREE.Mesh(grassGeometry, grassMaterial);
+	grass.rotation.x = -Math.PI / 2;
+	grass.position.set(0, -0.04, -40);
+	scene.add(grass);
+
+	const roadGeometry = makeGeometry(new THREE.PlaneGeometry(8.4, 200));
+	const roadMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({ color: 0xc9ddf0, roughness: 0.9 }),
+	);
+	const road = new THREE.Mesh(roadGeometry, roadMaterial);
+	road.rotation.x = -Math.PI / 2;
+	road.position.set(0, 0, -40);
+	scene.add(road);
+
+	const curbGeometry = makeGeometry(new THREE.BoxGeometry(0.34, 0.22, 200));
+	const curbMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.7 }),
+	);
+	const curbLeft = new THREE.Mesh(curbGeometry, curbMaterial);
+	curbLeft.position.set(-4.35, 0.11, -40);
+	scene.add(curbLeft);
+	const curbRight = new THREE.Mesh(curbGeometry, curbMaterial);
+	curbRight.position.set(4.35, 0.11, -40);
+	scene.add(curbRight);
+
+	const dummy = new THREE.Object3D();
+	const tempColor = new THREE.Color();
+
+	const dashGeometry = makeGeometry(new THREE.BoxGeometry(0.18, 0.04, 1.7));
+	const dashMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffffff }),
+	);
+	const dashMesh = new THREE.InstancedMesh(
+		dashGeometry,
+		dashMaterial,
+		DASH_COUNT,
+	);
+	dashMesh.frustumCulled = false;
+	const dashMatrixArray = dashMesh.instanceMatrix.array;
+	const dashZ = new Float32Array(DASH_COUNT);
+	for (let i = 0; i < DASH_COUNT; i += 1) {
+		const z = -86 + i * (DASH_SPAN / DASH_COUNT);
+		dashZ[i] = z;
+		dummy.position.set(0, 0.03, z);
+		dummy.rotation.set(0, 0, 0);
+		dummy.scale.set(1, 1, 1);
+		dummy.updateMatrix();
+		dashMesh.setMatrixAt(i, dummy.matrix);
+	}
+	dashMesh.instanceMatrix.needsUpdate = true;
+	scene.add(dashMesh);
+
+	const treeGeometry = makeGeometry(new THREE.ConeGeometry(0.9, 2.5, 6));
+	const treeMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }),
+	);
+	const treeMesh = new THREE.InstancedMesh(
+		treeGeometry,
+		treeMaterial,
+		TREE_COUNT,
+	);
+	treeMesh.frustumCulled = false;
+	const treeMatrixArray = treeMesh.instanceMatrix.array;
+	const treeX = new Float32Array(TREE_COUNT);
+	const treeZ = new Float32Array(TREE_COUNT);
+	const treeScale = new Float32Array(TREE_COUNT);
+	const initialTrees = biomeForStage(1).trees;
+	for (let i = 0; i < TREE_COUNT; i += 1) {
+		const side = i % 2 === 0 ? -1 : 1;
+		const x = side * (6.0 + (((i * 37) % 100) / 100) * 3.6);
+		const z = -90 + Math.floor(i / 2) * (TREE_SPAN / (TREE_COUNT / 2));
+		const scale = 0.85 + (((i * 13) % 10) / 10) * 0.55;
+		treeX[i] = x;
+		treeZ[i] = z;
+		treeScale[i] = scale;
+		dummy.position.set(x, 1.23 * scale, z);
+		dummy.rotation.set(0, 0, 0);
+		dummy.scale.set(scale, scale, scale);
+		dummy.updateMatrix();
+		treeMesh.setMatrixAt(i, dummy.matrix);
+		const treeColor = initialTrees[i % initialTrees.length] ?? "#2f9e5f";
+		treeMesh.setColorAt(i, tempColor.set(treeColor));
+	}
+	treeMesh.instanceMatrix.needsUpdate = true;
+	if (treeMesh.instanceColor) treeMesh.instanceColor.needsUpdate = true;
+	scene.add(treeMesh);
+
+	const squadGeometry = makeGeometry(
+		new THREE.CapsuleGeometry(0.17, 0.26, 2, 6),
+	);
+	const squadMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x2f6fff,
+			emissive: 0x0b2f8a,
+			emissiveIntensity: 0.5,
+			roughness: 0.45,
+		}),
+	);
+	const squadMesh = new THREE.InstancedMesh(
+		squadGeometry,
+		squadMaterial,
+		SQUAD_CAP,
+	);
+	squadMesh.frustumCulled = false;
+	squadMesh.count = 0;
+	const squadMatrixArray = squadMesh.instanceMatrix.array;
+	scene.add(squadMesh);
+
+	const enemyGeometry = makeGeometry(new THREE.DodecahedronGeometry(0.38, 0));
+	const enemyMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xd62839,
+			emissive: 0x3d0710,
+			emissiveIntensity: 0.55,
+			roughness: 0.55,
+		}),
+	);
+	const enemyMesh = new THREE.InstancedMesh(
+		enemyGeometry,
+		enemyMaterial,
+		ENEMY_CAP,
+	);
+	enemyMesh.frustumCulled = false;
+	enemyMesh.count = 0;
+	const enemyMatrixArray = enemyMesh.instanceMatrix.array;
+	scene.add(enemyMesh);
+
+	const bulletGeometry = makeGeometry(new THREE.BoxGeometry(0.12, 0.12, 1.2));
+	const bulletMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffe66d, toneMapped: false }),
+	);
+	const bulletMesh = new THREE.InstancedMesh(
+		bulletGeometry,
+		bulletMaterial,
+		BULLET_CAP,
+	);
+	bulletMesh.frustumCulled = false;
+	bulletMesh.count = 0;
+	const bulletMatrixArray = bulletMesh.instanceMatrix.array;
+	for (let i = 0; i < BULLET_CAP; i += 1) {
+		const offset = i * 16;
+		bulletMatrixArray[offset] = 1;
+		bulletMatrixArray[offset + 5] = 1;
+		bulletMatrixArray[offset + 10] = 1;
+		bulletMatrixArray[offset + 15] = 1;
+	}
+	bulletMesh.instanceMatrix.needsUpdate = true;
+	scene.add(bulletMesh);
+
+	const particleGeometry = makeGeometry(new THREE.TetrahedronGeometry(0.14, 0));
+	const particleMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+	);
+	const particleMesh = new THREE.InstancedMesh(
+		particleGeometry,
+		particleMaterial,
+		PARTICLE_CAP,
+	);
+	particleMesh.frustumCulled = false;
+	particleMesh.count = PARTICLE_CAP;
+	const particleMatrixArray = particleMesh.instanceMatrix.array;
+	const particleX = new Float32Array(PARTICLE_CAP);
+	const particleY = new Float32Array(PARTICLE_CAP);
+	const particleZ = new Float32Array(PARTICLE_CAP);
+	const particleVx = new Float32Array(PARTICLE_CAP);
+	const particleVy = new Float32Array(PARTICLE_CAP);
+	const particleVz = new Float32Array(PARTICLE_CAP);
+	const particleLife = new Float32Array(PARTICLE_CAP);
+	const particleMaxLife = new Float32Array(PARTICLE_CAP);
+	const particleSize = new Float32Array(PARTICLE_CAP);
+	const particleAlive = new Uint8Array(PARTICLE_CAP);
+	let particleCursor = 0;
+	let particleDirty = false;
+	const particleWhite = new THREE.Color("#ffffff");
+	for (let i = 0; i < PARTICLE_CAP; i += 1) {
+		dummy.position.set(0, -50, 0);
+		dummy.rotation.set(0, 0, 0);
+		dummy.scale.set(0, 0, 0);
+		dummy.updateMatrix();
+		particleMesh.setMatrixAt(i, dummy.matrix);
+		particleMesh.setColorAt(i, particleWhite);
+	}
+	particleMesh.instanceMatrix.needsUpdate = true;
+	if (particleMesh.instanceColor) particleMesh.instanceColor.needsUpdate = true;
+	scene.add(particleMesh);
+
+	const pickupGeometry = makeGeometry(new THREE.OctahedronGeometry(0.3, 0));
+	const pickupMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffc93c,
+			emissive: 0x7a4d00,
+			emissiveIntensity: 0.6,
+			roughness: 0.4,
+		}),
+	);
+	const pickupMesh = new THREE.InstancedMesh(
+		pickupGeometry,
+		pickupMaterial,
+		PICKUP_CAP,
+	);
+	pickupMesh.frustumCulled = false;
+	pickupMesh.count = 0;
+	const pickupMatrixArray = pickupMesh.instanceMatrix.array;
+	scene.add(pickupMesh);
+
+	const gatePanelGeometry = makeGeometry(
+		new THREE.BoxGeometry(GATE_HALF_WIDTH * 2, 2.0, 0.22),
+	);
+	const gatePostGeometry = makeGeometry(
+		new THREE.BoxGeometry(0.16, 2.35, 0.16),
+	);
+	const gatePostMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({ color: 0x1c2c4a, roughness: 0.5 }),
+	);
+
+	const barrelGeometry = makeGeometry(new THREE.BoxGeometry(0.92, 0.92, 0.92));
+	const barrelMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({ color: 0xb9793c, roughness: 0.75 }),
+	);
+	const barrelCoreMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffc93c,
+			emissive: 0x7a4d00,
+			emissiveIntensity: 0.55,
+			roughness: 0.4,
+		}),
+	);
+
+	const bossGroup = new THREE.Group();
+	const bossBodyMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x8f1d33,
+			emissive: 0x3a0714,
+			emissiveIntensity: 0.55,
+			roughness: 0.5,
+		}),
+	);
+	const bossBody = new THREE.Mesh(
+		makeGeometry(new THREE.DodecahedronGeometry(1.5, 0)),
+		bossBodyMaterial,
+	);
+	bossBody.position.y = 1.6;
+	bossGroup.add(bossBody);
+	const bossHead = new THREE.Mesh(
+		makeGeometry(new THREE.OctahedronGeometry(0.75, 0)),
+		bossBodyMaterial,
+	);
+	bossHead.position.y = 3.15;
+	bossHead.scale.set(1, 0.9, 1);
+	bossGroup.add(bossHead);
+	const bossHornGeometry = makeGeometry(new THREE.ConeGeometry(0.24, 0.9, 5));
+	const bossHornLeft = new THREE.Mesh(bossHornGeometry, bossBodyMaterial);
+	bossHornLeft.position.set(-0.72, 3.6, 0);
+	bossHornLeft.rotation.z = 0.45;
+	bossGroup.add(bossHornLeft);
+	const bossHornRight = new THREE.Mesh(bossHornGeometry, bossBodyMaterial);
+	bossHornRight.position.set(0.72, 3.6, 0);
+	bossHornRight.rotation.z = -0.45;
+	bossGroup.add(bossHornRight);
+	const bossEyeGeometry = makeGeometry(new THREE.SphereGeometry(0.14, 6, 4));
+	const bossEyeMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffe14d, toneMapped: false }),
+	);
+	const bossEyeLeft = new THREE.Mesh(bossEyeGeometry, bossEyeMaterial);
+	bossEyeLeft.position.set(-0.3, 3.15, 0.66);
+	bossGroup.add(bossEyeLeft);
+	const bossEyeRight = new THREE.Mesh(bossEyeGeometry, bossEyeMaterial);
+	bossEyeRight.position.set(0.3, 3.15, 0.66);
+	bossGroup.add(bossEyeRight);
+	bossGroup.visible = false;
+	scene.add(bossGroup);
+
+	const boss: Boss = {
+		active: false,
+		x: 0,
+		z: 0,
+		hp: 0,
+		maxHp: 0,
+		speed: 1.7,
+		flash: 0,
+		attackTimer: 0,
+		minionTimer: 0,
+		group: bossGroup,
+		bodyMaterial: bossBodyMaterial,
+	};
+
+	const popupPool: Popup[] = [];
+	for (let i = 0; i < POPUP_CAP; i += 1) {
+		const popupCanvas = document.createElement("canvas");
+		popupCanvas.width = 380;
+		popupCanvas.height = 116;
+		const ctx = popupCanvas.getContext("2d");
+		if (!ctx) throw new Error("2D canvas context unavailable");
+		const texture = new THREE.CanvasTexture(popupCanvas);
+		texture.colorSpace = THREE.SRGBColorSpace;
+		ownedTextures.push(texture);
+		const material = makeMaterial(
+			new THREE.SpriteMaterial({
+				map: texture,
+				transparent: true,
+				depthTest: false,
+				depthWrite: false,
+			}),
+		);
+		const sprite = new THREE.Sprite(material);
+		sprite.renderOrder = 11;
+		sprite.visible = false;
+		scene.add(sprite);
+		popupPool.push({
+			canvas: popupCanvas,
+			ctx,
+			texture,
+			material,
+			sprite,
+			active: false,
+			life: 0,
+			maxLife: 1,
+			baseScale: 1,
+			vy: 1.9,
+		});
+	}
+	let popupCursor = 0;
+
+	const muzzleCanvas = document.createElement("canvas");
+	muzzleCanvas.width = 64;
+	muzzleCanvas.height = 64;
+	const muzzleContext = muzzleCanvas.getContext("2d");
+	if (!muzzleContext) throw new Error("2D canvas context unavailable");
+	const muzzleGradient = muzzleContext.createRadialGradient(
+		32,
+		32,
+		2,
+		32,
+		32,
+		32,
+	);
+	muzzleGradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+	muzzleGradient.addColorStop(0.35, "rgba(255, 240, 160, 0.9)");
+	muzzleGradient.addColorStop(1, "rgba(255, 200, 80, 0)");
+	muzzleContext.fillStyle = muzzleGradient;
+	muzzleContext.fillRect(0, 0, 64, 64);
+	const muzzleTexture = new THREE.CanvasTexture(muzzleCanvas);
+	muzzleTexture.colorSpace = THREE.SRGBColorSpace;
+	ownedTextures.push(muzzleTexture);
+	const muzzleFlashes: MuzzleFlash[] = [];
+	for (let i = 0; i < MUZZLE_CAP; i += 1) {
+		const material = makeMaterial(
+			new THREE.SpriteMaterial({
+				map: muzzleTexture,
+				transparent: true,
+				depthTest: false,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending,
+			}),
+		);
+		const sprite = new THREE.Sprite(material);
+		sprite.renderOrder = 12;
+		sprite.visible = false;
+		scene.add(sprite);
+		muzzleFlashes.push({
+			material,
+			sprite,
+			active: false,
+			life: 0,
+			maxLife: 0.11,
+			baseScale: 0.7,
+		});
+	}
+	let muzzleCursor = 0;
+
+	const drawPopup = (popup: Popup, text: string, accent: string) => {
+		const { ctx, canvas: popupCanvas, texture } = popup;
+		ctx.clearRect(0, 0, popupCanvas.width, popupCanvas.height);
+		ctx.fillStyle = "rgba(8, 14, 30, 0.88)";
+		ctx.beginPath();
+		ctx.roundRect(8, 12, popupCanvas.width - 16, popupCanvas.height - 24, 28);
+		ctx.fill();
+		ctx.lineWidth = 7;
+		ctx.strokeStyle = accent;
+		ctx.stroke();
+		ctx.fillStyle = "#ffffff";
+		let fontSize = text.length <= 6 ? 54 : text.length <= 11 ? 42 : 32;
+		ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+		while (fontSize > 20 && ctx.measureText(text).width > 330) {
+			fontSize -= 2;
+			ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+		}
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillText(text, popupCanvas.width / 2, popupCanvas.height / 2);
+		texture.needsUpdate = true;
+	};
+
+	const spawnPopup = (
+		text: string,
+		x: number,
+		y: number,
+		z: number,
+		accent: string,
+		scale: number,
+	) => {
+		const popup = popupPool[popupCursor];
+		popupCursor = (popupCursor + 1) % POPUP_CAP;
+		if (!popup) return;
+		drawPopup(popup, text, accent);
+		popup.active = true;
+		popup.life = 0.95;
+		popup.maxLife = 0.95;
+		popup.baseScale = scale;
+		popup.vy = 1.9;
+		popup.sprite.position.set(x, y, z);
+		popup.material.opacity = 1;
+		popup.sprite.visible = true;
+		const distance = Math.max(4, 13.2 - z);
+		const factor = scale * (distance / 14);
+		popup.sprite.scale.set(2.4 * factor, 0.72 * factor, 1);
+	};
+
+	const updatePopups = (dt: number) => {
+		for (const popup of popupPool) {
+			if (!popup.active) continue;
+			popup.life -= dt;
+			if (popup.life <= 0) {
+				popup.active = false;
+				popup.sprite.visible = false;
+				continue;
+			}
+			popup.sprite.position.y += popup.vy * dt;
+			const ratio = popup.life / popup.maxLife;
+			popup.material.opacity = ratio > 0.55 ? 1 : ratio / 0.55;
+			const distance = Math.max(4, 13.2 - popup.sprite.position.z);
+			const factor = popup.baseScale * (distance / 14) * (1.12 - ratio * 0.12);
+			popup.sprite.scale.set(2.4 * factor, 0.72 * factor, 1);
+		}
+	};
+
+	const spawnMuzzleFlash = (
+		x: number,
+		y: number,
+		z: number,
+		scale: number,
+		gold: boolean,
+	) => {
+		const flash = muzzleFlashes[muzzleCursor];
+		muzzleCursor = (muzzleCursor + 1) % MUZZLE_CAP;
+		if (!flash) return;
+		flash.active = true;
+		flash.life = 0.11;
+		flash.maxLife = 0.11;
+		flash.baseScale = scale;
+		flash.material.color.set(gold ? "#ffb300" : "#fff3b0");
+		flash.material.opacity = reducedMotion ? 0.45 : 1;
+		flash.sprite.position.set(x, y, z);
+		flash.sprite.scale.set(scale, scale, 1);
+		flash.sprite.visible = true;
+	};
+
+	const updateMuzzleFlashes = (dt: number) => {
+		for (const flash of muzzleFlashes) {
+			if (!flash.active) continue;
+			flash.life -= dt;
+			if (flash.life <= 0) {
+				flash.active = false;
+				flash.sprite.visible = false;
+				continue;
+			}
+			const ratio = flash.life / flash.maxLife;
+			const size = flash.baseScale * (1.25 - ratio * 0.45);
+			flash.sprite.scale.set(size, size, 1);
+			flash.material.opacity = (reducedMotion ? 0.45 : 1) * ratio;
+		}
+	};
+
+	const particleColors = {
+		yellow: new THREE.Color("#ffe14d"),
+		orange: new THREE.Color("#ff9f43"),
+		red: new THREE.Color("#ff4d5e"),
+		green: new THREE.Color("#39e08a"),
+		cyan: new THREE.Color("#6fe3ff"),
+		white: new THREE.Color("#ffffff"),
+	};
+
+	let phase: GamePhase = "ready";
+	let stage = 1;
+	let score = 0;
+	let squad = START_SQUAD;
+	let fireRate = BASE_FIRE_RATE;
+	let damage = BASE_DAMAGE;
+	let playerX = 0;
+	let targetX = 0;
+	let elapsed = 0;
+	let stageTime = 0;
+	let gateTimer = 0;
+	let barrelTimer = 0;
+	let waveTimer = 0;
+	let fireAccum = 0;
+	let shake = 0;
+	let toast = "";
+	let toastId = 0;
+	let toastTimer = 0;
+	let hurtId = 0;
+	let hudTimer = 0;
+	let bulletCount = 0;
+	let combo = 0;
+	let comboTimer = 0;
+	let fever = 0;
+	let overdriveTimer = 0;
+	let weaponTier: WeaponTier = 0;
+	let weaponPoints = 0;
+	let popupCooldown = 0;
+	let specialCrateCounter = 0;
+	let resizeObserver: ResizeObserver | null = null;
+	let lastFrame = performance.now();
+	let dragging = false;
+	let dragPointerId = -1;
+	let dragStartX = 0;
+	let dragStartTarget = 0;
+	let dragSpan = 220;
+
+	const keys = { left: false, right: false };
+	const bulletX = new Float32Array(BULLET_CAP);
+	const bulletZ = new Float32Array(BULLET_CAP);
+	const bulletVx = new Float32Array(BULLET_CAP);
+	const bulletDamage = new Float32Array(BULLET_CAP);
+	const bulletRadius = new Float32Array(BULLET_CAP);
+	const enemies: Enemy[] = [];
+	const gates: Gate[] = [];
+	const barrels: Barrel[] = [];
+	const pickups: Pickup[] = [];
+
+	const emitHud = () => {
+		const stageProgress =
+			phase === "won"
+				? 1
+				: phase === "ready"
+					? 0
+					: Math.min(1, stageTime / bossTimeForStage(stage));
+		options.onHud({
+			phase,
+			stage,
+			score: Math.floor(score),
+			squad: Math.floor(squad),
+			fireRate: Math.round(fireRate * 100) / 100,
+			damage: Math.round(damage * 100) / 100,
+			bossHp: Math.max(0, Math.ceil(boss.hp)),
+			bossMaxHp: Math.ceil(boss.maxHp),
+			bossActive: boss.active,
+			hurtId,
+			toast,
+			toastId,
+			combo,
+			comboMultiplier: comboBoost(),
+			comboRatio: comboTimer > 0 ? comboTimer / COMBO_WINDOW : 0,
+			fever: Math.max(
+				0,
+				Math.min(
+					1,
+					overdriveTimer > 0 ? overdriveTimer / OVERDRIVE_DURATION : fever,
+				),
+			),
+			overdrive: overdriveTimer > 0,
+			weaponTier,
+			stageProgress,
+			biome: biomeForStage(stage).name,
+		});
+	};
+
+	const showToast = (text: string) => {
+		toast = text;
+		toastId += 1;
+		toastTimer = 1.7;
+		emitHud();
+	};
+
+	const makeLabel = (): Label => {
+		const labelCanvas = document.createElement("canvas");
+		labelCanvas.width = 320;
+		labelCanvas.height = 128;
+		const ctx = labelCanvas.getContext("2d");
+		if (!ctx) throw new Error("2D canvas context unavailable");
+		const texture = new THREE.CanvasTexture(labelCanvas);
+		texture.colorSpace = THREE.SRGBColorSpace;
+		const material = new THREE.SpriteMaterial({
+			map: texture,
+			transparent: true,
+			depthTest: false,
+			depthWrite: false,
+		});
+		const sprite = new THREE.Sprite(material);
+		sprite.renderOrder = 10;
+		return { canvas: labelCanvas, ctx, texture, material, sprite };
+	};
+
+	const drawLabel = (label: Label, text: string, accent: string) => {
+		const { ctx, canvas: labelCanvas, texture } = label;
+		ctx.clearRect(0, 0, labelCanvas.width, labelCanvas.height);
+		ctx.fillStyle = "rgba(9, 16, 32, 0.88)";
+		ctx.beginPath();
+		ctx.roundRect(10, 14, 300, 100, 26);
+		ctx.fill();
+		ctx.lineWidth = 8;
+		ctx.strokeStyle = accent;
+		ctx.stroke();
+		ctx.fillStyle = "#ffffff";
+		ctx.font = `700 ${text.length > 8 ? 44 : 54}px system-ui, sans-serif`;
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillText(text, 160, 66);
+		texture.needsUpdate = true;
+	};
+
+	const disposeLabel = (label: Label) => {
+		label.texture.dispose();
+		label.material.dispose();
+	};
+
+	const spawnParticles = (
+		x: number,
+		y: number,
+		z: number,
+		count: number,
+		tint: THREE.Color,
+		speed: number,
+		lift: number,
+	) => {
+		for (let n = 0; n < count; n += 1) {
+			const index = particleCursor;
+			particleCursor = (particleCursor + 1) % PARTICLE_CAP;
+			particleX[index] = x;
+			particleY[index] = y;
+			particleZ[index] = z;
+			const angle = Math.random() * Math.PI * 2;
+			const magnitude = speed * (0.4 + Math.random() * 0.8);
+			particleVx[index] = Math.cos(angle) * magnitude;
+			particleVz[index] = Math.sin(angle) * magnitude;
+			particleVy[index] = lift * (0.5 + Math.random());
+			const life = 0.32 + Math.random() * 0.34;
+			particleLife[index] = life;
+			particleMaxLife[index] = life;
+			particleSize[index] = 0.6 + Math.random() * 0.9;
+			particleAlive[index] = 1;
+			particleMesh.setColorAt(index, tint);
+		}
+		if (particleMesh.instanceColor)
+			particleMesh.instanceColor.needsUpdate = true;
+		particleDirty = true;
+	};
+
+	const comboBoost = (): number =>
+		Math.min(COMBO_MAX, 1 + Math.floor(combo / COMBO_STEP));
+
+	const setOverdriveVisual = (active: boolean) => {
+		bulletMaterial.color.set(active ? "#ffb000" : "#ffe66d");
+		squadMaterial.color.set(active ? "#ffd166" : "#2f6fff");
+		squadMaterial.emissive.set(active ? "#b36b00" : "#0b2f8a");
+		squadMaterial.emissiveIntensity = active ? 0.75 : 0.5;
+	};
+
+	const startOverdrive = () => {
+		if (overdriveTimer > 0) return;
+		overdriveTimer = OVERDRIVE_DURATION;
+		fever = 0;
+		setOverdriveVisual(true);
+		sfx.overdrive();
+		showToast("Overdrive!");
+		spawnPopup("OVERDRIVE", playerX, 2.4, PLAYER_Z - 1.1, "#ffb000", 1.3);
+		spawnParticles(
+			playerX,
+			1.2,
+			PLAYER_Z - 0.6,
+			24,
+			particleColors.yellow,
+			5.5,
+			3.4,
+		);
+		shake = Math.min(1.2, Math.max(shake, 0.32));
+		emitHud();
+	};
+
+	const registerCombo = (amount: number, feverGain: number) => {
+		combo += amount;
+		comboTimer = COMBO_WINDOW;
+		if (overdriveTimer > 0) return;
+		fever = Math.min(1, fever + feverGain);
+		if (fever >= 1) startOverdrive();
+	};
+
+	const addWeaponPoints = (amount: number): WeaponTier | null => {
+		if (weaponTier >= 3) return null;
+		weaponPoints += amount;
+		const nextTier: WeaponTier =
+			weaponPoints >= HEAVY_POINTS
+				? 3
+				: weaponPoints >= TRIPLE_POINTS
+					? 2
+					: weaponPoints >= TWIN_POINTS
+						? 1
+						: 0;
+		if (nextTier <= weaponTier) return null;
+		weaponTier = nextTier;
+		const name = WEAPON_TIER_NAMES[weaponTier] ?? "Single";
+		sfx.evolve();
+		showToast(`Weapon evolved: ${name}`);
+		spawnPopup(
+			name.toUpperCase(),
+			playerX,
+			2.2,
+			PLAYER_Z - 1.25,
+			"#7fe3ff",
+			1.12,
+		);
+		spawnParticles(
+			playerX,
+			1.2,
+			PLAYER_Z - 0.7,
+			20,
+			particleColors.cyan,
+			4.8,
+			3.2,
+		);
+		shake = Math.min(1.2, Math.max(shake, 0.36));
+		emitHud();
+		return weaponTier;
+	};
+
+	const applyBiome = (stageNumber: number) => {
+		const biome = biomeForStage(stageNumber);
+		sceneSky.set(biome.sky);
+		sceneFog.color.set(biome.fog);
+		grassMaterial.color.set(biome.grass);
+		roadMaterial.color.set(biome.road);
+		curbMaterial.color.set(biome.curb);
+		dashMaterial.color.set(biome.dash);
+		gatePostMaterial.color.set(biome.post);
+		sunLight.color.set(biome.sun);
+		hemiLight.color.set(biome.hemiSky);
+		hemiLight.groundColor.set(biome.hemiGround);
+		for (let i = 0; i < TREE_COUNT; i += 1) {
+			const treeColor = biome.trees[i % biome.trees.length] ?? "#2f9e5f";
+			treeMesh.setColorAt(i, tempColor.set(treeColor));
+		}
+		if (treeMesh.instanceColor) treeMesh.instanceColor.needsUpdate = true;
+	};
+
+	const gateText = (gate: Gate): string => {
+		if (gate.kind === "squad") {
+			const value = Math.round(gate.value);
+			return value > 0 ? `+${value}` : `${value}`;
+		}
+		if (gate.kind === "fire") return `RATE x${gate.value.toFixed(2)}`;
+		return `DMG x${gate.value.toFixed(2)}`;
+	};
+
+	const gateAccent = (gate: Gate): string => {
+		if (gate.kind === "squad") {
+			return Math.round(gate.value) >= 0 ? "#39e08a" : "#ff5c6c";
+		}
+		if (gate.kind === "fire") return "#36c5ff";
+		return "#ff9f43";
+	};
+
+	const refreshGateLabel = (gate: Gate, force = false) => {
+		const text = gateText(gate);
+		const accent = gateAccent(gate);
+		if (!force && text === gate.displayed) return;
+		gate.displayed = text;
+		gate.panelMaterial.color.set(accent);
+		gate.panelMaterial.emissive.set(accent);
+		drawLabel(gate.label, text, accent);
+	};
+
+	const spawnGate = (kind: GateKind, x: number, z: number) => {
+		let value = 0;
+		let max = 0;
+		let step = 0;
+		if (kind === "squad") {
+			value = -(2 + Math.min(stage, 6));
+			max = 10;
+			step = 0.25;
+		} else if (kind === "fire") {
+			value = 0.8;
+			max = 2.2;
+			step = 0.05;
+		} else {
+			value = 0.85;
+			max = 2.4;
+			step = 0.05;
+		}
+		const panelMaterial = new THREE.MeshStandardMaterial({
+			color: 0x39e08a,
+			emissive: 0x0c3a22,
+			emissiveIntensity: 0.5,
+			transparent: true,
+			opacity: 0.62,
+			roughness: 0.35,
+		});
+		const group = new THREE.Group();
+		group.position.set(x, 0, z);
+		const panel = new THREE.Mesh(gatePanelGeometry, panelMaterial);
+		panel.position.y = 1.15;
+		group.add(panel);
+		const postLeft = new THREE.Mesh(gatePostGeometry, gatePostMaterial);
+		postLeft.position.set(-GATE_HALF_WIDTH - 0.08, 1.2, 0);
+		group.add(postLeft);
+		const postRight = new THREE.Mesh(gatePostGeometry, gatePostMaterial);
+		postRight.position.set(GATE_HALF_WIDTH + 0.08, 1.2, 0);
+		group.add(postRight);
+		const label = makeLabel();
+		label.sprite.position.set(0, 2.95, 0);
+		label.sprite.scale.set(2.2, 0.88, 1);
+		group.add(label.sprite);
+		const gate: Gate = {
+			kind,
+			value,
+			max,
+			step,
+			x,
+			z,
+			resolved: false,
+			flash: 0,
+			dirty: false,
+			labelTimer: 0,
+			displayed: "",
+			comboCharge: 0,
+			maxed: false,
+			group,
+			panelMaterial,
+			label,
+		};
+		refreshGateLabel(gate, true);
+		gates.push(gate);
+		scene.add(group);
+	};
+
+	const spawnGatePair = () => {
+		const first =
+			GATE_KINDS[Math.floor(Math.random() * GATE_KINDS.length)] ?? "squad";
+		let second =
+			GATE_KINDS[Math.floor(Math.random() * GATE_KINDS.length)] ?? "fire";
+		if (second === first) {
+			const nextIndex = (GATE_KINDS.indexOf(first) + 1) % GATE_KINDS.length;
+			second = GATE_KINDS[nextIndex] ?? "damage";
+		}
+		const z = SPAWN_Z - Math.random() * 2;
+		spawnGate(first, -GATE_X, z);
+		spawnGate(second, GATE_X, z);
+	};
+
+	const removeGateAt = (index: number) => {
+		const gate = gates[index];
+		if (!gate) return;
+		scene.remove(gate.group);
+		gate.panelMaterial.dispose();
+		disposeLabel(gate.label);
+		gates.splice(index, 1);
+	};
+
+	const refreshBarrelLabel = (barrel: Barrel, force = false) => {
+		const hp = Math.max(0, Math.ceil(barrel.hp));
+		if (!force && hp === barrel.displayedHp) return;
+		barrel.displayedHp = hp;
+		drawLabel(
+			barrel.label,
+			barrel.special ? `CORE ${hp}` : `HP ${hp}`,
+			"#ffd166",
+		);
+	};
+
+	const spawnBarrel = () => {
+		if (barrels.length >= 4) return;
+		specialCrateCounter += 1;
+		const special = specialCrateCounter % 2 === 0;
+		const x = (Math.random() * 2 - 1) * 2.5;
+		const z = SPAWN_Z - Math.random() * 6;
+		const hp = Math.round((8 + stage * 5) * (special ? 1.4 : 1));
+		const group = new THREE.Group();
+		group.position.set(x, 0, z);
+		const mesh = new THREE.Mesh(
+			barrelGeometry,
+			special ? barrelCoreMaterial : barrelMaterial,
+		);
+		mesh.position.y = 0.48;
+		if (special) mesh.rotation.y = Math.PI / 4;
+		group.add(mesh);
+		const label = makeLabel();
+		label.sprite.position.set(0, 1.55, 0);
+		label.sprite.scale.set(1.6, 0.64, 1);
+		group.add(label.sprite);
+		const barrel: Barrel = {
+			x,
+			z,
+			hp,
+			maxHp: hp,
+			flash: 0,
+			displayedHp: -1,
+			special,
+			group,
+			label,
+		};
+		refreshBarrelLabel(barrel, true);
+		barrels.push(barrel);
+		scene.add(group);
+	};
+
+	const spawnPickup = (
+		x: number,
+		z: number,
+		kind: PickupKind,
+		amount: number,
+	) => {
+		if (pickups.length >= PICKUP_CAP) return;
+		pickups.push({ x, z, kind, amount, age: 0 });
+	};
+
+	const breakBarrel = (index: number) => {
+		const barrel = barrels[index];
+		if (!barrel) return;
+		const special = barrel.special;
+		if (special) {
+			spawnPickup(barrel.x, barrel.z, "weapon", 3);
+		} else {
+			const kind =
+				OTHER_REWARDS[Math.floor(Math.random() * OTHER_REWARDS.length)] ??
+				"coins";
+			const amount =
+				kind === "squad"
+					? 4
+					: kind === "fire"
+						? 0.35
+						: kind === "damage"
+							? 0.25
+							: 50 * stage;
+			spawnPickup(barrel.x, barrel.z, kind, amount);
+		}
+		registerCombo(special ? 4 : 2, special ? 0.18 : 0.12);
+		const gained = Math.round(
+			(12 + stage * 3) * (special ? 2 : 1) * comboBoost(),
+		);
+		score += gained;
+		spawnPopup(
+			special ? "CORE OPEN" : `+${gained}`,
+			barrel.x,
+			1.7,
+			barrel.z,
+			special ? "#ffd166" : "#ffb347",
+			special ? 1.05 : 0.9,
+		);
+		spawnParticles(
+			barrel.x,
+			0.9,
+			barrel.z,
+			special ? 24 : 14,
+			special ? particleColors.yellow : particleColors.orange,
+			special ? 5.5 : 4.5,
+			3.5,
+		);
+		if (special) {
+			spawnParticles(
+				barrel.x,
+				0.8,
+				barrel.z,
+				10,
+				particleColors.orange,
+				4,
+				2.8,
+			);
+		}
+		sfx.barrel();
+		shake = Math.min(1.2, Math.max(shake, special ? 0.5 : 0.34));
+		scene.remove(barrel.group);
+		disposeLabel(barrel.label);
+		barrels.splice(index, 1);
+		emitHud();
+	};
+
+	const spawnEnemy = (
+		x: number,
+		z: number,
+		hp: number,
+		speed: number,
+		enemyDamage: number,
+		scale: number,
+	) => {
+		if (enemies.length >= ENEMY_CAP) return;
+		enemies.push({
+			x,
+			z,
+			hp,
+			maxHp: hp,
+			speed,
+			damage: enemyDamage,
+			scale,
+			flash: 0,
+		});
+	};
+
+	const spawnEnemyWave = () => {
+		const count = Math.min(9, 2 + Math.floor(stage * 0.8));
+		const hasElite = Math.random() < 0.22 + Math.min(0.3, stage * 0.03);
+		const baseHp = 3 + stage * 1.7;
+		const baseSpeed = 3.4 + Math.min(stage, 8) * 0.28;
+		const baseX = (Math.random() * 2 - 1) * 2.4;
+		const formation = Math.random();
+		const startZ = SPAWN_Z - Math.random() * 3;
+		for (let i = 0; i < count; i += 1) {
+			const isElite = hasElite && i === 0;
+			let x =
+				formation < 0.45
+					? baseX + (i - (count - 1) / 2) * 0.9
+					: (Math.random() * 2 - 1) * 3.2;
+			x = clamp(x, -3.4, 3.4);
+			spawnEnemy(
+				x,
+				startZ - i * 0.8 - Math.random() * 1.2,
+				Math.round(baseHp * (isElite ? 2.4 : 1) * (0.9 + Math.random() * 0.25)),
+				baseSpeed + Math.random() * 0.7,
+				isElite ? 2 : 1,
+				isElite ? 1.35 : 1,
+			);
+		}
+	};
+
+	const spawnBoss = () => {
+		boss.active = true;
+		boss.maxHp = Math.round(700 * 1.55 ** (stage - 1) + stage * 120);
+		boss.hp = boss.maxHp;
+		boss.x = 0;
+		boss.z = -46;
+		boss.speed = 1.55 + Math.min(stage, 8) * 0.1;
+		boss.flash = 0;
+		boss.attackTimer = 0;
+		boss.minionTimer = 2.4;
+		boss.group.visible = true;
+		boss.group.position.set(boss.x, 0, boss.z);
+		boss.group.scale.setScalar(1);
+		showToast("Stage boss incoming!");
+		sfx.gate();
+		emitHud();
+	};
+
+	const collectPickup = (pickup: Pickup) => {
+		if (pickup.kind === "squad") {
+			squad = Math.min(SQUAD_CAP, squad + Math.round(pickup.amount));
+			showToast(`Squad +${Math.round(pickup.amount)}`);
+		} else if (pickup.kind === "fire") {
+			fireRate = Math.min(
+				MAX_FIRE_RATE,
+				Math.round((fireRate + pickup.amount) * 100) / 100,
+			);
+			if (addWeaponPoints(1) === null) {
+				showToast(`Fire rate +${pickup.amount.toFixed(2)}`);
+			}
+		} else if (pickup.kind === "damage") {
+			damage = Math.min(
+				MAX_DAMAGE,
+				Math.round((damage + pickup.amount) * 100) / 100,
+			);
+			if (addWeaponPoints(1) === null) {
+				showToast(`Damage +${pickup.amount.toFixed(2)}`);
+			}
+		} else if (pickup.kind === "weapon") {
+			if (addWeaponPoints(Math.round(pickup.amount)) === null) {
+				showToast(`Weapon +${Math.round(pickup.amount)}`);
+			}
+		} else {
+			const boosted = Math.round(pickup.amount * comboBoost());
+			score += boosted;
+			showToast(`+${boosted} score`);
+		}
+		sfx.pickup();
+		emitHud();
+	};
+
+	const applyGate = (gate: Gate) => {
+		sfx.gate();
+		registerCombo(2, 0.1);
+		spawnParticles(
+			gate.x,
+			1.2,
+			PLAYER_Z,
+			18,
+			gate.value >= 0 ? particleColors.green : particleColors.red,
+			4.4,
+			2.8,
+		);
+		let bigUpgrade = false;
+		let popupText = "";
+		let popupAccent = "#39e08a";
+		if (gate.kind === "squad") {
+			const delta = Math.round(gate.value);
+			squad = clamp(squad + delta, 1, SQUAD_CAP);
+			popupText =
+				delta === 0 ? "SQUAD 0" : delta > 0 ? `+${delta}` : `${delta}`;
+			popupAccent = delta >= 0 ? "#39e08a" : "#ff5c6c";
+			bigUpgrade = delta >= 5;
+			showToast(
+				delta === 0
+					? "Squad unchanged"
+					: delta > 0
+						? `Squad +${delta}`
+						: `Squad ${delta}`,
+			);
+		} else if (gate.kind === "fire") {
+			fireRate = clamp(fireRate * gate.value, MIN_FIRE_RATE, MAX_FIRE_RATE);
+			popupText = `+FIRE x${gate.value.toFixed(2)}`;
+			popupAccent = "#36c5ff";
+			bigUpgrade = gate.value >= 1.5;
+			if (addWeaponPoints(1) === null) {
+				showToast(`Fire rate x${gate.value.toFixed(2)}`);
+			}
+		} else {
+			damage = clamp(damage * gate.value, MIN_DAMAGE, MAX_DAMAGE);
+			popupText = `+DMG x${gate.value.toFixed(2)}`;
+			popupAccent = "#ff9f43";
+			bigUpgrade = gate.value >= 1.5;
+			if (addWeaponPoints(1) === null) {
+				showToast(`Damage x${gate.value.toFixed(2)}`);
+			}
+		}
+		if (gate.value >= 1) {
+			score += Math.round((18 + stage * 4) * comboBoost());
+		}
+		spawnPopup(
+			popupText,
+			playerX,
+			2.1,
+			PLAYER_Z - 0.8,
+			popupAccent,
+			bigUpgrade ? 1.1 : 0.95,
+		);
+		shake = Math.min(1.2, Math.max(shake, bigUpgrade ? 0.45 : 0.26));
+		emitHud();
+	};
+
+	const endStage = (outcome: "won" | "lost") => {
+		if (phase !== "playing") return;
+		phase = outcome === "won" ? "won" : "lost";
+		overdriveTimer = 0;
+		setOverdriveVisual(false);
+		if (outcome === "won") {
+			score += 250 + stage * 150;
+			sfx.win();
+			clearStageEntities();
+		} else {
+			sfx.lose();
+		}
+		emitHud();
+		const result: StageResult = { outcome, stage, score: Math.floor(score) };
+		options.onStageEnd(result);
+	};
+
+	const clearStageEntities = () => {
+		while (gates.length > 0) removeGateAt(gates.length - 1);
+		while (barrels.length > 0) {
+			const barrel = barrels.pop();
+			if (barrel) {
+				scene.remove(barrel.group);
+				disposeLabel(barrel.label);
+			}
+		}
+		enemies.length = 0;
+		pickups.length = 0;
+		bulletCount = 0;
+		boss.active = false;
+		boss.hp = 0;
+		boss.maxHp = 0;
+		boss.flash = 0;
+		boss.group.visible = false;
+	};
+
+	const beginStage = () => {
+		stageTime = 0;
+		gateTimer = 2.0;
+		barrelTimer = 3.6;
+		waveTimer = 1.2;
+		fireAccum = 0;
+		toast = "";
+		toastTimer = 0;
+		shake = 0;
+		combo = 0;
+		comboTimer = 0;
+		fever = 0;
+		overdriveTimer = 0;
+		popupCooldown = 0;
+		setOverdriveVisual(false);
+		for (const popup of popupPool) {
+			popup.active = false;
+			popup.sprite.visible = false;
+		}
+		for (const flash of muzzleFlashes) {
+			flash.active = false;
+			flash.sprite.visible = false;
+		}
+		clearStageEntities();
+		applyBiome(stage);
+		phase = "playing";
+		emitHud();
+	};
+
+	const startRun = () => {
+		stage = 1;
+		score = 0;
+		squad = START_SQUAD;
+		fireRate = BASE_FIRE_RATE;
+		damage = BASE_DAMAGE;
+		weaponTier = 0;
+		weaponPoints = 0;
+		specialCrateCounter = 0;
+		playerX = 0;
+		targetX = 0;
+		keys.left = false;
+		keys.right = false;
+		sfx.resume();
+		beginStage();
+		showToast(`Stage 1 · ${biomeForStage(1).name}`);
+	};
+
+	const nextStage = () => {
+		if (phase !== "won") return;
+		stage += 1;
+		playerX = 0;
+		targetX = 0;
+		keys.left = false;
+		keys.right = false;
+		beginStage();
+		showToast(`Stage ${stage} · ${biomeForStage(stage).name}`);
+	};
+
+	const spawnBullet = (
+		x: number,
+		z: number,
+		vx: number,
+		shotDamage: number,
+		radius: number,
+	) => {
+		if (bulletCount >= BULLET_CAP) return;
+		const index = bulletCount;
+		bulletCount += 1;
+		bulletX[index] = x;
+		bulletZ[index] = z;
+		bulletVx[index] = vx;
+		bulletDamage[index] = shotDamage;
+		bulletRadius[index] = radius;
+	};
+
+	const fireVolley = () => {
+		const boosting = overdriveTimer > 0;
+		const shotDamage = damage * (boosting ? OVERDRIVE_DAMAGE_MULT : 1);
+		const count = Math.min(Math.floor(squad), SQUAD_CAP);
+		if (count <= 0) return;
+		const halfColumns = (SQUAD_COLS - 1) / 2;
+		for (let i = 0; i < count; i += 1) {
+			const column = i % SQUAD_COLS;
+			const row = Math.floor(i / SQUAD_COLS);
+			const baseX = playerX + (column - halfColumns) * SQUAD_GAP_X;
+			const baseZ = SQUAD_FRONT_Z + row * SQUAD_GAP_Z - 0.2;
+			if (weaponTier === 0) {
+				spawnBullet(baseX, baseZ, 0, shotDamage, 0);
+			} else if (weaponTier === 1) {
+				spawnBullet(baseX - 0.14, baseZ, 0, shotDamage * 0.85, 0);
+				spawnBullet(baseX + 0.14, baseZ, 0, shotDamage * 0.85, 0);
+			} else if (weaponTier === 2) {
+				spawnBullet(baseX, baseZ - 0.06, 0, shotDamage * 0.7, 0);
+				spawnBullet(baseX - 0.1, baseZ, -2.6, shotDamage * 0.7, 0);
+				spawnBullet(baseX + 0.1, baseZ, 2.6, shotDamage * 0.7, 0);
+			} else {
+				spawnBullet(baseX, baseZ, 0, shotDamage * 3.4, 0.38);
+			}
+			if (bulletCount >= BULLET_CAP) break;
+		}
+		const flashCount = boosting ? 4 : 2;
+		const flashUnits = Math.max(1, Math.min(count, 32));
+		for (let f = 0; f < flashCount; f += 1) {
+			const unitIndex = Math.floor(Math.random() * flashUnits);
+			const column = unitIndex % SQUAD_COLS;
+			const row = Math.floor(unitIndex / SQUAD_COLS);
+			spawnMuzzleFlash(
+				playerX + (column - halfColumns) * SQUAD_GAP_X,
+				0.62,
+				SQUAD_FRONT_Z + row * SQUAD_GAP_Z - 0.45,
+				boosting ? 0.9 + Math.random() * 0.3 : 0.55 + Math.random() * 0.25,
+				boosting,
+			);
+		}
+		sfx.shoot();
+	};
+
+	const updateGates = (speed: number, dt: number) => {
+		for (let i = gates.length - 1; i >= 0; i -= 1) {
+			const gate = gates[i];
+			if (!gate) continue;
+			gate.z += speed * dt;
+			gate.flash = Math.max(0, gate.flash - dt * 5);
+			gate.labelTimer -= dt;
+			if (gate.dirty && gate.labelTimer <= 0) {
+				refreshGateLabel(gate);
+				gate.dirty = false;
+				gate.labelTimer = 0.06;
+			}
+			gate.group.position.z = gate.z;
+			const pulse = 1 + gate.flash * 0.09;
+			gate.group.scale.set(pulse, pulse, 1);
+			if (!gate.resolved && gate.z >= PLAYER_Z - 0.35) {
+				gate.resolved = true;
+				if (Math.abs(gate.x - playerX) < GATE_PASS_RANGE) applyGate(gate);
+			}
+			if (gate.z > DESPAWN_Z) removeGateAt(i);
+		}
+	};
+
+	const updateBarrels = (speed: number, dt: number) => {
+		for (let i = barrels.length - 1; i >= 0; i -= 1) {
+			const barrel = barrels[i];
+			if (!barrel) continue;
+			barrel.z += speed * dt;
+			barrel.flash = Math.max(0, barrel.flash - dt * 6);
+			barrel.group.position.z = barrel.z;
+			const pulse = 1 + barrel.flash * 0.16;
+			barrel.group.scale.setScalar(pulse);
+			if (barrel.z > DESPAWN_Z) {
+				scene.remove(barrel.group);
+				disposeLabel(barrel.label);
+				barrels.splice(i, 1);
+			}
+		}
+	};
+
+	const updateEnemies = (speed: number, dt: number) => {
+		for (let i = enemies.length - 1; i >= 0; i -= 1) {
+			const enemy = enemies[i];
+			if (!enemy) continue;
+			enemy.z += (speed + enemy.speed) * dt;
+			enemy.flash = Math.max(0, enemy.flash - dt * 7);
+			if (enemy.z >= PLAYER_Z - 0.9 && Math.abs(enemy.x - playerX) < 1.5) {
+				squad = Math.max(0, squad - enemy.damage);
+				hurtId += 1;
+				shake = Math.max(shake, 0.55);
+				sfx.hurt();
+				spawnParticles(enemy.x, 0.7, enemy.z, 10, particleColors.red, 3.8, 2.5);
+				enemies.splice(i, 1);
+				if (squad <= 0) {
+					endStage("lost");
+					return;
+				}
+				emitHud();
+				continue;
+			}
+			if (enemy.z > DESPAWN_Z) enemies.splice(i, 1);
+		}
+	};
+
+	const updateBoss = (dt: number) => {
+		if (!boss.active) return;
+		boss.flash = Math.max(0, boss.flash - dt * 6);
+		if (boss.z < BOSS_TARGET_Z) {
+			boss.z = Math.min(BOSS_TARGET_Z, boss.z + boss.speed * dt);
+			boss.x = Math.sin(elapsed * 0.7) * 1.4;
+		} else {
+			boss.x = Math.sin(elapsed * 1.1) * 2.0;
+			boss.attackTimer -= dt;
+			if (boss.attackTimer <= 0 && Math.abs(boss.x - playerX) < 2.3) {
+				boss.attackTimer = 1.1;
+				squad = Math.max(0, squad - 3);
+				hurtId += 1;
+				shake = Math.max(shake, 0.8);
+				sfx.hurt();
+				spawnParticles(
+					playerX,
+					0.8,
+					PLAYER_Z - 1,
+					16,
+					particleColors.red,
+					4.5,
+					3,
+				);
+				emitHud();
+				if (squad <= 0) {
+					endStage("lost");
+					return;
+				}
+			}
+		}
+		boss.minionTimer -= dt;
+		if (boss.minionTimer <= 0 && enemies.length < ENEMY_CAP - 8) {
+			boss.minionTimer = Math.max(1.8, 3.0 - stage * 0.08);
+			const baseHp = Math.round(3 + stage * 1.7);
+			const baseSpeed = 3.6 + Math.min(stage, 8) * 0.25;
+			const firstX = clamp(boss.x + (Math.random() * 2 - 1) * 2, -3.2, 3.2);
+			spawnEnemy(firstX, boss.z - 5, baseHp, baseSpeed, 1, 1);
+			const secondX = clamp(firstX + (Math.random() - 0.5) * 2, -3.2, 3.2);
+			spawnEnemy(secondX, boss.z - 7, baseHp, baseSpeed, 1, 1);
+			sfx.hit();
+		}
+		boss.group.position.set(boss.x, 0, boss.z);
+		boss.group.rotation.y = Math.sin(elapsed * 1.5) * 0.25;
+		const pulse = 1 + boss.flash * 0.06;
+		boss.group.scale.set(pulse, pulse, pulse);
+		boss.bodyMaterial.emissiveIntensity = 0.55 + boss.flash * 2.2;
+	};
+
+	const updatePickups = (dt: number) => {
+		for (let i = pickups.length - 1; i >= 0; i -= 1) {
+			const pickup = pickups[i];
+			if (!pickup) continue;
+			pickup.age += dt;
+			const dx = playerX - pickup.x;
+			const dz = PLAYER_Z - 0.4 - pickup.z;
+			const distance = Math.hypot(dx, dz);
+			if (distance < 0.55 || pickup.age > 2.6) {
+				collectPickup(pickup);
+				pickups.splice(i, 1);
+				continue;
+			}
+			const pullSpeed = 16 + pickup.age * 12;
+			const stepLength = Math.min(distance, pullSpeed * dt);
+			pickup.x += (dx / distance) * stepLength;
+			pickup.z += (dz / distance) * stepLength;
+		}
+	};
+
+	const updateBullets = (dt: number): void => {
+		let i = 0;
+		while (i < bulletCount) {
+			const bx = bulletX[i] ?? 0;
+			const prevZ = bulletZ[i] ?? 0;
+			const vx = bulletVx[i] ?? 0;
+			const nx = bx + vx * dt;
+			const bdmg = bulletDamage[i] ?? 1;
+			const radius = bulletRadius[i] ?? 0;
+			const nextZ = prevZ - BULLET_SPEED * dt;
+			let consumed = false;
+
+			if (nextZ < BULLET_MIN_Z) {
+				consumed = true;
+			} else {
+				for (let g = 0; g < gates.length; g += 1) {
+					const gate = gates[g];
+					if (!gate || gate.resolved) continue;
+					if (
+						Math.abs(nx - gate.x) < GATE_HALF_WIDTH + radius &&
+						nextZ - 0.9 <= gate.z &&
+						prevZ + 0.9 >= gate.z
+					) {
+						if (gate.value < gate.max) {
+							gate.value = Math.min(
+								gate.max,
+								Math.round((gate.value + gate.step) * 100) / 100,
+							);
+							gate.dirty = true;
+							gate.comboCharge += gate.step;
+							if (gate.comboCharge >= 1) {
+								gate.comboCharge -= 1;
+								registerCombo(1, 0.012);
+							}
+							if (gate.value >= gate.max && !gate.maxed) {
+								gate.maxed = true;
+								registerCombo(2, 0.05);
+								addWeaponPoints(1);
+								spawnPopup(
+									gate.kind === "squad"
+										? "MAX SQUAD"
+										: gate.kind === "fire"
+											? "MAX FIRE"
+											: "MAX DMG",
+									gate.x,
+									2.9,
+									gate.z,
+									"#ffd166",
+									0.9,
+								);
+								shake = Math.min(1.2, Math.max(shake, 0.18));
+							}
+						}
+						gate.flash = 0.18;
+						if (Math.random() < 0.2) {
+							spawnParticles(
+								nx,
+								1.1,
+								gate.z,
+								1,
+								gate.value >= 0 ? particleColors.green : particleColors.red,
+								2.5,
+								2,
+							);
+						}
+						consumed = true;
+						break;
+					}
+				}
+
+				if (!consumed) {
+					for (let b = 0; b < barrels.length; b += 1) {
+						const barrel = barrels[b];
+						if (!barrel) continue;
+						if (
+							Math.abs(nx - barrel.x) < 0.62 + radius &&
+							nextZ - 0.7 <= barrel.z &&
+							prevZ + 0.7 >= barrel.z
+						) {
+							barrel.hp -= bdmg;
+							barrel.flash = 0.22;
+							refreshBarrelLabel(barrel);
+							spawnParticles(
+								nx,
+								0.9,
+								barrel.z,
+								radius > 0 ? 4 : 2,
+								particleColors.orange,
+								2.8,
+								1.6,
+							);
+							sfx.hit();
+							if (barrel.hp <= 0) breakBarrel(b);
+							consumed = true;
+							break;
+						}
+					}
+				}
+
+				if (!consumed) {
+					for (let e = 0; e < enemies.length; e += 1) {
+						const enemy = enemies[e];
+						if (!enemy) continue;
+						if (
+							Math.abs(nx - enemy.x) < 0.62 * enemy.scale + 0.15 + radius &&
+							nextZ - 0.45 <= enemy.z &&
+							prevZ + 0.45 >= enemy.z
+						) {
+							enemy.hp -= bdmg;
+							enemy.flash = 0.16;
+							if (Math.random() < 0.35) {
+								spawnParticles(
+									nx,
+									0.8,
+									enemy.z,
+									1,
+									particleColors.yellow,
+									2.2,
+									1.5,
+								);
+							}
+							if (enemy.hp <= 0) {
+								const elite = enemy.scale > 1.1;
+								registerCombo(elite ? 2 : 1, elite ? 0.06 : 0.03);
+								score += Math.round(
+									(8 + stage * 2) * (elite ? 2 : 1) * comboBoost(),
+								);
+								spawnParticles(
+									enemy.x,
+									0.7,
+									enemy.z,
+									elite ? 12 : 10,
+									particleColors.red,
+									3.6,
+									2.3,
+								);
+								spawnParticles(
+									enemy.x,
+									0.75,
+									enemy.z,
+									elite ? 6 : 4,
+									particleColors.yellow,
+									3.1,
+									2,
+								);
+								sfx.pop();
+								enemies.splice(e, 1);
+							} else {
+								sfx.hit();
+							}
+							consumed = true;
+							break;
+						}
+					}
+				}
+
+				if (!consumed && boss.active) {
+					if (
+						Math.abs(nx - boss.x) < 1.6 + radius &&
+						nextZ - 1.35 <= boss.z &&
+						prevZ + 1.35 >= boss.z
+					) {
+						const critChance = overdriveTimer > 0 ? 0.4 : 0.15;
+						const crit = Math.random() < critChance;
+						const dealt = bdmg * (crit ? 2 : 1);
+						boss.hp -= dealt;
+						boss.flash = crit ? 0.26 : 0.18;
+						shake = Math.min(1.2, Math.max(shake, crit ? 0.24 : 0.1));
+						spawnParticles(
+							nx,
+							1.3,
+							boss.z + 1.1,
+							crit ? 5 : 2,
+							crit ? particleColors.orange : particleColors.yellow,
+							crit ? 4.2 : 3.2,
+							crit ? 2.6 : 2,
+						);
+						sfx.hit();
+						consumed = true;
+						if (crit) {
+							registerCombo(1, 0.015);
+							if (popupCooldown <= 0) {
+								popupCooldown = 0.16;
+								spawnPopup(
+									`CRIT ${Math.round(dealt)}`,
+									boss.x + (Math.random() - 0.5) * 1.4,
+									3.2,
+									boss.z + 1.2,
+									"#ffd166",
+									1.1,
+								);
+							}
+						}
+						if (boss.hp <= 0) {
+							boss.hp = 0;
+							boss.active = false;
+							boss.group.visible = false;
+							spawnParticles(
+								boss.x,
+								1.8,
+								boss.z,
+								48,
+								particleColors.orange,
+								7,
+								5,
+							);
+							spawnParticles(boss.x, 1.2, boss.z, 32, particleColors.red, 6, 4);
+							spawnParticles(
+								boss.x,
+								1.6,
+								boss.z,
+								20,
+								particleColors.yellow,
+								5.5,
+								4.5,
+							);
+							spawnPopup("BOSS DOWN", boss.x, 3.4, boss.z, "#ffd166", 1.35);
+							sfx.barrel();
+							shake = Math.min(1.2, Math.max(shake, 1.05));
+							score += Math.round((400 * stage + 200) * comboBoost());
+							endStage("won");
+							return;
+						}
+					}
+				}
+			}
+
+			if (consumed) {
+				bulletCount -= 1;
+				if (i < bulletCount) {
+					bulletX[i] = bulletX[bulletCount] ?? 0;
+					bulletZ[i] = bulletZ[bulletCount] ?? 0;
+					bulletVx[i] = bulletVx[bulletCount] ?? 0;
+					bulletDamage[i] = bulletDamage[bulletCount] ?? 1;
+					bulletRadius[i] = bulletRadius[bulletCount] ?? 0;
+				}
+			} else {
+				bulletX[i] = nx;
+				bulletZ[i] = nextZ;
+				i += 1;
+			}
+		}
+	};
+
+	const updateWorld = (speed: number, dt: number) => {
+		for (let i = 0; i < DASH_COUNT; i += 1) {
+			let z = (dashZ[i] ?? 0) + speed * dt;
+			if (z > 12) z -= DASH_SPAN;
+			dashZ[i] = z;
+			writeInstanceTransform(dashMatrixArray, i, 0, 0.03, z, 1, 0);
+		}
+		dashMesh.instanceMatrix.needsUpdate = true;
+		for (let i = 0; i < TREE_COUNT; i += 1) {
+			let z = (treeZ[i] ?? 0) + speed * dt;
+			if (z > 14) z -= TREE_SPAN;
+			treeZ[i] = z;
+			const scale = treeScale[i] ?? 1;
+			writeInstanceTransform(
+				treeMatrixArray,
+				i,
+				treeX[i] ?? 0,
+				1.23 * scale,
+				z,
+				scale,
+				0,
+			);
+		}
+		treeMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updatePlaying = (dt: number) => {
+		const speed = 14 + Math.min(stage, 8) * 0.7;
+		if (comboTimer > 0) {
+			comboTimer -= dt;
+			if (comboTimer <= 0) {
+				comboTimer = 0;
+				combo = 0;
+			}
+		}
+		if (overdriveTimer > 0) {
+			overdriveTimer -= dt;
+			if (overdriveTimer <= 0) {
+				overdriveTimer = 0;
+				setOverdriveVisual(false);
+				emitHud();
+			}
+		}
+		popupCooldown = Math.max(0, popupCooldown - dt);
+		let move = 0;
+		if (keys.left) move -= 1;
+		if (keys.right) move += 1;
+		if (move !== 0) {
+			targetX = clamp(targetX + move * 8 * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
+		}
+		targetX = clamp(targetX, -PLAYER_LIMIT, PLAYER_LIMIT);
+		playerX += (targetX - playerX) * (1 - Math.exp(-dt * 12));
+
+		stageTime += dt;
+		const bossTime = bossTimeForStage(stage);
+		if (!boss.active && stageTime < bossTime - 5) {
+			gateTimer -= dt;
+			if (gateTimer <= 0) {
+				spawnGatePair();
+				gateTimer = Math.max(5.6, 8.6 - Math.min(stage, 5) * 0.45);
+			}
+			barrelTimer -= dt;
+			if (barrelTimer <= 0) {
+				spawnBarrel();
+				barrelTimer = 5.2;
+			}
+			waveTimer -= dt;
+			if (waveTimer <= 0) {
+				spawnEnemyWave();
+				waveTimer = Math.max(1.25, 2.9 - stage * 0.12);
+			}
+		}
+		if (!boss.active && stageTime >= bossTime) spawnBoss();
+
+		fireAccum += fireRate * (overdriveTimer > 0 ? OVERDRIVE_FIRE_MULT : 1) * dt;
+		let volleys = Math.floor(fireAccum);
+		if (volleys > 0) {
+			fireAccum -= volleys;
+			if (volleys > 4) volleys = 4;
+			for (let v = 0; v < volleys; v += 1) fireVolley();
+		}
+
+		updateWorld(speed, dt);
+		updateGates(speed, dt);
+		updateBarrels(speed, dt);
+		updateEnemies(speed, dt);
+		if (phase !== "playing") return;
+		updateBoss(dt);
+		if (phase !== "playing") return;
+		updatePickups(dt);
+		updateBullets(dt);
+		if (phase !== "playing") return;
+
+		if (toastTimer > 0) {
+			toastTimer -= dt;
+			if (toastTimer <= 0) {
+				toast = "";
+				emitHud();
+			}
+		}
+		hudTimer -= dt;
+		if (hudTimer <= 0) {
+			hudTimer = 0.1;
+			emitHud();
+		}
+	};
+
+	const updateParticles = (dt: number) => {
+		if (!particleDirty) return;
+		let anyAlive = false;
+		for (let i = 0; i < PARTICLE_CAP; i += 1) {
+			if ((particleAlive[i] ?? 0) === 0) continue;
+			const life = (particleLife[i] ?? 0) - dt;
+			if (life <= 0) {
+				particleLife[i] = 0;
+				particleAlive[i] = 0;
+				writeInstanceTransform(particleMatrixArray, i, 0, -50, 0, 0, 0);
+				continue;
+			}
+			anyAlive = true;
+			particleLife[i] = life;
+			const px = (particleX[i] ?? 0) + (particleVx[i] ?? 0) * dt;
+			const py = Math.max(
+				0.05,
+				(particleY[i] ?? 0) + (particleVy[i] ?? 0) * dt,
+			);
+			const pz = (particleZ[i] ?? 0) + (particleVz[i] ?? 0) * dt;
+			const vy = (particleVy[i] ?? 0) - 13 * dt;
+			particleX[i] = px;
+			particleY[i] = py;
+			particleZ[i] = pz;
+			particleVy[i] = vy;
+			const maxLife = particleMaxLife[i] ?? 1;
+			const scale = (particleSize[i] ?? 1) * Math.max(0.05, life / maxLife);
+			writeInstanceTransform(
+				particleMatrixArray,
+				i,
+				px,
+				py,
+				pz,
+				scale,
+				life * 9,
+			);
+		}
+		particleMesh.instanceMatrix.needsUpdate = true;
+		particleDirty = anyAlive;
+	};
+
+	const updateSquadMesh = (time: number) => {
+		const count = Math.min(Math.max(0, Math.floor(squad)), SQUAD_CAP);
+		squadMesh.count = count;
+		const halfColumns = (SQUAD_COLS - 1) / 2;
+		for (let i = 0; i < count; i += 1) {
+			const column = i % SQUAD_COLS;
+			const row = Math.floor(i / SQUAD_COLS);
+			const bob = Math.sin(time * 8 + i * 0.7) * 0.055;
+			writeInstanceTransform(
+				squadMatrixArray,
+				i,
+				playerX + (column - halfColumns) * SQUAD_GAP_X,
+				0.33 + bob,
+				SQUAD_FRONT_Z + row * SQUAD_GAP_Z,
+				1,
+				0,
+			);
+		}
+		squadMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updateEnemyMesh = () => {
+		const count = Math.min(enemies.length, ENEMY_CAP);
+		enemyMesh.count = count;
+		for (let i = 0; i < count; i += 1) {
+			const enemy = enemies[i];
+			if (!enemy) continue;
+			const pulse = 1 + enemy.flash * 0.55;
+			writeInstanceTransform(
+				enemyMatrixArray,
+				i,
+				enemy.x,
+				0.42 + Math.sin(elapsed * 7 + i) * 0.04,
+				enemy.z,
+				enemy.scale * pulse,
+				elapsed * 1.2 + i,
+			);
+		}
+		enemyMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updateBulletMesh = () => {
+		bulletMesh.count = bulletCount;
+		for (let i = 0; i < bulletCount; i += 1) {
+			const offset = i * 16;
+			const radius = bulletRadius[i] ?? 0;
+			const width = 1 + radius * 2.2;
+			const length = 1 + radius * 0.4;
+			bulletMatrixArray[offset] = width;
+			bulletMatrixArray[offset + 5] = width;
+			bulletMatrixArray[offset + 10] = length;
+			bulletMatrixArray[offset + 12] = bulletX[i] ?? 0;
+			bulletMatrixArray[offset + 13] = 0.62;
+			bulletMatrixArray[offset + 14] = bulletZ[i] ?? 0;
+		}
+		if (bulletCount > 0) bulletMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updatePickupMesh = () => {
+		const count = pickups.length;
+		pickupMesh.count = count;
+		if (count === 0) return;
+		for (let i = 0; i < count; i += 1) {
+			const pickup = pickups[i];
+			if (!pickup) continue;
+			writeInstanceTransform(
+				pickupMatrixArray,
+				i,
+				pickup.x,
+				1.0 + Math.sin(elapsed * 6 + i) * 0.15,
+				pickup.z,
+				pickup.kind === "weapon" ? 1.5 : 1.1,
+				elapsed * 4 + i,
+			);
+		}
+		pickupMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updateCamera = (dt: number) => {
+		shake *= Math.exp(-dt * 6.5);
+		if (shake < 0.004) shake = 0;
+		const sway = reducedMotion ? 0.12 : 1;
+		const activeShake = reducedMotion ? 0 : shake;
+		const shakeX = Math.sin(elapsed * 53) * activeShake * 0.55;
+		const shakeY = Math.cos(elapsed * 47) * activeShake * 0.4;
+		camera.position.set(
+			playerX * 0.36 + Math.sin(elapsed * 0.55) * 0.14 * sway + shakeX,
+			8.8 + Math.sin(elapsed * 0.8) * 0.1 * sway + shakeY,
+			13.2,
+		);
+		camera.lookAt(playerX * 0.18, 0.8, -7.5);
+		const fovKick =
+			overdriveTimer > 0 ? (reducedMotion ? 2 : OVERDRIVE_FOV_KICK) : 0;
+		const targetFov = BASE_FOV + fovKick;
+		if (Math.abs(camera.fov - targetFov) > 0.01) {
+			camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 6));
+			camera.updateProjectionMatrix();
+		}
+	};
+
+	const updateFrame = (dt: number) => {
+		if (phase === "playing") {
+			updatePlaying(dt);
+		} else if (toastTimer > 0) {
+			toastTimer -= dt;
+			if (toastTimer <= 0) {
+				toast = "";
+				emitHud();
+			}
+		}
+		updateParticles(dt);
+		updatePopups(dt);
+		updateMuzzleFlashes(dt);
+		updateCamera(dt);
+		updateSquadMesh(elapsed);
+		updateEnemyMesh();
+		updateBulletMesh();
+		updatePickupMesh();
+		renderer.render(scene, camera);
+	};
+
+	const tick = (now: number) => {
+		const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+		lastFrame = now;
+		elapsed += dt;
+		updateFrame(dt);
+	};
+
+	const resize = () => {
+		const parent = canvas.parentElement;
+		const width = parent?.clientWidth || window.innerWidth;
+		const height = parent?.clientHeight || window.innerHeight;
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+		renderer.setSize(width, height, false);
+		camera.aspect = width / Math.max(1, height);
+		camera.updateProjectionMatrix();
+		dragSpan = Math.max(140, width * 0.55);
+	};
+
+	const isInteractiveTarget = (target: EventTarget | null): boolean => {
+		if (!(target instanceof HTMLElement)) return false;
+		const tag = target.tagName;
+		return (
+			tag === "BUTTON" ||
+			tag === "A" ||
+			tag === "INPUT" ||
+			tag === "TEXTAREA" ||
+			tag === "SELECT"
+		);
+	};
+
+	const onKeyDown = (event: KeyboardEvent) => {
+		sfx.resume();
+		if (event.code === "ArrowLeft" || event.code === "KeyA") {
+			keys.left = true;
+			event.preventDefault();
+			return;
+		}
+		if (event.code === "ArrowRight" || event.code === "KeyD") {
+			keys.right = true;
+			event.preventDefault();
+			return;
+		}
+		if (event.code === "KeyM") {
+			if (!event.repeat) options.onMuteToggle();
+			return;
+		}
+		if (event.repeat) return;
+		if (event.code === "Space" || event.code === "Enter") {
+			if (isInteractiveTarget(event.target)) return;
+			if (phase === "ready" || phase === "lost") {
+				event.preventDefault();
+				startRun();
+				return;
+			}
+			if (phase === "won") {
+				event.preventDefault();
+				nextStage();
+				return;
+			}
+			if (phase === "playing") event.preventDefault();
+			return;
+		}
+		if (event.code === "KeyR") {
+			if (phase !== "playing") startRun();
+		}
+	};
+
+	const onKeyUp = (event: KeyboardEvent) => {
+		if (event.code === "ArrowLeft" || event.code === "KeyA") {
+			keys.left = false;
+		} else if (event.code === "ArrowRight" || event.code === "KeyD") {
+			keys.right = false;
+		}
+	};
+
+	const onBlur = () => {
+		keys.left = false;
+		keys.right = false;
+		dragging = false;
+		dragPointerId = -1;
+	};
+
+	const onPointerDown = (event: PointerEvent) => {
+		sfx.resume();
+		if (phase !== "playing") return;
+		if (event.pointerType === "mouse" && event.button !== 0) return;
+		dragging = true;
+		dragPointerId = event.pointerId;
+		dragStartX = event.clientX;
+		dragStartTarget = targetX;
+		dragSpan = Math.max(140, canvas.clientWidth * 0.55);
+		try {
+			canvas.setPointerCapture(event.pointerId);
+		} catch {
+			dragging = false;
+		}
+	};
+
+	const onPointerMove = (event: PointerEvent) => {
+		if (!dragging || event.pointerId !== dragPointerId) return;
+		const delta = ((event.clientX - dragStartX) / dragSpan) * 5.6;
+		targetX = clamp(dragStartTarget + delta, -PLAYER_LIMIT, PLAYER_LIMIT);
+	};
+
+	const onPointerUp = (event: PointerEvent) => {
+		if (event.pointerId !== dragPointerId) return;
+		dragging = false;
+		dragPointerId = -1;
+		try {
+			canvas.releasePointerCapture(event.pointerId);
+		} catch {
+			dragging = false;
+		}
+	};
+
+	const dispose = () => {
+		renderer.setAnimationLoop(null);
+		window.removeEventListener("keydown", onKeyDown);
+		window.removeEventListener("keyup", onKeyUp);
+		window.removeEventListener("blur", onBlur);
+		window.removeEventListener("resize", resize);
+		canvas.removeEventListener("pointerdown", onPointerDown);
+		canvas.removeEventListener("pointermove", onPointerMove);
+		canvas.removeEventListener("pointerup", onPointerUp);
+		canvas.removeEventListener("pointercancel", onPointerUp);
+		if (resizeObserver) resizeObserver.disconnect();
+		while (gates.length > 0) removeGateAt(gates.length - 1);
+		while (barrels.length > 0) {
+			const barrel = barrels.pop();
+			if (barrel) {
+				scene.remove(barrel.group);
+				disposeLabel(barrel.label);
+			}
+		}
+		enemies.length = 0;
+		pickups.length = 0;
+		for (const geometry of geometries) geometry.dispose();
+		for (const material of materials) material.dispose();
+		for (const texture of ownedTextures) texture.dispose();
+		hemiLight.dispose();
+		sunLight.dispose();
+		fillLight.dispose();
+		scene.clear();
+		renderer.dispose();
+		sfx.dispose();
+	};
+
+	window.addEventListener("keydown", onKeyDown);
+	window.addEventListener("keyup", onKeyUp);
+	window.addEventListener("blur", onBlur);
+	window.addEventListener("resize", resize);
+	canvas.addEventListener("pointerdown", onPointerDown);
+	canvas.addEventListener("pointermove", onPointerMove);
+	canvas.addEventListener("pointerup", onPointerUp);
+	canvas.addEventListener("pointercancel", onPointerUp);
+
+	if (typeof ResizeObserver === "function") {
+		resizeObserver = new ResizeObserver(resize);
+		resizeObserver.observe(canvas.parentElement ?? canvas);
+	}
+	resize();
+	applyBiome(1);
+	updateSquadMesh(0);
+	updateCamera(0);
+	emitHud();
+	lastFrame = performance.now();
+	renderer.setAnimationLoop(tick);
+
+	return {
+		startRun,
+		nextStage,
+		restartRun: startRun,
+		setMuted: sfx.setMuted,
+		dispose,
+	};
+};

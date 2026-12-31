@@ -1,0 +1,435 @@
+import { Button } from "@mantine/core";
+import { Home, Volume2, VolumeX } from "lucide-react";
+import type { ReactNode } from "react";
+import { HeaderAction } from "../shared";
+import { type HudState, WEAPON_TIER_NAMES } from "./types";
+
+type CrowdHudProps = {
+	hud: HudState;
+	highScore: number;
+	muted: boolean;
+	onToggleMute: () => void;
+};
+
+type CrowdOverlayProps = {
+	hud: HudState;
+	bestStage: number;
+	highScore: number;
+	onStart: () => void;
+	onNextStage: () => void;
+	onRestart: () => void;
+};
+
+type StatChipProps = {
+	label: string;
+	value: string | number;
+	className: string;
+};
+
+const StatChip = ({ label, value, className }: StatChipProps) => (
+	<span className={`crowd-chip ${className}`}>
+		<span className="crowd-chip__label">{label}</span> {value}
+	</span>
+);
+
+const StageProgress = ({
+	progress,
+	bossActive,
+	biome,
+}: {
+	progress: number;
+	bossActive: boolean;
+	biome: string;
+}) => {
+	const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+	return (
+		<div
+			className={
+				bossActive ? "crowd-progress crowd-progress--boss" : "crowd-progress"
+			}
+			role="progressbar"
+			aria-label="Stage progress to boss"
+			aria-valuemin={0}
+			aria-valuemax={100}
+			aria-valuenow={percent}
+			aria-valuetext={`${percent}% — ${biome}`}
+		>
+			<div className="crowd-progress__fill" style={{ width: `${percent}%` }} />
+		</div>
+	);
+};
+
+const HudTopBar = ({ hud, highScore, muted, onToggleMute }: CrowdHudProps) => {
+	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
+	return (
+		<div className="crowd-top">
+			<div className="crowd-group">
+				<HeaderAction
+					href="/"
+					iconOnly
+					label="Back to dashboard"
+					menuLabel="Back to dashboard"
+					icon={<Home size={16} />}
+				/>
+				<span className="crowd-chip crowd-chip--stage" title={hud.biome}>
+					Stage {hud.stage}
+				</span>
+				<StatChip
+					label="Score"
+					value={hud.score}
+					className="crowd-chip--score"
+				/>
+				<StatChip label="Best" value={highScore} className="crowd-chip--best" />
+			</div>
+			<div className="crowd-group crowd-group--actions">
+				<StatChip
+					label="Squad"
+					value={hud.squad}
+					className="crowd-chip--squad"
+				/>
+				<StatChip
+					label="Rate"
+					value={`${hud.fireRate.toFixed(1)}/s`}
+					className="crowd-chip--rate"
+				/>
+				<StatChip
+					label="Damage"
+					value={hud.damage.toFixed(1)}
+					className="crowd-chip--damage"
+				/>
+				<StatChip
+					label="Weapon"
+					value={weaponName}
+					className="crowd-chip--weapon"
+				/>
+				<HeaderAction
+					iconOnly
+					label={muted ? "Unmute sound effects" : "Mute sound effects"}
+					menuLabel={muted ? "Unmute sound effects" : "Mute sound effects"}
+					icon={muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+					onClick={onToggleMute}
+				/>
+			</div>
+		</div>
+	);
+};
+
+const HudStatus = ({ hud }: { hud: HudState }) => {
+	if (hud.phase !== "playing") return null;
+	const feverPercent = Math.round(Math.max(0, Math.min(1, hud.fever)) * 100);
+	return (
+		<div className="crowd-status">
+			{hud.comboMultiplier > 1 ? (
+				<span className="crowd-combo" key={hud.comboMultiplier}>
+					<span className="crowd-combo__mult">x{hud.comboMultiplier}</span>
+					<span className="crowd-combo__meta">{hud.combo} combo</span>
+					<span className="crowd-combo__timer">
+						<span
+							className="crowd-combo__fill"
+							style={{ width: `${Math.round(hud.comboRatio * 100)}%` }}
+						/>
+					</span>
+				</span>
+			) : null}
+			<span
+				className={
+					hud.overdrive ? "crowd-fever crowd-fever--overdrive" : "crowd-fever"
+				}
+			>
+				<span className="crowd-fever__label">
+					{hud.overdrive ? "Overdrive" : "Fever"}
+				</span>
+				<span
+					className="crowd-fever__track"
+					role="progressbar"
+					aria-label={
+						hud.overdrive ? "Overdrive remaining" : "Fever meter charge"
+					}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={feverPercent}
+				>
+					<span
+						className="crowd-fever__fill"
+						style={{ width: `${feverPercent}%` }}
+					/>
+				</span>
+			</span>
+		</div>
+	);
+};
+
+const BossBar = ({ hud }: { hud: HudState }) => {
+	if (!hud.bossActive || hud.bossMaxHp <= 0) return null;
+	const percent = Math.max(
+		0,
+		Math.min(100, (hud.bossHp / hud.bossMaxHp) * 100),
+	);
+	return (
+		<div
+			className="crowd-boss"
+			role="progressbar"
+			aria-label="Stage boss health"
+			aria-valuemin={0}
+			aria-valuemax={hud.bossMaxHp}
+			aria-valuenow={hud.bossHp}
+		>
+			<div className="crowd-boss__head">
+				<span>Stage boss</span>
+				<span>
+					{hud.bossHp} / {hud.bossMaxHp}
+				</span>
+			</div>
+			<div className="crowd-boss__track">
+				<div style={{ width: `${percent}%` }} className="crowd-boss__fill" />
+			</div>
+		</div>
+	);
+};
+
+export const CrowdHud = ({
+	hud,
+	highScore,
+	muted,
+	onToggleMute,
+}: CrowdHudProps) => (
+	<div className="crowd-hud">
+		<StageProgress
+			progress={hud.stageProgress}
+			bossActive={hud.bossActive}
+			biome={hud.biome}
+		/>
+		<HudTopBar
+			hud={hud}
+			highScore={highScore}
+			muted={muted}
+			onToggleMute={onToggleMute}
+		/>
+		<HudStatus hud={hud} />
+		<BossBar hud={hud} />
+		{hud.toast ? (
+			<div className="crowd-toast" key={hud.toastId} role="status">
+				{hud.toast}
+			</div>
+		) : null}
+	</div>
+);
+
+const OverlayAction = ({
+	label,
+	hint,
+	onClick,
+}: {
+	label: string;
+	hint: ReactNode;
+	onClick: () => void;
+}) => (
+	<div className="crowd-card__actions">
+		<Button
+			className="crowd-cta"
+			size="lg"
+			radius="xl"
+			type="button"
+			onClick={onClick}
+		>
+			{label}
+		</Button>
+		<p className="crowd-card__hint">{hint}</p>
+	</div>
+);
+
+const ReadyOverlay = ({
+	bestStage,
+	highScore,
+	onStart,
+}: {
+	bestStage: number;
+	highScore: number;
+	onStart: () => void;
+}) => (
+	<>
+		<p className="crowd-card__eyebrow">Auto-shooter lane run</p>
+		<h1 id="crowd-overlay-title">Crowd Runner</h1>
+		<p className="crowd-card__body">
+			Steer a growing squad down the lane, shoot gates before you pass them and
+			topple the stage boss.
+		</p>
+		<ul className="crowd-guide">
+			<li>
+				<strong>Steer</strong>
+				Drag, <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>
+			</li>
+			<li>
+				<strong>Auto-fire</strong>
+				Your squad shoots continuously
+			</li>
+			<li>
+				<strong>Gates</strong>
+				Shoot gates to raise their value, then pass through
+			</li>
+			<li>
+				<strong>Crates</strong>
+				Smash crates and golden cores to evolve your weapon
+			</li>
+			<li>
+				<strong>Fever</strong>
+				Chain kills and upgrades to trigger Overdrive
+			</li>
+			<li>
+				<strong>Boss</strong>
+				Clear the boss at the end of every stage
+			</li>
+		</ul>
+		<ScoreStats bestStage={bestStage} highScore={highScore} />
+		<OverlayAction
+			label="Start run"
+			hint={
+				<>
+					Press <kbd>Space</kbd> or <kbd>Enter</kbd> · <kbd>M</kbd> mutes sound
+				</>
+			}
+			onClick={onStart}
+		/>
+	</>
+);
+
+const ScoreStats = ({
+	bestStage,
+	highScore,
+	score,
+	squad,
+}: {
+	bestStage: number;
+	highScore: number;
+	score?: number;
+	squad?: number;
+}) => (
+	<div className="crowd-card__score">
+		{score !== undefined ? (
+			<span className="crowd-card__stat">
+				Score <b>{score}</b>
+			</span>
+		) : null}
+		{squad !== undefined ? (
+			<span className="crowd-card__stat">
+				Squad <b>{squad}</b>
+			</span>
+		) : null}
+		<span className="crowd-card__stat">
+			Best stage <b>{bestStage}</b>
+		</span>
+		<span className="crowd-card__stat">
+			High score <b>{highScore}</b>
+		</span>
+	</div>
+);
+
+const WonOverlay = ({
+	hud,
+	bestStage,
+	highScore,
+	onNextStage,
+}: {
+	hud: HudState;
+	bestStage: number;
+	highScore: number;
+	onNextStage: () => void;
+}) => (
+	<>
+		<p className="crowd-card__eyebrow">Stage {hud.stage} cleared</p>
+		<h2 id="crowd-overlay-title">Stage boss down!</h2>
+		<p className="crowd-card__body">
+			The lane belongs to your squad. Keep your upgrades and push into the next
+			stage.
+		</p>
+		<ScoreStats
+			score={hud.score}
+			squad={hud.squad}
+			bestStage={bestStage}
+			highScore={highScore}
+		/>
+		<OverlayAction
+			label="Next stage"
+			hint={
+				<>
+					Press <kbd>Enter</kbd> or <kbd>Space</kbd> · <kbd>R</kbd> restarts run
+				</>
+			}
+			onClick={onNextStage}
+		/>
+	</>
+);
+
+const LostOverlay = ({
+	hud,
+	bestStage,
+	highScore,
+	onRestart,
+}: {
+	hud: HudState;
+	bestStage: number;
+	highScore: number;
+	onRestart: () => void;
+}) => (
+	<>
+		<p className="crowd-card__eyebrow">Stage {hud.stage}</p>
+		<h2 id="crowd-overlay-title">Squad wiped out</h2>
+		<p className="crowd-card__body">
+			Strengthen the squad through gates and cores, then go again.
+		</p>
+		<ScoreStats score={hud.score} bestStage={bestStage} highScore={highScore} />
+		<OverlayAction
+			label="Try again"
+			hint={
+				<>
+					Press <kbd>R</kbd>, <kbd>Space</kbd> or <kbd>Enter</kbd>
+				</>
+			}
+			onClick={onRestart}
+		/>
+	</>
+);
+
+export const CrowdOverlay = ({
+	hud,
+	bestStage,
+	highScore,
+	onStart,
+	onNextStage,
+	onRestart,
+}: CrowdOverlayProps) => {
+	if (hud.phase === "playing") return null;
+	return (
+		<dialog
+			open
+			className="crowd-overlay"
+			aria-labelledby="crowd-overlay-title"
+		>
+			<div className="crowd-card">
+				{hud.phase === "ready" ? (
+					<ReadyOverlay
+						bestStage={bestStage}
+						highScore={highScore}
+						onStart={onStart}
+					/>
+				) : null}
+				{hud.phase === "won" ? (
+					<WonOverlay
+						hud={hud}
+						bestStage={bestStage}
+						highScore={highScore}
+						onNextStage={onNextStage}
+					/>
+				) : null}
+				{hud.phase === "lost" ? (
+					<LostOverlay
+						hud={hud}
+						bestStage={bestStage}
+						highScore={highScore}
+						onRestart={onRestart}
+					/>
+				) : null}
+			</div>
+		</dialog>
+	);
+};

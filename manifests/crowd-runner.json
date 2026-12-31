@@ -1,0 +1,39 @@
+{
+	"id": "/crowd-runner/",
+	"name": "Crowd Runner",
+	"short_name": "Crowd Runner",
+	"description": "Steer a growing squad down a bright low-poly lane — auto-fire through gates, smash crates and topple a stage boss.",
+	"start_url": "/crowd-runner/",
+	"scope": "/crowd-runner/",
+	"display": "standalone",
+	"display_override": ["standalone", "minimal-ui"],
+	"background_color": "#78d5ff",
+	"theme_color": "#2f7bff",
+	"lang": "en",
+	"icons": [
+		{
+			"src": "/icons/crowd-runner-32.png",
+			"sizes": "32x32",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/crowd-runner-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/crowd-runner-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/crowd-runner-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	]
+}

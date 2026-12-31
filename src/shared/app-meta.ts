@@ -554,4 +554,33 @@ export const APP_META = [
 				"The shared tokens, components and patterns behind every app on this site.",
 		},
 	},
+	{
+		slug: "crowd-runner",
+		path: "/crowd-runner/",
+		entry: "./src/crowd-runner/index.tsx",
+		title: "Crowd Runner | Auto-shooter lane run",
+		description:
+			"Steer a growing squad down a bright low-poly lane — auto-fire through gates, smash crates and topple a stage boss.",
+		themeColor: "#2f7bff",
+		backgroundColor: "#78d5ff",
+		manifestName: "Crowd Runner",
+		manifestShortName: "Crowd Runner",
+		emoji: "🏃",
+		lucideIcon: "Crosshair",
+		defineBuildDate: false,
+		metaType: "website",
+		alternateLocales: [],
+		jsonLd: [],
+		copies: [],
+		sitemap: { changefreq: "monthly", priority: 0.7 },
+		dashboard: {
+			title: "Crowd Runner",
+			tag: "Auto-shooter lane",
+			tagColor: "blue",
+			category: "Play",
+			hotkey: "8",
+			description:
+				"Steer a growing squad down a bright low-poly lane — auto-fire through gates, smash crates and topple a stage boss.",
+		},
+	},
 ] as const satisfies readonly AppMeta[];

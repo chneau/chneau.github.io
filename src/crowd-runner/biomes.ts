@@ -1,0 +1,92 @@
+export type StageBiome = {
+	name: string;
+	sky: string;
+	fog: string;
+	grass: string;
+	road: string;
+	curb: string;
+	dash: string;
+	post: string;
+	trees: readonly string[];
+	sun: string;
+	hemiSky: string;
+	hemiGround: string;
+};
+
+export const MEADOW_BIOME: StageBiome = {
+	name: "Sunny Meadow",
+	sky: "#7fd4ff",
+	fog: "#a4e4ff",
+	grass: "#74d468",
+	road: "#c9ddf0",
+	curb: "#f8fbff",
+	dash: "#ffffff",
+	post: "#1c2c4a",
+	trees: ["#2f9e5f", "#3cb56f", "#278a54"],
+	sun: "#fff4d8",
+	hemiSky: "#ffffff",
+	hemiGround: "#6a9a68",
+};
+
+export const BIOMES: readonly StageBiome[] = [
+	MEADOW_BIOME,
+	{
+		name: "Canyon Sunset",
+		sky: "#ff9e6d",
+		fog: "#ffc48f",
+		grass: "#d98a4f",
+		road: "#f4d7b8",
+		curb: "#fff1d6",
+		dash: "#fff8e7",
+		post: "#5a2a1f",
+		trees: ["#a65e2e", "#c9793c", "#7e4524"],
+		sun: "#ffd9a8",
+		hemiSky: "#ffe3c4",
+		hemiGround: "#9c5a35",
+	},
+	{
+		name: "Arctic Glaze",
+		sky: "#bfe9ff",
+		fog: "#e3f7ff",
+		grass: "#eef7ff",
+		road: "#d9f0ff",
+		curb: "#ffffff",
+		dash: "#3b82c4",
+		post: "#1e3a5f",
+		trees: ["#4fb3c9", "#7fd6e6", "#2e8ba8"],
+		sun: "#ffffff",
+		hemiSky: "#f2fbff",
+		hemiGround: "#b7dff5",
+	},
+	{
+		name: "Neon Dusk",
+		sky: "#1b1040",
+		fog: "#3b1d6e",
+		grass: "#24164f",
+		road: "#4b3f9c",
+		curb: "#ff5fe0",
+		dash: "#64f6ff",
+		post: "#ff4fd8",
+		trees: ["#7a3cff", "#ff4fd8", "#2de2e6"],
+		sun: "#ff9bf0",
+		hemiSky: "#b388ff",
+		hemiGround: "#3a1e66",
+	},
+	{
+		name: "Volcanic Ridge",
+		sky: "#421718",
+		fog: "#8c3b2a",
+		grass: "#3b2b2b",
+		road: "#5a3a32",
+		curb: "#ff7a3d",
+		dash: "#ffd166",
+		post: "#2a1414",
+		trees: ["#ff5a2a", "#ff8a3d", "#c73b1e"],
+		sun: "#ff9a5c",
+		hemiSky: "#ffb38a",
+		hemiGround: "#4a1f1a",
+	},
+];
+
+export const biomeForStage = (stage: number): StageBiome =>
+	BIOMES[(Math.max(1, stage) - 1) % BIOMES.length] ?? MEADOW_BIOME;
