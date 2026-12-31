@@ -5485,7 +5485,16 @@ export const createCrowdRunner = (
 		);
 	};
 
+	const isEditableTarget = (target: EventTarget | null): boolean => {
+		if (!(target instanceof HTMLElement)) return false;
+		if (target.isContentEditable) return true;
+		const tag = target.tagName;
+		return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+	};
+
 	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		if (isEditableTarget(event.target)) return;
 		sfx.resume();
 		if (event.code === "Escape" || event.code === "KeyP") {
 			if (!event.repeat) togglePause();
