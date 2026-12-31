@@ -5261,10 +5261,16 @@ export const createCrowdRunner = (
 			);
 			squadZoom += (zoomTarget - squadZoom) * (1 - Math.exp(-dt * 2.5));
 		}
+		const finaleLift = reducedMotion
+			? 0
+			: Math.sin(
+					Math.max(0, Math.min(1, 1 - finaleTimer / FINALE_DURATION)) * Math.PI,
+				) * 1.15;
 		camera.position.set(
 			playerX * 0.36 + Math.sin(elapsed * 0.55) * 0.14 * sway + shakeX,
 			CAMERA_BASE_Y +
 				squadZoom * SQUAD_ZOOM_Y +
+				finaleLift +
 				Math.sin(elapsed * 0.8) * 0.1 * sway +
 				shakeY,
 			CAMERA_BASE_Z + squadZoom * SQUAD_ZOOM_Z,
