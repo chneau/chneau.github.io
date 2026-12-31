@@ -180,6 +180,9 @@ export const createSfx = (): Sfx => {
 
 	const setMuted = (value: boolean) => {
 		muted = value;
+		if (!value && ctx && ctx.state === "suspended") {
+			void ctx.resume().catch(() => undefined);
+		}
 		if (ctx && master) {
 			master.gain.setTargetAtTime(value ? 0 : 0.32, ctx.currentTime, 0.02);
 		}
