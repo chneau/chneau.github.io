@@ -2655,17 +2655,22 @@ export const createCrowdRunner = (
 		lifeMultiplier = 1,
 		sizeMultiplier = 1,
 	) => {
-		for (let n = 0; n < count; n += 1) {
+		if (count <= 0) return;
+		const spawnCount = reducedMotion
+			? Math.max(1, Math.ceil(count * 0.6))
+			: count;
+		const motionScale = reducedMotion ? 0.6 : 1;
+		for (let n = 0; n < spawnCount; n += 1) {
 			const index = particleCursor;
 			particleCursor = (particleCursor + 1) % PARTICLE_CAP;
 			particleX[index] = x;
 			particleY[index] = y;
 			particleZ[index] = z;
 			const angle = Math.random() * Math.PI * 2;
-			const magnitude = speed * (0.4 + Math.random() * 0.8);
+			const magnitude = speed * motionScale * (0.4 + Math.random() * 0.8);
 			particleVx[index] = Math.cos(angle) * magnitude;
 			particleVz[index] = Math.sin(angle) * magnitude;
-			particleVy[index] = lift * (0.5 + Math.random());
+			particleVy[index] = lift * motionScale * (0.5 + Math.random());
 			const life = (0.32 + Math.random() * 0.34) * lifeMultiplier;
 			particleLife[index] = life;
 			particleMaxLife[index] = life;
@@ -2676,6 +2681,17 @@ export const createCrowdRunner = (
 		if (particleMesh.instanceColor)
 			particleMesh.instanceColor.needsUpdate = true;
 		particleDirty = true;
+	};
+
+	const resetParticles = () => {
+		for (let i = 0; i < PARTICLE_CAP; i += 1) {
+			particleAlive[i] = 0;
+			particleLife[i] = 0;
+			writeInstanceTransform(particleMatrixArray, i, 0, -50, 0, 0, 0);
+		}
+		particleCursor = 0;
+		particleDirty = false;
+		particleMesh.instanceMatrix.needsUpdate = true;
 	};
 
 	const spawnVictoryFountain = () => {
@@ -3637,6 +3653,7 @@ export const createCrowdRunner = (
 		slamLaneGroup.visible = false;
 		resetMuzzleFlashes();
 		resetPopups();
+		resetParticles();
 		bossShadow.visible = false;
 		bossAuraInner.visible = false;
 		bossAuraOuter.visible = false;
@@ -3804,6 +3821,7 @@ export const createCrowdRunner = (
 		setOverdriveVisual(false);
 		resetPopups();
 		resetMuzzleFlashes();
+		resetParticles();
 		clearStageEntities();
 		applyBiome(stage);
 		stageBanner = `Stage ${stage} · ${biomeForStage(stage).name}`;
