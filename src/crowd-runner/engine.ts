@@ -2818,7 +2818,9 @@ export const createCrowdRunner = (
 	};
 
 	const comboBoost = (): number =>
-		Math.min(COMBO_MAX, 1 + Math.floor(combo / COMBO_STEP));
+		Number.isFinite(combo)
+			? Math.min(COMBO_MAX, 1 + Math.floor(combo / COMBO_STEP))
+			: 1;
 
 	const vibrate = (pattern: number | number[]) => {
 		if (reducedMotion || muted || typeof navigator === "undefined") return;
@@ -2920,8 +2922,11 @@ export const createCrowdRunner = (
 	};
 
 	const registerCombo = (amount: number, feverGain: number) => {
-		const previousCombo = combo;
-		combo += amount;
+		if (!Number.isFinite(amount) || amount <= 0) return;
+		const safeCombo = Number.isFinite(combo) ? Math.max(0, combo) : 0;
+		const previousCombo = safeCombo;
+		const nextCombo = safeCombo + amount;
+		combo = Number.isFinite(nextCombo) ? nextCombo : safeCombo;
 		comboTimer = COMBO_WINDOW;
 		if (combo > runPeakCombo) runPeakCombo = combo;
 		if (previousCombo < 10 && combo >= 10) triggerComboMilestone(10);
@@ -2929,7 +2934,9 @@ export const createCrowdRunner = (
 		if (previousCombo < 50 && combo >= 50) triggerComboMilestone(50);
 		if (combo >= 25) awardBadge("combo-25");
 		if (overdriveTimer > 0) return;
-		fever = Math.min(1, fever + feverGain);
+		const gain = Number.isFinite(feverGain) ? Math.max(0, feverGain) : 0;
+		const baseFever = Number.isFinite(fever) ? Math.max(0, fever) : 0;
+		fever = Math.min(1, baseFever + gain);
 		if (fever >= 1) startOverdrive();
 	};
 
