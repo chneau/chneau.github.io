@@ -3942,7 +3942,7 @@ export const createCrowdRunner = (
 			const gate = gates[i];
 			if (!gate) continue;
 			gate.z += speed * dt;
-			gate.flash = Math.max(0, gate.flash - dt / 0.12);
+			gate.flash = Math.max(0, gate.flash - dt / 0.1);
 			gate.labelTimer -= dt;
 			if (gate.dirty && gate.labelTimer <= 0) {
 				refreshGateLabel(gate);
@@ -3950,13 +3950,13 @@ export const createCrowdRunner = (
 				gate.labelTimer = 0.06;
 			}
 			gate.group.position.z = gate.z;
-			const pulse = reducedMotion ? 1 : 1 + gate.flash * gate.flash * 0.11;
-			gate.group.scale.set(pulse, pulse, 1);
+			const hitCurve = reducedMotion ? 0 : gate.flash ** 1.7;
+			gate.group.scale.set(1 + hitCurve * 0.12, 1 + hitCurve * 0.17, 1);
 			gate.fieldMaterial.opacity = reducedMotion
 				? 0.2
 				: 0.15 +
 					Math.sin(elapsed * 4.5 + gate.z * 0.35) * 0.09 +
-					gate.flash * 0.12;
+					gate.flash * 0.15;
 			if (!gate.resolved && gate.z >= PLAYER_Z - 0.35) {
 				gate.resolved = true;
 				if (Math.abs(gate.x - playerX) < GATE_PASS_RANGE) applyGate(gate);
