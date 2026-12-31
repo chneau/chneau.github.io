@@ -2677,10 +2677,27 @@ export const createCrowdRunner = (
 		lifeMultiplier = 1,
 		sizeMultiplier = 1,
 	) => {
-		if (count <= 0) return;
-		const spawnCount = reducedMotion
-			? Math.max(1, Math.ceil(count * 0.6))
-			: count;
+		if (
+			!Number.isFinite(count) ||
+			count <= 0 ||
+			!Number.isFinite(x) ||
+			!Number.isFinite(y) ||
+			!Number.isFinite(z) ||
+			!Number.isFinite(speed) ||
+			!Number.isFinite(lift)
+		) {
+			return;
+		}
+		const lifeScale =
+			Number.isFinite(lifeMultiplier) && lifeMultiplier > 0
+				? lifeMultiplier
+				: 1;
+		const sizeScale =
+			Number.isFinite(sizeMultiplier) && sizeMultiplier > 0
+				? sizeMultiplier
+				: 1;
+		const requested = reducedMotion ? Math.ceil(count * 0.6) : Math.ceil(count);
+		const spawnCount = Math.min(PARTICLE_CAP, Math.max(1, requested));
 		const motionScale = reducedMotion ? 0.6 : 1;
 		for (let n = 0; n < spawnCount; n += 1) {
 			const index = particleCursor;
@@ -2693,10 +2710,10 @@ export const createCrowdRunner = (
 			particleVx[index] = Math.cos(angle) * magnitude;
 			particleVz[index] = Math.sin(angle) * magnitude;
 			particleVy[index] = lift * motionScale * (0.5 + Math.random());
-			const life = (0.32 + Math.random() * 0.34) * lifeMultiplier;
+			const life = (0.32 + Math.random() * 0.34) * lifeScale;
 			particleLife[index] = life;
 			particleMaxLife[index] = life;
-			particleSize[index] = (0.6 + Math.random() * 0.9) * sizeMultiplier;
+			particleSize[index] = (0.6 + Math.random() * 0.9) * sizeScale;
 			particleAlive[index] = 1;
 			particleMesh.setColorAt(index, tint);
 		}
@@ -5247,8 +5264,9 @@ export const createCrowdRunner = (
 			particleY[i] = py;
 			particleZ[i] = pz;
 			particleVy[i] = vy;
-			const maxLife = particleMaxLife[i] ?? 1;
-			const scale = (particleSize[i] ?? 1) * Math.max(0.05, life / maxLife);
+			const maxLife = Math.max(0.001, particleMaxLife[i] ?? 1);
+			const scale =
+				(particleSize[i] ?? 1) * Math.max(0.05, Math.min(1, life / maxLife));
 			writeInstanceTransform(
 				particleMatrixArray,
 				i,
