@@ -3726,6 +3726,7 @@ export const createCrowdRunner = (
 		}
 		enemies.length = 0;
 		pickups.length = 0;
+		pickupMesh.count = 0;
 		bulletCount = 0;
 		boss.active = false;
 		boss.hp = 0;
