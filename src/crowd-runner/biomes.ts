@@ -2,6 +2,8 @@ export type StageBiome = {
 	name: string;
 	sky: string;
 	fog: string;
+	fogNear: number;
+	fogFar: number;
 	grass: string;
 	road: string;
 	curb: string;
@@ -17,6 +19,8 @@ export const MEADOW_BIOME: StageBiome = {
 	name: "Sunny Meadow",
 	sky: "#7fd4ff",
 	fog: "#a4e4ff",
+	fogNear: 78,
+	fogFar: 142,
 	grass: "#74d468",
 	road: "#c9ddf0",
 	curb: "#f8fbff",
@@ -34,6 +38,8 @@ export const BIOMES: readonly StageBiome[] = [
 		name: "Canyon Sunset",
 		sky: "#ff9e6d",
 		fog: "#ffc48f",
+		fogNear: 76,
+		fogFar: 142,
 		grass: "#d98a4f",
 		road: "#f4d7b8",
 		curb: "#fff1d6",
@@ -48,6 +54,8 @@ export const BIOMES: readonly StageBiome[] = [
 		name: "Arctic Glaze",
 		sky: "#bfe9ff",
 		fog: "#e3f7ff",
+		fogNear: 82,
+		fogFar: 146,
 		grass: "#eef7ff",
 		road: "#d9f0ff",
 		curb: "#ffffff",
@@ -62,6 +70,8 @@ export const BIOMES: readonly StageBiome[] = [
 		name: "Neon Dusk",
 		sky: "#1b1040",
 		fog: "#3b1d6e",
+		fogNear: 78,
+		fogFar: 144,
 		grass: "#24164f",
 		road: "#4b3f9c",
 		curb: "#ff5fe0",
@@ -76,6 +86,8 @@ export const BIOMES: readonly StageBiome[] = [
 		name: "Volcanic Ridge",
 		sky: "#421718",
 		fog: "#8c3b2a",
+		fogNear: 74,
+		fogFar: 140,
 		grass: "#3b2b2b",
 		road: "#5a3a32",
 		curb: "#ff7a3d",

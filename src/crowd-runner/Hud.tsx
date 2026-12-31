@@ -10,7 +10,14 @@ import {
 	metaUpgradeCost,
 	streakBonusFor,
 } from "./meta";
-import { type BestFlags, type HudState, WEAPON_TIER_NAMES } from "./types";
+import {
+	type BestFlags,
+	type HudState,
+	MAGNET_DURATION,
+	RAPID_FIRE_DURATION,
+	SHIELD_DURATION,
+	WEAPON_TIER_NAMES,
+} from "./types";
 
 type CrowdHudProps = {
 	hud: HudState;
@@ -200,6 +207,66 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 	);
 };
 
+type BuffChipProps = {
+	label: string;
+	seconds: number;
+	total: number;
+	tone: "shield" | "rapid" | "magnet";
+};
+
+const BuffChip = ({ label, seconds, total, tone }: BuffChipProps) => {
+	const percent = Math.round(Math.max(0, Math.min(1, seconds / total)) * 100);
+	return (
+		<span className={`crowd-buff crowd-buff--${tone}`}>
+			<span className="crowd-buff__label">{label}</span>
+			<span className="crowd-buff__time">{Math.ceil(seconds)}s</span>
+			<span
+				className="crowd-buff__track"
+				role="progressbar"
+				aria-label={`${label} remaining`}
+				aria-valuemin={0}
+				aria-valuemax={100}
+				aria-valuenow={percent}
+			>
+				<span className="crowd-buff__fill" style={{ width: `${percent}%` }} />
+			</span>
+		</span>
+	);
+};
+
+const HudBuffs = ({ hud }: { hud: HudState }) => {
+	if (hud.phase !== "playing" && hud.phase !== "paused") return null;
+	if (hud.shield <= 0 && hud.rapidFire <= 0 && hud.magnet <= 0) return null;
+	return (
+		<div className="crowd-buffs">
+			{hud.shield > 0 ? (
+				<BuffChip
+					label="Shield"
+					seconds={hud.shield}
+					total={SHIELD_DURATION}
+					tone="shield"
+				/>
+			) : null}
+			{hud.rapidFire > 0 ? (
+				<BuffChip
+					label="Rapid Fire"
+					seconds={hud.rapidFire}
+					total={RAPID_FIRE_DURATION}
+					tone="rapid"
+				/>
+			) : null}
+			{hud.magnet > 0 ? (
+				<BuffChip
+					label="Magnet"
+					seconds={hud.magnet}
+					total={MAGNET_DURATION}
+					tone="magnet"
+				/>
+			) : null}
+		</div>
+	);
+};
+
 const BossBar = ({ hud }: { hud: HudState }) => {
 	if (!hud.bossActive || hud.bossMaxHp <= 0) return null;
 	const percent = Math.max(
@@ -251,6 +318,7 @@ export const CrowdHud = ({
 			onTogglePause={onTogglePause}
 		/>
 		<HudStatus hud={hud} />
+		<HudBuffs hud={hud} />
 		<BossBar hud={hud} />
 		{hud.toast ? (
 			<div className="crowd-toast" key={hud.toastId} role="status">

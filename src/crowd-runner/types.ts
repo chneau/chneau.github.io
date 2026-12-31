@@ -21,6 +21,10 @@ export const WEAPON_TIER_NAMES: readonly string[] = [
 	"Heavy Burst",
 ];
 
+export const SHIELD_DURATION = 10;
+export const RAPID_FIRE_DURATION = 5;
+export const MAGNET_DURATION = 6;
+
 export type HudState = {
 	phase: GamePhase;
 	stage: number;
@@ -48,6 +52,9 @@ export type HudState = {
 	peakCombo: number;
 	peakComboMultiplier: number;
 	runCoinsEarned: number;
+	shield: number;
+	rapidFire: number;
+	magnet: number;
 };
 
 export type StageResult = {
@@ -102,4 +109,7 @@ export const INITIAL_HUD: HudState = {
 	peakCombo: 0,
 	peakComboMultiplier: 1,
 	runCoinsEarned: 0,
+	shield: 0,
+	rapidFire: 0,
+	magnet: 0,
 };

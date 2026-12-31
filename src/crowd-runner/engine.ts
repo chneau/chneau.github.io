@@ -18,6 +18,9 @@ import {
 	type CrowdRunnerHandle,
 	type CrowdRunnerOptions,
 	type GamePhase,
+	MAGNET_DURATION,
+	RAPID_FIRE_DURATION,
+	SHIELD_DURATION,
 	type StageResult,
 	WEAPON_TIER_NAMES,
 	type WeaponTier,
@@ -38,6 +41,12 @@ const PARTICLE_CAP = 520;
 const PICKUP_CAP = 48;
 const POPUP_CAP = 18;
 const MUZZLE_CAP = 12;
+const POWERUP_DROP_BARREL_CHANCE = 0.14;
+const POWERUP_DROP_CORE_CHANCE = 0.42;
+const POWERUP_DROP_BRUTE_CHANCE = 0.3;
+const PICKUP_HOMING_RADIUS = 2.6;
+const MAGNET_PICKUP_RADIUS = 7;
+const RAPID_FIRE_MULT = 1.5;
 const COMBO_WINDOW = 2.8;
 const COMBO_STEP = 5;
 const COMBO_MAX = 9;
@@ -71,7 +80,14 @@ const TREE_COUNT = 40;
 const TREE_SPAN = 100;
 
 type GateKind = "squad" | "fire" | "damage" | "bonus";
-type PickupKind = "squad" | "fire" | "damage" | "coins" | "weapon";
+type PowerupKind = "shield" | "rapid" | "magnet";
+type PickupKind =
+	| "squad"
+	| "fire"
+	| "damage"
+	| "coins"
+	| "weapon"
+	| PowerupKind;
 type EnemyKind = "runner" | "scout" | "brute";
 type MatrixBuffer = { [index: number]: number };
 
@@ -188,6 +204,7 @@ const OTHER_REWARDS: readonly PickupKind[] = [
 	"damage",
 	"coins",
 ];
+const POWERUP_KINDS: readonly PowerupKind[] = ["shield", "rapid", "magnet"];
 const GATE_KINDS: readonly GateKind[] = ["squad", "fire", "damage"];
 const RISKY_PAIR_CHANCE = 0.42;
 
@@ -256,7 +273,7 @@ export const createCrowdRunner = (
 
 	const scene = new THREE.Scene();
 	const sceneSky = new THREE.Color("#7fd4ff");
-	const sceneFog = new THREE.Fog("#a4e4ff", 68, 150);
+	const sceneFog = new THREE.Fog("#a4e4ff", 78, 142);
 	scene.background = sceneSky;
 	scene.fog = sceneFog;
 
@@ -385,6 +402,23 @@ export const createCrowdRunner = (
 	const squadMatrixArray = squadMesh.instanceMatrix.array;
 	scene.add(squadMesh);
 
+	const buffRingGeometry = makeGeometry(new THREE.RingGeometry(0.95, 1.16, 40));
+	buffRingGeometry.rotateX(-Math.PI / 2);
+	const buffRingMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0x35e6ff,
+			transparent: true,
+			opacity: 0.6,
+			side: THREE.DoubleSide,
+			depthWrite: false,
+			toneMapped: false,
+		}),
+	);
+	const buffRing = new THREE.Mesh(buffRingGeometry, buffRingMaterial);
+	buffRing.position.set(0, 0.09, SQUAD_FRONT_Z + 0.4);
+	buffRing.visible = false;
+	scene.add(buffRing);
+
 	const runnerGeometry = makeGeometry(new THREE.DodecahedronGeometry(0.38, 0));
 	const runnerMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
@@ -502,14 +536,19 @@ export const createCrowdRunner = (
 	if (particleMesh.instanceColor) particleMesh.instanceColor.needsUpdate = true;
 	scene.add(particleMesh);
 
+	const pickupColors: Record<PickupKind, THREE.Color> = {
+		squad: new THREE.Color("#39e08a"),
+		fire: new THREE.Color("#ffb347"),
+		damage: new THREE.Color("#ff5c6c"),
+		coins: new THREE.Color("#ffd166"),
+		weapon: new THREE.Color("#ff5fe0"),
+		shield: new THREE.Color("#35e6ff"),
+		rapid: new THREE.Color("#b6ff4a"),
+		magnet: new THREE.Color("#c084fc"),
+	};
 	const pickupGeometry = makeGeometry(new THREE.OctahedronGeometry(0.3, 0));
 	const pickupMaterial = makeMaterial(
-		new THREE.MeshStandardMaterial({
-			color: 0xffc93c,
-			emissive: 0x7a4d00,
-			emissiveIntensity: 0.6,
-			roughness: 0.4,
-		}),
+		new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
 	);
 	const pickupMesh = new THREE.InstancedMesh(
 		pickupGeometry,
@@ -519,6 +558,10 @@ export const createCrowdRunner = (
 	pickupMesh.frustumCulled = false;
 	pickupMesh.count = 0;
 	const pickupMatrixArray = pickupMesh.instanceMatrix.array;
+	for (let i = 0; i < PICKUP_CAP; i += 1) {
+		pickupMesh.setColorAt(i, pickupColors.coins);
+	}
+	if (pickupMesh.instanceColor) pickupMesh.instanceColor.needsUpdate = true;
 	scene.add(pickupMesh);
 
 	const SHADOW_CAP = SQUAD_CAP + ENEMY_CAP;
@@ -947,6 +990,8 @@ export const createCrowdRunner = (
 		red: new THREE.Color("#ff4d5e"),
 		green: new THREE.Color("#39e08a"),
 		cyan: new THREE.Color("#6fe3ff"),
+		lime: new THREE.Color("#b6ff4a"),
+		violet: new THREE.Color("#c084fc"),
 		white: new THREE.Color("#ffffff"),
 	};
 
@@ -991,6 +1036,12 @@ export const createCrowdRunner = (
 	let weaponPoints = 0;
 	let popupCooldown = 0;
 	let specialCrateCounter = 0;
+	let shieldTimer = 0;
+	let rapidTimer = 0;
+	let magnetTimer = 0;
+	let squadLean = 0;
+	let squadTintState = 0;
+	let ringTintState = 0;
 	let resizeObserver: ResizeObserver | null = null;
 	let lastFrame = performance.now();
 	let dragging = false;
@@ -1066,6 +1117,9 @@ export const createCrowdRunner = (
 				1 + Math.floor(runPeakCombo / COMBO_STEP),
 			),
 			runCoinsEarned,
+			shield: Math.max(0, Math.round(shieldTimer * 100) / 100),
+			rapidFire: Math.max(0, Math.round(rapidTimer * 100) / 100),
+			magnet: Math.max(0, Math.round(magnetTimer * 100) / 100),
 		});
 	};
 
@@ -1170,9 +1224,6 @@ export const createCrowdRunner = (
 
 	const setOverdriveVisual = (active: boolean) => {
 		bulletMaterial.color.set(active ? "#ffb000" : "#ffe66d");
-		squadMaterial.color.set(active ? "#ffd166" : "#2f6fff");
-		squadMaterial.emissive.set(active ? "#b36b00" : "#0b2f8a");
-		squadMaterial.emissiveIntensity = active ? 0.75 : 0.5;
 		curbMaterial.emissive.set(active ? "#ffb000" : "#000000");
 		curbMaterial.emissiveIntensity = active ? 0.75 : 0;
 	};
@@ -1249,6 +1300,8 @@ export const createCrowdRunner = (
 		const biome = biomeForStage(stageNumber);
 		sceneSky.set(biome.sky);
 		sceneFog.color.set(biome.fog);
+		sceneFog.near = biome.fogNear;
+		sceneFog.far = biome.fogFar;
 		grassMaterial.color.set(biome.grass);
 		roadMaterial.color.set(biome.road);
 		curbMaterial.color.set(biome.curb);
@@ -1454,6 +1507,25 @@ export const createCrowdRunner = (
 		pickups.push({ x, z, kind, amount, age: 0 });
 	};
 
+	const spawnPowerupDrop = (x: number, z: number) => {
+		const kind =
+			POWERUP_KINDS[Math.floor(Math.random() * POWERUP_KINDS.length)] ??
+			"shield";
+		spawnPickup(
+			clamp(x + (Math.random() * 2 - 1) * 0.5, -3.2, 3.2),
+			z,
+			kind,
+			1,
+		);
+		const color =
+			kind === "shield"
+				? particleColors.cyan
+				: kind === "rapid"
+					? particleColors.lime
+					: particleColors.violet;
+		spawnParticles(x, 0.9, z, 14, color, 3.8, 2.4);
+	};
+
 	const breakBarrel = (index: number) => {
 		const barrel = barrels[index];
 		if (!barrel) return;
@@ -1473,6 +1545,12 @@ export const createCrowdRunner = (
 							? 0.25
 							: 50 * stage;
 			spawnPickup(barrel.x, barrel.z, kind, amount);
+		}
+		if (
+			Math.random() <
+			(special ? POWERUP_DROP_CORE_CHANCE : POWERUP_DROP_BARREL_CHANCE)
+		) {
+			spawnPowerupDrop(barrel.x, barrel.z - 0.4);
 		}
 		registerCombo(special ? 4 : 2, special ? 0.18 : 0.12);
 		runCratesBroken += 1;
@@ -1628,6 +1706,45 @@ export const createCrowdRunner = (
 			if (addWeaponPoints(1) === null) {
 				showToast(`Damage +${pickup.amount.toFixed(2)}`);
 			}
+		} else if (pickup.kind === "shield") {
+			shieldTimer = SHIELD_DURATION;
+			showToast("Shield active");
+			spawnPopup("SHIELD", playerX, 2.05, PLAYER_Z - 1, "#35e6ff", 1);
+			spawnParticles(
+				pickup.x,
+				0.9,
+				pickup.z,
+				16,
+				particleColors.cyan,
+				4.4,
+				2.8,
+			);
+		} else if (pickup.kind === "rapid") {
+			rapidTimer = RAPID_FIRE_DURATION;
+			showToast("Rapid Fire active");
+			spawnPopup("RAPID FIRE", playerX, 2.05, PLAYER_Z - 1, "#b6ff4a", 1);
+			spawnParticles(
+				pickup.x,
+				0.9,
+				pickup.z,
+				16,
+				particleColors.lime,
+				4.4,
+				2.8,
+			);
+		} else if (pickup.kind === "magnet") {
+			magnetTimer = MAGNET_DURATION;
+			showToast("Magnet active");
+			spawnPopup("MAGNET", playerX, 2.05, PLAYER_Z - 1, "#c084fc", 1);
+			spawnParticles(
+				pickup.x,
+				0.9,
+				pickup.z,
+				16,
+				particleColors.violet,
+				4.4,
+				2.8,
+			);
 		} else if (pickup.kind === "weapon") {
 			if (addWeaponPoints(Math.round(pickup.amount)) === null) {
 				showToast(`Weapon +${Math.round(pickup.amount)}`);
@@ -1639,6 +1756,18 @@ export const createCrowdRunner = (
 		}
 		sfx.pickup();
 		emitHud();
+	};
+
+	const absorbWithShield = (x: number, z: number): boolean => {
+		if (shieldTimer <= 0) return false;
+		shieldTimer = 0;
+		shake = Math.min(1.2, Math.max(shake, 0.3));
+		sfx.gate();
+		vibrate(14);
+		spawnParticles(x, 0.8, z, 18, particleColors.cyan, 4.4, 2.8);
+		spawnPopup("SHIELD BLOCK", x, 2, z, "#35e6ff", 0.98);
+		emitHud();
+		return true;
 	};
 
 	const applyGate = (gate: Gate) => {
@@ -1733,6 +1862,11 @@ export const createCrowdRunner = (
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
 		bossShadow.visible = false;
+		shieldTimer = 0;
+		rapidTimer = 0;
+		magnetTimer = 0;
+		squadLean = 0;
+		buffRing.visible = false;
 		setOverdriveVisual(false);
 		if (outcome === "won") {
 			score += 250 + stage * 150;
@@ -1807,6 +1941,11 @@ export const createCrowdRunner = (
 		popupCooldown = 0;
 		hitstopTimer = 0;
 		hazardTimer = stage === 1 ? 12 : Math.max(4, 9 - stage * 0.8);
+		shieldTimer = 0;
+		rapidTimer = 0;
+		magnetTimer = 0;
+		squadLean = 0;
+		buffRing.visible = false;
 		setOverdriveVisual(false);
 		for (const popup of popupPool) {
 			popup.active = false;
@@ -2006,6 +2145,10 @@ export const createCrowdRunner = (
 				enemy.z >= PLAYER_Z - 0.9 &&
 				Math.abs(enemy.x - playerX) < contactRadius
 			) {
+				if (absorbWithShield(enemy.x, enemy.z)) {
+					enemies.splice(i, 1);
+					continue;
+				}
 				squad = Math.max(0, squad - enemy.damage);
 				hurtId += 1;
 				shake = Math.max(shake, 0.55);
@@ -2079,6 +2222,12 @@ export const createCrowdRunner = (
 				Math.abs(hazard.x - playerX) < 1.25
 			) {
 				hazard.hit = true;
+				if (absorbWithShield(hazard.x, hazard.z)) {
+					hazard.active = false;
+					writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+					dirty = true;
+					continue;
+				}
 				const loss = Math.min(squad, 1 + Math.floor(stage / 2));
 				squad = Math.max(0, squad - loss);
 				hurtId += 1;
@@ -2171,24 +2320,26 @@ export const createCrowdRunner = (
 			2.5,
 		);
 		if (Math.abs(playerX - slamLaneX) < SLAM_HIT_HALF_WIDTH) {
-			const slamDamage = Math.min(8, 3 + Math.floor(stage / 2));
-			squad = Math.max(0, squad - slamDamage);
-			hurtId += 1;
-			shake = Math.min(1.2, Math.max(shake, 0.95));
-			vibrate([32, 36, 32, 36, 52]);
-			spawnPopup(
-				`SLAM -${slamDamage}`,
-				playerX,
-				2.3,
-				PLAYER_Z - 1.2,
-				"#ff5c6c",
-				1.05,
-			);
-			if (squad <= 0) {
-				endStage("lost");
-				return;
+			if (!absorbWithShield(playerX, PLAYER_Z - 1.2)) {
+				const slamDamage = Math.min(8, 3 + Math.floor(stage / 2));
+				squad = Math.max(0, squad - slamDamage);
+				hurtId += 1;
+				shake = Math.min(1.2, Math.max(shake, 0.95));
+				vibrate([32, 36, 32, 36, 52]);
+				spawnPopup(
+					`SLAM -${slamDamage}`,
+					playerX,
+					2.3,
+					PLAYER_Z - 1.2,
+					"#ff5c6c",
+					1.05,
+				);
+				if (squad <= 0) {
+					endStage("lost");
+					return;
+				}
+				emitHud();
 			}
-			emitHud();
 		} else {
 			awardCoins(2);
 			registerCombo(1, 0.015);
@@ -2237,23 +2388,25 @@ export const createCrowdRunner = (
 			boss.attackTimer -= dt;
 			if (boss.attackTimer <= 0 && Math.abs(boss.x - playerX) < 2.3) {
 				boss.attackTimer = boss.enraged ? 0.85 : 1.1;
-				squad = Math.max(0, squad - 3);
-				hurtId += 1;
-				shake = Math.max(shake, 0.8);
-				sfx.hurt();
-				spawnParticles(
-					playerX,
-					0.8,
-					PLAYER_Z - 1,
-					16,
-					particleColors.red,
-					4.5,
-					3,
-				);
-				emitHud();
-				if (squad <= 0) {
-					endStage("lost");
-					return;
+				if (!absorbWithShield(playerX, boss.z)) {
+					squad = Math.max(0, squad - 3);
+					hurtId += 1;
+					shake = Math.max(shake, 0.8);
+					sfx.hurt();
+					spawnParticles(
+						playerX,
+						0.8,
+						PLAYER_Z - 1,
+						16,
+						particleColors.red,
+						4.5,
+						3,
+					);
+					emitHud();
+					if (squad <= 0) {
+						endStage("lost");
+						return;
+					}
 				}
 			}
 		}
@@ -2306,23 +2459,30 @@ export const createCrowdRunner = (
 		bossCore.rotation.y = elapsed * 1.8;
 	};
 
-	const updatePickups = (dt: number) => {
+	const updatePickups = (speed: number, dt: number) => {
+		const homingRadius =
+			magnetTimer > 0 ? MAGNET_PICKUP_RADIUS : PICKUP_HOMING_RADIUS;
 		for (let i = pickups.length - 1; i >= 0; i -= 1) {
 			const pickup = pickups[i];
 			if (!pickup) continue;
 			pickup.age += dt;
 			const dx = playerX - pickup.x;
-			const dz = PLAYER_Z - 0.4 - pickup.z;
-			const distance = Math.hypot(dx, dz);
-			if (distance < 0.55 || pickup.age > 2.6) {
-				collectPickup(pickup);
-				pickups.splice(i, 1);
-				continue;
+			if (Math.abs(dx) <= homingRadius) {
+				const dz = PLAYER_Z - 0.4 - pickup.z;
+				const distance = Math.hypot(dx, dz);
+				if (distance < 0.55 || pickup.age > 2.6) {
+					collectPickup(pickup);
+					pickups.splice(i, 1);
+					continue;
+				}
+				const pullSpeed = 16 + pickup.age * 12;
+				const stepLength = Math.min(distance, pullSpeed * dt);
+				pickup.x += (dx / distance) * stepLength;
+				pickup.z += (dz / distance) * stepLength;
+			} else {
+				pickup.z += speed * dt;
+				if (pickup.z > DESPAWN_Z) pickups.splice(i, 1);
 			}
-			const pullSpeed = 16 + pickup.age * 12;
-			const stepLength = Math.min(distance, pullSpeed * dt);
-			pickup.x += (dx / distance) * stepLength;
-			pickup.z += (dz / distance) * stepLength;
 		}
 	};
 
@@ -2501,6 +2661,9 @@ export const createCrowdRunner = (
 									sfx.barrel();
 									shake = Math.min(1.2, Math.max(shake, 0.32));
 									vibrate([18, 24, 30]);
+									if (Math.random() < POWERUP_DROP_BRUTE_CHANCE) {
+										spawnPowerupDrop(enemy.x, enemy.z);
+									}
 								} else if (isScout) {
 									spawnParticles(
 										enemy.x,
@@ -2684,6 +2847,9 @@ export const createCrowdRunner = (
 				emitHud();
 			}
 		}
+		if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+		if (rapidTimer > 0) rapidTimer = Math.max(0, rapidTimer - dt);
+		if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
 		popupCooldown = Math.max(0, popupCooldown - dt);
 		let move = 0;
 		if (keys.left) move -= 1;
@@ -2693,6 +2859,8 @@ export const createCrowdRunner = (
 		}
 		targetX = clamp(targetX, -PLAYER_LIMIT, PLAYER_LIMIT);
 		playerX += (targetX - playerX) * (1 - Math.exp(-dt * 12));
+		const leanTarget = move * 0.14 * (reducedMotion ? 0.35 : 1);
+		squadLean += (leanTarget - squadLean) * (1 - Math.exp(-dt * 12));
 
 		stageTime += dt;
 		const bossTime = bossTimeForStage(stage);
@@ -2720,7 +2888,11 @@ export const createCrowdRunner = (
 		}
 		if (!boss.active && stageTime >= bossTime) spawnBoss();
 
-		fireAccum += fireRate * (overdriveTimer > 0 ? OVERDRIVE_FIRE_MULT : 1) * dt;
+		fireAccum +=
+			fireRate *
+			(rapidTimer > 0 ? RAPID_FIRE_MULT : 1) *
+			(overdriveTimer > 0 ? OVERDRIVE_FIRE_MULT : 1) *
+			dt;
 		let volleys = Math.floor(fireAccum);
 		if (volleys > 0) {
 			fireAccum -= volleys;
@@ -2737,7 +2909,7 @@ export const createCrowdRunner = (
 		if (phase !== "playing") return;
 		updateBoss(dt);
 		if (phase !== "playing") return;
-		updatePickups(dt);
+		updatePickups(speed, dt);
 		updateBullets(dt);
 		if (phase !== "playing") return;
 
@@ -2799,17 +2971,76 @@ export const createCrowdRunner = (
 	const updateSquadMesh = (time: number) => {
 		const count = Math.min(Math.max(0, Math.floor(squad)), SQUAD_CAP);
 		squadMesh.count = count;
+		squadMesh.rotation.z = squadLean;
 		const halfColumns = (SQUAD_COLS - 1) / 2;
 		for (let i = 0; i < count; i += 1) {
 			const column = i % SQUAD_COLS;
 			const row = Math.floor(i / SQUAD_COLS);
-			const bob = Math.sin(time * 8 + i * 0.7) * 0.055;
-			const x = playerX + (column - halfColumns) * SQUAD_GAP_X;
-			const z = SQUAD_FRONT_Z + row * SQUAD_GAP_Z;
+			const phase = time * 8.6 + i * 0.47 + column * 0.18;
+			const bob = Math.sin(phase) * 0.065;
+			const stride = Math.cos(phase) * 0.03;
+			const sway = Math.sin(phase * 0.5) * 0.018;
+			const x = playerX + (column - halfColumns) * SQUAD_GAP_X + sway;
+			const z = SQUAD_FRONT_Z + row * SQUAD_GAP_Z + stride;
 			writeInstanceTransform(squadMatrixArray, i, x, 0.33 + bob, z, 1, 0);
 			writeInstanceTransform(shadowMatrixArray, i, x, 0.06, z, 0.32, 0);
 		}
 		squadMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updateBuffVisuals = () => {
+		const nextTint =
+			shieldTimer > 0
+				? 1
+				: rapidTimer > 0
+					? 2
+					: magnetTimer > 0
+						? 3
+						: overdriveTimer > 0
+							? 4
+							: 0;
+		if (nextTint !== squadTintState) {
+			squadTintState = nextTint;
+			if (nextTint === 1) {
+				squadMaterial.color.set("#66f2ff");
+				squadMaterial.emissive.set("#0e6f8a");
+				squadMaterial.emissiveIntensity = 0.5;
+			} else if (nextTint === 2) {
+				squadMaterial.color.set("#b6ff4a");
+				squadMaterial.emissive.set("#3a7a10");
+				squadMaterial.emissiveIntensity = 0.5;
+			} else if (nextTint === 3) {
+				squadMaterial.color.set("#c084fc");
+				squadMaterial.emissive.set("#4b1f8a");
+				squadMaterial.emissiveIntensity = 0.5;
+			} else if (nextTint === 4) {
+				squadMaterial.color.set("#ffd166");
+				squadMaterial.emissive.set("#b36b00");
+				squadMaterial.emissiveIntensity = 0.75;
+			} else {
+				squadMaterial.color.set("#2f6fff");
+				squadMaterial.emissive.set("#0b2f8a");
+				squadMaterial.emissiveIntensity = 0.5;
+			}
+		}
+		const shieldActive = shieldTimer > 0;
+		const magnetActive = magnetTimer > 0;
+		if (shieldActive || magnetActive) {
+			buffRing.visible = true;
+			buffRing.position.set(playerX, 0.09, SQUAD_FRONT_Z + 0.4);
+			const nextRing = shieldActive ? 1 : 2;
+			if (nextRing !== ringTintState) {
+				ringTintState = nextRing;
+				buffRingMaterial.color.set(shieldActive ? "#35e6ff" : "#c084fc");
+			}
+			const pulse = 1 + Math.sin(elapsed * (shieldActive ? 5.5 : 3.5)) * 0.05;
+			if (shieldActive) buffRing.scale.set(1.22 * pulse, 1, 0.8 * pulse);
+			else buffRing.scale.set(1.7 * pulse, 1, 1.15 * pulse);
+			buffRingMaterial.opacity =
+				0.5 + Math.sin(elapsed * (shieldActive ? 5.5 : 3.5)) * 0.16;
+		} else {
+			buffRing.visible = false;
+		}
 	};
 
 	const updateEnemyMesh = () => {
@@ -2905,17 +3136,24 @@ export const createCrowdRunner = (
 		for (let i = 0; i < count; i += 1) {
 			const pickup = pickups[i];
 			if (!pickup) continue;
+			const powerup =
+				pickup.kind === "shield" ||
+				pickup.kind === "rapid" ||
+				pickup.kind === "magnet";
+			const baseScale = pickup.kind === "weapon" ? 1.5 : powerup ? 1.55 : 1.1;
 			writeInstanceTransform(
 				pickupMatrixArray,
 				i,
 				pickup.x,
-				1.0 + Math.sin(elapsed * 6 + i) * 0.15,
+				1.0 + Math.sin(elapsed * (powerup ? 7 : 6) + i) * 0.15,
 				pickup.z,
-				pickup.kind === "weapon" ? 1.5 : 1.1,
-				elapsed * 4 + i,
+				baseScale,
+				elapsed * (powerup ? 5.5 : 4) + i,
 			);
+			pickupMesh.setColorAt(i, pickupColors[pickup.kind]);
 		}
 		pickupMesh.instanceMatrix.needsUpdate = true;
+		if (pickupMesh.instanceColor) pickupMesh.instanceColor.needsUpdate = true;
 	};
 
 	const pauseGame = () => {
@@ -2985,6 +3223,7 @@ export const createCrowdRunner = (
 		updateMuzzleFlashes(dt);
 		updateCamera(dt);
 		updateSquadMesh(elapsed);
+		updateBuffVisuals();
 		updateEnemyMesh();
 		updateBulletMesh();
 		updatePickupMesh();
