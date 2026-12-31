@@ -4933,6 +4933,21 @@ export const createCrowdRunner = (
 		treeMesh.instanceMatrix.needsUpdate = true;
 	};
 
+	const cuePowerupEnd = (label: string, accent: string, tint: THREE.Color) => {
+		spawnPopup(label, playerX, 2.1, PLAYER_Z - 1.1, accent, 0.9);
+		spawnParticles(
+			playerX,
+			1,
+			PLAYER_Z - 0.7,
+			reducedMotion ? 4 : 10,
+			tint,
+			3.2,
+			2,
+		);
+		raiseShake(0.1);
+		emitHud();
+	};
+
 	const updatePlaying = (dt: number) => {
 		const speed = 14 + Math.min(stage, 8) * 0.7;
 		if (comboTimer > 0) {
@@ -4968,9 +4983,24 @@ export const createCrowdRunner = (
 				emitHud();
 			}
 		}
-		if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
-		if (rapidTimer > 0) rapidTimer = Math.max(0, rapidTimer - dt);
-		if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
+		if (shieldTimer > 0) {
+			shieldTimer = Math.max(0, shieldTimer - dt);
+			if (shieldTimer === 0) {
+				cuePowerupEnd("SHIELD END", "#35e6ff", particleColors.cyan);
+			}
+		}
+		if (rapidTimer > 0) {
+			rapidTimer = Math.max(0, rapidTimer - dt);
+			if (rapidTimer === 0) {
+				cuePowerupEnd("RAPID END", "#b6ff4a", particleColors.lime);
+			}
+		}
+		if (magnetTimer > 0) {
+			magnetTimer = Math.max(0, magnetTimer - dt);
+			if (magnetTimer === 0) {
+				cuePowerupEnd("MAGNET END", "#c084fc", particleColors.violet);
+			}
+		}
 		popupCooldown = Math.max(0, popupCooldown - dt);
 		if (squadEvolveTimer > 0) {
 			squadEvolveTimer = Math.max(0, squadEvolveTimer - dt);
