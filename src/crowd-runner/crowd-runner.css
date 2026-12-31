@@ -107,8 +107,10 @@ body,
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	padding: clamp(14px, 2vw, 20px) clamp(10px, 1.8vw, 18px)
-		clamp(10px, 1.8vw, 18px);
+	padding: max(clamp(14px, 2vw, 20px), env(safe-area-inset-top))
+		max(clamp(10px, 1.8vw, 18px), env(safe-area-inset-right))
+		max(clamp(10px, 1.8vw, 18px), env(safe-area-inset-bottom))
+		max(clamp(10px, 1.8vw, 18px), env(safe-area-inset-left));
 	pointer-events: none;
 }
 
@@ -774,9 +776,17 @@ body,
 
 .crowd-banner {
 	position: absolute;
-	top: clamp(112px, 16vh, 150px);
+	top: calc(clamp(112px, 16vh, 150px) + env(safe-area-inset-top));
 	left: 50%;
 	transform: translateX(-50%);
+	max-width: calc(
+		100% -
+		24px -
+		env(safe-area-inset-left) -
+		env(safe-area-inset-right)
+	);
+	overflow: hidden;
+	text-overflow: ellipsis;
 	padding: 9px 18px;
 	border-radius: 999px;
 	border: 1px solid rgba(127, 227, 255, 0.65);
@@ -798,13 +808,18 @@ body,
 .crowd-badge-toast {
 	position: absolute;
 	left: 50%;
-	bottom: clamp(18px, 4vh, 32px);
+	bottom: max(clamp(18px, 4vh, 32px), calc(env(safe-area-inset-bottom) + 12px));
 	z-index: 4;
 	transform: translateX(-50%);
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	max-width: calc(100% - 24px);
+	max-width: calc(
+		100% -
+		24px -
+		env(safe-area-inset-left) -
+		env(safe-area-inset-right)
+	);
 	padding: 8px 16px;
 	border-radius: 999px;
 	border: 1px solid rgba(255, 226, 122, 0.8);
@@ -889,7 +904,10 @@ body,
 	border: 0;
 	color: var(--crowd-text);
 	overflow: auto;
-	padding: clamp(14px, 3vw, 28px);
+	padding: max(clamp(14px, 3vw, 28px), env(safe-area-inset-top))
+		max(clamp(14px, 3vw, 28px), env(safe-area-inset-right))
+		max(clamp(14px, 3vw, 28px), env(safe-area-inset-bottom))
+		max(clamp(14px, 3vw, 28px), env(safe-area-inset-left));
 	background: radial-gradient(
 		circle at 50% 35%,
 		rgba(7, 20, 44, 0.28),
@@ -901,7 +919,10 @@ body,
 
 .crowd-card {
 	width: min(560px, 100%);
-	max-height: calc(100dvh - 36px);
+	max-height: min(
+		calc(100dvh - 36px),
+		calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)
+	);
 	overflow: auto;
 	padding: clamp(20px, 4vw, 34px);
 	border-radius: 26px;
@@ -1732,7 +1753,9 @@ body,
 
 	.crowd-hud {
 		gap: 6px;
-		padding: 12px 8px 8px;
+		padding: max(12px, env(safe-area-inset-top))
+			max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+			max(8px, env(safe-area-inset-left));
 	}
 
 	.crowd-status {
@@ -1823,7 +1846,7 @@ body,
 	}
 
 	.crowd-banner {
-		top: 196px;
+		top: calc(196px + env(safe-area-inset-top));
 		font-size: 14px;
 		padding: 8px 14px;
 	}
@@ -1874,7 +1897,10 @@ body,
 @media (max-height: 700px) {
 	.crowd-overlay {
 		place-items: start center;
-		padding: 12px;
+		padding: max(12px, env(safe-area-inset-top))
+			max(12px, env(safe-area-inset-right))
+			max(12px, env(safe-area-inset-bottom))
+			max(12px, env(safe-area-inset-left));
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
@@ -1899,7 +1925,9 @@ body,
 
 @media (max-height: 520px) {
 	.crowd-overlay {
-		padding: 8px;
+		padding: max(8px, env(safe-area-inset-top))
+			max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+			max(8px, env(safe-area-inset-left));
 	}
 
 	.crowd-card {
