@@ -3974,7 +3974,7 @@ export const createCrowdRunner = (
 	};
 
 	const startRun = (startStage = 1) => {
-		if (phase === "playing" && finaleTimer <= 0) return;
+		if (phase === "playing") return;
 		if (phase === "paused") {
 			const earnedCoins = pendingCoins;
 			pendingCoins = 0;
@@ -5920,7 +5920,14 @@ export const createCrowdRunner = (
 			return;
 		}
 		if (event.code === "KeyR") {
-			if (phase !== "playing" || finaleTimer > 0) startRun();
+			if (phase === "playing") {
+				if (finaleTimer > 0) {
+					finaleTimer = 0;
+					endStage("won");
+				}
+				return;
+			}
+			startRun();
 		}
 	};
 
