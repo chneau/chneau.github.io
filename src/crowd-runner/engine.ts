@@ -4355,11 +4355,14 @@ export const createCrowdRunner = (
 		boss.group.position.set(boss.x, 0, boss.z);
 		boss.group.rotation.y =
 			Math.sin(elapsed * (boss.enraged ? 2.1 : 1.5)) * 0.25;
-		const pulse =
-			1 +
-			(reducedMotion ? 0 : boss.flash * 0.06) +
-			(boss.enraged ? Math.sin(elapsed * 9) * 0.03 : 0);
-		boss.group.scale.set(pulse, pulse, pulse);
+		const basePulse = 1 + (boss.enraged ? Math.sin(elapsed * 9) * 0.03 : 0);
+		const hitStretch = reducedMotion ? 0 : boss.flash * 0.09;
+		const hitSquash = reducedMotion ? 0 : boss.flash * 0.035;
+		boss.group.scale.set(
+			basePulse * (1 - hitSquash),
+			basePulse * (1 + hitStretch),
+			basePulse * (1 - hitSquash),
+		);
 		boss.bodyMaterial.emissive
 			.copy(boss.enraged ? BOSS_PHASE_TWO_EMISSIVE : BOSS_BASE_EMISSIVE)
 			.lerp(BOSS_HIT_FLASH_EMISSIVE, boss.flash);
