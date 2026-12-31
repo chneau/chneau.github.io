@@ -10,6 +10,8 @@ export type Sfx = {
 	pickup: () => void;
 	overdrive: () => void;
 	evolve: () => void;
+	slamWarn: () => void;
+	slam: () => void;
 	win: () => void;
 	lose: () => void;
 	dispose: () => void;
@@ -163,6 +165,16 @@ export const createSfx = (): Sfx => {
 		tone(783.99, 1046.5, 0.16, "triangle", 0.1, 0.14);
 	};
 
+	const slamWarn = () => {
+		tone(240, 240, 0.12, "square", 0.05);
+		tone(240, 240, 0.12, "square", 0.05, 0.2);
+	};
+
+	const slam = () => {
+		burst(0.34, 0.2, 240);
+		tone(150, 48, 0.34, "sawtooth", 0.1);
+	};
+
 	const win = () => {
 		tone(523.25, 523.25, 0.16, "triangle", 0.1);
 		tone(659.25, 659.25, 0.16, "triangle", 0.1, 0.12);
@@ -200,6 +212,8 @@ export const createSfx = (): Sfx => {
 		pickup,
 		overdrive,
 		evolve,
+		slamWarn,
+		slam,
 		win,
 		lose,
 		dispose,

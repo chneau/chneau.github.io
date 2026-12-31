@@ -1,3 +1,10 @@
+import {
+	META_BASE_DAMAGE,
+	META_BASE_FIRE_RATE,
+	META_BASE_SQUAD,
+	type MetaUpgradeLevels,
+} from "./meta";
+
 export type GamePhase = "ready" | "playing" | "won" | "lost";
 
 export type WeaponTier = 0 | 1 | 2 | 3;
@@ -30,12 +37,14 @@ export type HudState = {
 	weaponTier: WeaponTier;
 	stageProgress: number;
 	biome: string;
+	pendingCoins: number;
 };
 
 export type StageResult = {
 	outcome: "won" | "lost";
 	stage: number;
 	score: number;
+	coins: number;
 };
 
 export type CrowdRunnerOptions = {
@@ -49,6 +58,7 @@ export type CrowdRunnerHandle = {
 	nextStage: () => void;
 	restartRun: () => void;
 	setMuted: (muted: boolean) => void;
+	setUpgrades: (upgrades: MetaUpgradeLevels) => void;
 	dispose: () => void;
 };
 
@@ -56,9 +66,9 @@ export const INITIAL_HUD: HudState = {
 	phase: "ready",
 	stage: 1,
 	score: 0,
-	squad: 12,
-	fireRate: 3.5,
-	damage: 1,
+	squad: META_BASE_SQUAD,
+	fireRate: META_BASE_FIRE_RATE,
+	damage: META_BASE_DAMAGE,
 	bossHp: 0,
 	bossMaxHp: 0,
 	bossActive: false,
@@ -73,4 +83,5 @@ export const INITIAL_HUD: HudState = {
 	weaponTier: 0,
 	stageProgress: 0,
 	biome: "Sunny Meadow",
+	pendingCoins: 0,
 };

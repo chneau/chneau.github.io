@@ -2,11 +2,19 @@ import { Button } from "@mantine/core";
 import { Home, Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
 import { HeaderAction } from "../shared";
+import {
+	META_MAX_LEVEL,
+	META_UPGRADES,
+	type MetaUpgradeId,
+	type MetaUpgradeLevels,
+	metaUpgradeCost,
+} from "./meta";
 import { type HudState, WEAPON_TIER_NAMES } from "./types";
 
 type CrowdHudProps = {
 	hud: HudState;
 	highScore: number;
+	coins: number;
 	muted: boolean;
 	onToggleMute: () => void;
 };
@@ -15,9 +23,12 @@ type CrowdOverlayProps = {
 	hud: HudState;
 	bestStage: number;
 	highScore: number;
+	coins: number;
+	levels: MetaUpgradeLevels;
 	onStart: () => void;
 	onNextStage: () => void;
 	onRestart: () => void;
+	onBuyUpgrade: (id: MetaUpgradeId) => void;
 };
 
 type StatChipProps = {
@@ -59,7 +70,13 @@ const StageProgress = ({
 	);
 };
 
-const HudTopBar = ({ hud, highScore, muted, onToggleMute }: CrowdHudProps) => {
+const HudTopBar = ({
+	hud,
+	highScore,
+	coins,
+	muted,
+	onToggleMute,
+}: CrowdHudProps) => {
 	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
 	return (
 		<div className="crowd-top">
@@ -79,6 +96,11 @@ const HudTopBar = ({ hud, highScore, muted, onToggleMute }: CrowdHudProps) => {
 					value={hud.score}
 					className="crowd-chip--score"
 				/>
+				<StatChip
+					label="Coins"
+					value={coins + hud.pendingCoins}
+					className="crowd-chip--coins"
+				/>
 				<StatChip label="Best" value={highScore} className="crowd-chip--best" />
 			</div>
 			<div className="crowd-group crowd-group--actions">
@@ -94,7 +116,7 @@ const HudTopBar = ({ hud, highScore, muted, onToggleMute }: CrowdHudProps) => {
 				/>
 				<StatChip
 					label="Damage"
-					value={hud.damage.toFixed(1)}
+					value={hud.damage.toFixed(2)}
 					className="crowd-chip--damage"
 				/>
 				<StatChip
@@ -190,6 +212,7 @@ const BossBar = ({ hud }: { hud: HudState }) => {
 export const CrowdHud = ({
 	hud,
 	highScore,
+	coins,
 	muted,
 	onToggleMute,
 }: CrowdHudProps) => (
@@ -202,6 +225,7 @@ export const CrowdHud = ({
 		<HudTopBar
 			hud={hud}
 			highScore={highScore}
+			coins={coins}
 			muted={muted}
 			onToggleMute={onToggleMute}
 		/>
@@ -212,6 +236,49 @@ export const CrowdHud = ({
 				{hud.toast}
 			</div>
 		) : null}
+	</div>
+);
+
+const MetaUpgradePanel = ({
+	coins,
+	levels,
+	onBuyUpgrade,
+}: {
+	coins: number;
+	levels: MetaUpgradeLevels;
+	onBuyUpgrade: (id: MetaUpgradeId) => void;
+}) => (
+	<div className="crowd-meta">
+		<div className="crowd-meta__head">
+			<span>Meta upgrades</span>
+			<span className="crowd-meta__coins">
+				<span className="crowd-coin" aria-hidden="true" /> {coins} coins
+			</span>
+		</div>
+		<div className="crowd-meta__grid">
+			{META_UPGRADES.map((upgrade) => {
+				const level = levels[upgrade.id];
+				const maxed = level >= META_MAX_LEVEL;
+				const cost = metaUpgradeCost(upgrade.id, level);
+				const affordable = !maxed && coins >= cost;
+				return (
+					<button
+						key={upgrade.id}
+						type="button"
+						className="crowd-upgrade"
+						disabled={!affordable}
+						onClick={() => onBuyUpgrade(upgrade.id)}
+					>
+						<span className="crowd-upgrade__label">{upgrade.label}</span>
+						<span className="crowd-upgrade__level">Lv {level}</span>
+						<span className="crowd-upgrade__gain">{upgrade.gain}</span>
+						<span className="crowd-upgrade__cost">
+							{maxed ? "Max" : `${cost} coins`}
+						</span>
+					</button>
+				);
+			})}
+		</div>
 	</div>
 );
 
@@ -241,11 +308,17 @@ const OverlayAction = ({
 const ReadyOverlay = ({
 	bestStage,
 	highScore,
+	coins,
+	levels,
 	onStart,
+	onBuyUpgrade,
 }: {
 	bestStage: number;
 	highScore: number;
+	coins: number;
+	levels: MetaUpgradeLevels;
 	onStart: () => void;
+	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
 	<>
 		<p className="crowd-card__eyebrow">Auto-shooter lane run</p>
@@ -254,6 +327,11 @@ const ReadyOverlay = ({
 			Steer a growing squad down the lane, shoot gates before you pass them and
 			topple the stage boss.
 		</p>
+		<MetaUpgradePanel
+			coins={coins}
+			levels={levels}
+			onBuyUpgrade={onBuyUpgrade}
+		/>
 		<ul className="crowd-guide">
 			<li>
 				<strong>Steer</strong>
@@ -328,12 +406,18 @@ const WonOverlay = ({
 	hud,
 	bestStage,
 	highScore,
+	coins,
+	levels,
 	onNextStage,
+	onBuyUpgrade,
 }: {
 	hud: HudState;
 	bestStage: number;
 	highScore: number;
+	coins: number;
+	levels: MetaUpgradeLevels;
 	onNextStage: () => void;
+	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
 	<>
 		<p className="crowd-card__eyebrow">Stage {hud.stage} cleared</p>
@@ -347,6 +431,11 @@ const WonOverlay = ({
 			squad={hud.squad}
 			bestStage={bestStage}
 			highScore={highScore}
+		/>
+		<MetaUpgradePanel
+			coins={coins}
+			levels={levels}
+			onBuyUpgrade={onBuyUpgrade}
 		/>
 		<OverlayAction
 			label="Next stage"
@@ -364,12 +453,18 @@ const LostOverlay = ({
 	hud,
 	bestStage,
 	highScore,
+	coins,
+	levels,
 	onRestart,
+	onBuyUpgrade,
 }: {
 	hud: HudState;
 	bestStage: number;
 	highScore: number;
+	coins: number;
+	levels: MetaUpgradeLevels;
 	onRestart: () => void;
+	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
 	<>
 		<p className="crowd-card__eyebrow">Stage {hud.stage}</p>
@@ -378,6 +473,11 @@ const LostOverlay = ({
 			Strengthen the squad through gates and cores, then go again.
 		</p>
 		<ScoreStats score={hud.score} bestStage={bestStage} highScore={highScore} />
+		<MetaUpgradePanel
+			coins={coins}
+			levels={levels}
+			onBuyUpgrade={onBuyUpgrade}
+		/>
 		<OverlayAction
 			label="Try again"
 			hint={
@@ -394,9 +494,12 @@ export const CrowdOverlay = ({
 	hud,
 	bestStage,
 	highScore,
+	coins,
+	levels,
 	onStart,
 	onNextStage,
 	onRestart,
+	onBuyUpgrade,
 }: CrowdOverlayProps) => {
 	if (hud.phase === "playing") return null;
 	return (
@@ -410,7 +513,10 @@ export const CrowdOverlay = ({
 					<ReadyOverlay
 						bestStage={bestStage}
 						highScore={highScore}
+						coins={coins}
+						levels={levels}
 						onStart={onStart}
+						onBuyUpgrade={onBuyUpgrade}
 					/>
 				) : null}
 				{hud.phase === "won" ? (
@@ -418,7 +524,10 @@ export const CrowdOverlay = ({
 						hud={hud}
 						bestStage={bestStage}
 						highScore={highScore}
+						coins={coins}
+						levels={levels}
 						onNextStage={onNextStage}
+						onBuyUpgrade={onBuyUpgrade}
 					/>
 				) : null}
 				{hud.phase === "lost" ? (
@@ -426,7 +535,10 @@ export const CrowdOverlay = ({
 						hud={hud}
 						bestStage={bestStage}
 						highScore={highScore}
+						coins={coins}
+						levels={levels}
 						onRestart={onRestart}
+						onBuyUpgrade={onBuyUpgrade}
 					/>
 				) : null}
 			</div>

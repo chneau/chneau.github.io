@@ -3,6 +3,18 @@ import { prefersReducedMotion } from "../shared";
 import { createSfx } from "./audio";
 import { biomeForStage } from "./biomes";
 import {
+	META_BASE_DAMAGE,
+	META_BASE_FIRE_RATE,
+	META_BASE_SQUAD,
+	META_DAMAGE_STEP,
+	META_FIRE_RATE_STEP,
+	META_SQUAD_STEP,
+	type MetaUpgradeLevels,
+	metaStartDamage,
+	metaStartFireRate,
+	metaStartSquad,
+} from "./meta";
+import {
 	type CrowdRunnerHandle,
 	type CrowdRunnerOptions,
 	type GamePhase,
@@ -37,9 +49,12 @@ const TRIPLE_POINTS = 9;
 const HEAVY_POINTS = 16;
 const BASE_FOV = 56;
 const OVERDRIVE_FOV_KICK = 5;
-const START_SQUAD = 12;
-const BASE_FIRE_RATE = 3.5;
-const BASE_DAMAGE = 1;
+const HAZARD_CAP = 8;
+const SLAM_LANE_WIDTH = 1.8;
+const SLAM_LANE_LENGTH = 90;
+const SLAM_TELEGRAPH_DURATION = 1.15;
+const SLAM_FLASH_DURATION = 0.28;
+const SLAM_HIT_HALF_WIDTH = 1.2;
 const MIN_FIRE_RATE = 1;
 const MAX_FIRE_RATE = 12;
 const MIN_DAMAGE = 0.5;
@@ -149,8 +164,21 @@ type Boss = {
 	flash: number;
 	attackTimer: number;
 	minionTimer: number;
+	slamTimer: number;
+	enraged: boolean;
 	group: THREE.Group;
 	bodyMaterial: THREE.MeshStandardMaterial;
+};
+
+type Hazard = {
+	active: boolean;
+	x: number;
+	z: number;
+	centerX: number;
+	amplitude: number;
+	slideSpeed: number;
+	phase: number;
+	hit: boolean;
 };
 
 const OTHER_REWARDS: readonly PickupKind[] = [
@@ -452,6 +480,34 @@ export const createCrowdRunner = (
 	const pickupMatrixArray = pickupMesh.instanceMatrix.array;
 	scene.add(pickupMesh);
 
+	const hazardGeometry = makeGeometry(new THREE.BoxGeometry(1.6, 0.5, 0.42));
+	const hazardMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffffff,
+			emissive: 0x5a2200,
+			emissiveIntensity: 0.45,
+			roughness: 0.55,
+		}),
+	);
+	const hazardMesh = new THREE.InstancedMesh(
+		hazardGeometry,
+		hazardMaterial,
+		HAZARD_CAP,
+	);
+	hazardMesh.frustumCulled = false;
+	hazardMesh.count = HAZARD_CAP;
+	const hazardMatrixArray = hazardMesh.instanceMatrix.array;
+	for (let i = 0; i < HAZARD_CAP; i += 1) {
+		writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+		hazardMesh.setColorAt(
+			i,
+			tempColor.set(i % 2 === 0 ? "#ff8a1f" : "#ffd166"),
+		);
+	}
+	hazardMesh.instanceMatrix.needsUpdate = true;
+	if (hazardMesh.instanceColor) hazardMesh.instanceColor.needsUpdate = true;
+	scene.add(hazardMesh);
+
 	const gatePanelGeometry = makeGeometry(
 		new THREE.BoxGeometry(GATE_HALF_WIDTH * 2, 2.0, 0.22),
 	);
@@ -519,6 +575,50 @@ export const createCrowdRunner = (
 	bossGroup.visible = false;
 	scene.add(bossGroup);
 
+	const slamLaneGeometry = makeGeometry(
+		new THREE.PlaneGeometry(SLAM_LANE_WIDTH, SLAM_LANE_LENGTH),
+	);
+	const slamEdgeGeometry = makeGeometry(
+		new THREE.PlaneGeometry(0.1, SLAM_LANE_LENGTH),
+	);
+	const slamLaneFillMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xff3b30,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			side: THREE.DoubleSide,
+		}),
+	);
+	const slamLaneEdgeMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xff5c6c,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			side: THREE.DoubleSide,
+		}),
+	);
+	const slamLaneGroup = new THREE.Group();
+	slamLaneGroup.position.set(0, 0, -35);
+	const slamLaneFill = new THREE.Mesh(slamLaneGeometry, slamLaneFillMaterial);
+	slamLaneFill.rotation.x = -Math.PI / 2;
+	slamLaneFill.position.y = 0.09;
+	slamLaneFill.renderOrder = 1;
+	slamLaneGroup.add(slamLaneFill);
+	const slamEdgeLeft = new THREE.Mesh(slamEdgeGeometry, slamLaneEdgeMaterial);
+	slamEdgeLeft.rotation.x = -Math.PI / 2;
+	slamEdgeLeft.position.set(-SLAM_LANE_WIDTH / 2, 0.1, 0);
+	slamEdgeLeft.renderOrder = 2;
+	slamLaneGroup.add(slamEdgeLeft);
+	const slamEdgeRight = new THREE.Mesh(slamEdgeGeometry, slamLaneEdgeMaterial);
+	slamEdgeRight.rotation.x = -Math.PI / 2;
+	slamEdgeRight.position.set(SLAM_LANE_WIDTH / 2, 0.1, 0);
+	slamEdgeRight.renderOrder = 2;
+	slamLaneGroup.add(slamEdgeRight);
+	slamLaneGroup.visible = false;
+	scene.add(slamLaneGroup);
+
 	const boss: Boss = {
 		active: false,
 		x: 0,
@@ -529,6 +629,8 @@ export const createCrowdRunner = (
 		flash: 0,
 		attackTimer: 0,
 		minionTimer: 0,
+		slamTimer: 0,
+		enraged: false,
 		group: bossGroup,
 		bodyMaterial: bossBodyMaterial,
 	};
@@ -732,9 +834,16 @@ export const createCrowdRunner = (
 	let phase: GamePhase = "ready";
 	let stage = 1;
 	let score = 0;
-	let squad = START_SQUAD;
-	let fireRate = BASE_FIRE_RATE;
-	let damage = BASE_DAMAGE;
+	let squad = META_BASE_SQUAD;
+	let fireRate = META_BASE_FIRE_RATE;
+	let damage = META_BASE_DAMAGE;
+	let pendingCoins = 0;
+	let hitstopTimer = 0;
+	let slamTelegraphTimer = 0;
+	let slamFlashTimer = 0;
+	let slamLaneX = 0;
+	let hazardTimer = 0;
+	let upgrades: MetaUpgradeLevels = { squad: 0, fireRate: 0, damage: 0 };
 	let playerX = 0;
 	let targetX = 0;
 	let elapsed = 0;
@@ -776,6 +885,19 @@ export const createCrowdRunner = (
 	const gates: Gate[] = [];
 	const barrels: Barrel[] = [];
 	const pickups: Pickup[] = [];
+	const hazards: Hazard[] = [];
+	for (let i = 0; i < HAZARD_CAP; i += 1) {
+		hazards.push({
+			active: false,
+			x: 0,
+			z: 0,
+			centerX: 0,
+			amplitude: 1.5,
+			slideSpeed: 1.4,
+			phase: 0,
+			hit: false,
+		});
+	}
 
 	const emitHud = () => {
 		const stageProgress =
@@ -811,6 +933,7 @@ export const createCrowdRunner = (
 			weaponTier,
 			stageProgress,
 			biome: biomeForStage(stage).name,
+			pendingCoins,
 		});
 	};
 
@@ -1186,6 +1309,7 @@ export const createCrowdRunner = (
 			(12 + stage * 3) * (special ? 2 : 1) * comboBoost(),
 		);
 		score += gained;
+		pendingCoins += special ? 10 : 4;
 		spawnPopup(
 			special ? "CORE OPEN" : `+${gained}`,
 			barrel.x,
@@ -1271,6 +1395,7 @@ export const createCrowdRunner = (
 
 	const spawnBoss = () => {
 		boss.active = true;
+		boss.enraged = false;
 		boss.maxHp = Math.round(700 * 1.55 ** (stage - 1) + stage * 120);
 		boss.hp = boss.maxHp;
 		boss.x = 0;
@@ -1279,6 +1404,13 @@ export const createCrowdRunner = (
 		boss.flash = 0;
 		boss.attackTimer = 0;
 		boss.minionTimer = 2.4;
+		boss.slamTimer = 1.8;
+		boss.bodyMaterial.color.set("#8f1d33");
+		boss.bodyMaterial.emissive.set("#3a0714");
+		boss.bodyMaterial.emissiveIntensity = 0.55;
+		slamTelegraphTimer = 0;
+		slamFlashTimer = 0;
+		slamLaneGroup.visible = false;
 		boss.group.visible = true;
 		boss.group.position.set(boss.x, 0, boss.z);
 		boss.group.scale.setScalar(1);
@@ -1383,8 +1515,14 @@ export const createCrowdRunner = (
 
 	const endStage = (outcome: "won" | "lost") => {
 		if (phase !== "playing") return;
+		const earnedCoins = pendingCoins;
+		pendingCoins = 0;
 		phase = outcome === "won" ? "won" : "lost";
 		overdriveTimer = 0;
+		hitstopTimer = 0;
+		slamTelegraphTimer = 0;
+		slamFlashTimer = 0;
+		slamLaneGroup.visible = false;
 		setOverdriveVisual(false);
 		if (outcome === "won") {
 			score += 250 + stage * 150;
@@ -1394,7 +1532,12 @@ export const createCrowdRunner = (
 			sfx.lose();
 		}
 		emitHud();
-		const result: StageResult = { outcome, stage, score: Math.floor(score) };
+		const result: StageResult = {
+			outcome,
+			stage,
+			score: Math.floor(score),
+			coins: earnedCoins,
+		};
 		options.onStageEnd(result);
 	};
 
@@ -1414,7 +1557,25 @@ export const createCrowdRunner = (
 		boss.hp = 0;
 		boss.maxHp = 0;
 		boss.flash = 0;
+		boss.enraged = false;
+		boss.slamTimer = 0;
+		boss.bodyMaterial.color.set("#8f1d33");
+		boss.bodyMaterial.emissive.set("#3a0714");
+		boss.bodyMaterial.emissiveIntensity = 0.55;
 		boss.group.visible = false;
+		slamTelegraphTimer = 0;
+		slamFlashTimer = 0;
+		slamLaneGroup.visible = false;
+		for (let i = 0; i < HAZARD_CAP; i += 1) {
+			const hazard = hazards[i];
+			if (!hazard) continue;
+			if (hazard.active) {
+				hazard.active = false;
+				hazard.hit = false;
+				writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+				hazardMesh.instanceMatrix.needsUpdate = true;
+			}
+		}
 	};
 
 	const beginStage = () => {
@@ -1431,6 +1592,8 @@ export const createCrowdRunner = (
 		fever = 0;
 		overdriveTimer = 0;
 		popupCooldown = 0;
+		hitstopTimer = 0;
+		hazardTimer = stage === 1 ? 12 : Math.max(4, 9 - stage * 0.8);
 		setOverdriveVisual(false);
 		for (const popup of popupPool) {
 			popup.active = false;
@@ -1449,9 +1612,10 @@ export const createCrowdRunner = (
 	const startRun = () => {
 		stage = 1;
 		score = 0;
-		squad = START_SQUAD;
-		fireRate = BASE_FIRE_RATE;
-		damage = BASE_DAMAGE;
+		squad = metaStartSquad(upgrades);
+		fireRate = metaStartFireRate(upgrades);
+		damage = metaStartDamage(upgrades);
+		pendingCoins = 0;
 		weaponTier = 0;
 		weaponPoints = 0;
 		specialCrateCounter = 0;
@@ -1473,6 +1637,36 @@ export const createCrowdRunner = (
 		keys.right = false;
 		beginStage();
 		showToast(`Stage ${stage} · ${biomeForStage(stage).name}`);
+	};
+
+	const setUpgrades = (levels: MetaUpgradeLevels) => {
+		const previous = upgrades;
+		upgrades = levels;
+		if (phase === "ready") {
+			squad = metaStartSquad(levels);
+			fireRate = metaStartFireRate(levels);
+			damage = metaStartDamage(levels);
+			emitHud();
+			return;
+		}
+		if (phase === "won") {
+			const squadGain = Math.max(0, levels.squad - previous.squad);
+			const rateGain = Math.max(0, levels.fireRate - previous.fireRate);
+			const damageGain = Math.max(0, levels.damage - previous.damage);
+			if (squadGain > 0) {
+				squad = Math.min(SQUAD_CAP, squad + squadGain * META_SQUAD_STEP);
+			}
+			if (rateGain > 0) {
+				fireRate = Math.min(
+					MAX_FIRE_RATE,
+					fireRate + rateGain * META_FIRE_RATE_STEP,
+				);
+			}
+			if (damageGain > 0) {
+				damage = Math.min(MAX_DAMAGE, damage + damageGain * META_DAMAGE_STEP);
+			}
+			if (squadGain > 0 || rateGain > 0 || damageGain > 0) emitHud();
+		}
 	};
 
 	const spawnBullet = (
@@ -1598,17 +1792,216 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const spawnHazard = () => {
+		let slot = -1;
+		for (let i = 0; i < HAZARD_CAP; i += 1) {
+			const hazard = hazards[i];
+			if (hazard && !hazard.active) {
+				slot = i;
+				break;
+			}
+		}
+		if (slot < 0) return;
+		const hazard = hazards[slot];
+		if (!hazard) return;
+		hazard.active = true;
+		hazard.hit = false;
+		hazard.z = SPAWN_Z - Math.random() * 6;
+		hazard.centerX = (Math.random() * 2 - 1) * 1.1;
+		hazard.amplitude = 1.1 + Math.random() * 1.2;
+		hazard.slideSpeed = 1.1 + Math.random() * 0.9;
+		hazard.phase = Math.random() * Math.PI * 2;
+		hazard.x = clamp(
+			hazard.centerX + Math.sin(hazard.phase) * hazard.amplitude,
+			-3.0,
+			3.0,
+		);
+		writeInstanceTransform(
+			hazardMatrixArray,
+			slot,
+			hazard.x,
+			0.3,
+			hazard.z,
+			1,
+			0,
+		);
+		hazardMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const updateHazards = (speed: number, dt: number) => {
+		let dirty = false;
+		for (let i = 0; i < HAZARD_CAP; i += 1) {
+			const hazard = hazards[i];
+			if (!hazard?.active) continue;
+			hazard.z += speed * dt;
+			hazard.x = clamp(
+				hazard.centerX +
+					Math.sin(elapsed * hazard.slideSpeed + hazard.phase) *
+						hazard.amplitude,
+				-3.0,
+				3.0,
+			);
+			if (
+				!hazard.hit &&
+				hazard.z >= PLAYER_Z - 0.9 &&
+				hazard.z <= PLAYER_Z + 1.2 &&
+				Math.abs(hazard.x - playerX) < 1.25
+			) {
+				hazard.hit = true;
+				const loss = Math.min(squad, 1 + Math.floor(stage / 2));
+				squad = Math.max(0, squad - loss);
+				hurtId += 1;
+				shake = Math.min(1.2, Math.max(shake, 0.55));
+				sfx.hurt();
+				spawnParticles(
+					hazard.x,
+					0.5,
+					hazard.z,
+					16,
+					particleColors.orange,
+					4.6,
+					2.8,
+				);
+				spawnPopup(
+					`-${loss} SQUAD`,
+					playerX,
+					2.0,
+					PLAYER_Z - 0.8,
+					"#ff5c6c",
+					0.95,
+				);
+				hazard.active = false;
+				writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+				dirty = true;
+				if (squad <= 0) {
+					endStage("lost");
+					return;
+				}
+				emitHud();
+				continue;
+			}
+			if (hazard.z > DESPAWN_Z) {
+				hazard.active = false;
+				writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+				dirty = true;
+				continue;
+			}
+			writeInstanceTransform(
+				hazardMatrixArray,
+				i,
+				hazard.x,
+				0.3,
+				hazard.z,
+				1,
+				0,
+			);
+			dirty = true;
+		}
+		if (dirty) hazardMesh.instanceMatrix.needsUpdate = true;
+	};
+
+	const startBossSlam = () => {
+		slamLaneX = clamp(playerX + (Math.random() - 0.5) * 1.2, -2.6, 2.6);
+		slamLaneGroup.position.set(slamLaneX, 0, -35);
+		slamLaneFillMaterial.color.set("#ff3b30");
+		slamLaneFillMaterial.opacity = 0.38;
+		slamLaneEdgeMaterial.opacity = 0.9;
+		slamLaneGroup.visible = true;
+		slamTelegraphTimer = SLAM_TELEGRAPH_DURATION;
+		slamFlashTimer = 0;
+		sfx.slamWarn();
+	};
+
+	const resolveBossSlam = () => {
+		slamTelegraphTimer = 0;
+		slamFlashTimer = SLAM_FLASH_DURATION;
+		slamLaneFillMaterial.color.set("#ffb000");
+		slamLaneFillMaterial.opacity = 0.9;
+		slamLaneEdgeMaterial.opacity = 1;
+		sfx.slam();
+		shake = Math.min(1.2, Math.max(shake, 0.7));
+		spawnParticles(
+			slamLaneX,
+			0.5,
+			PLAYER_Z - 0.5,
+			18,
+			particleColors.orange,
+			5.5,
+			3,
+		);
+		spawnParticles(
+			slamLaneX,
+			0.5,
+			PLAYER_Z - 2.5,
+			12,
+			particleColors.red,
+			4.5,
+			2.5,
+		);
+		if (Math.abs(playerX - slamLaneX) < SLAM_HIT_HALF_WIDTH) {
+			const slamDamage = Math.min(8, 3 + Math.floor(stage / 2));
+			squad = Math.max(0, squad - slamDamage);
+			hurtId += 1;
+			shake = Math.min(1.2, Math.max(shake, 0.95));
+			spawnPopup(
+				`SLAM -${slamDamage}`,
+				playerX,
+				2.3,
+				PLAYER_Z - 1.2,
+				"#ff5c6c",
+				1.05,
+			);
+			if (squad <= 0) {
+				endStage("lost");
+				return;
+			}
+			emitHud();
+		} else {
+			pendingCoins += 2;
+			registerCombo(1, 0.015);
+			spawnPopup("DODGED", playerX, 2.2, PLAYER_Z - 1.2, "#39e08a", 0.95);
+		}
+		boss.slamTimer = boss.enraged ? 2.5 : 3.8;
+	};
+
+	const enterBossPhaseTwo = () => {
+		boss.enraged = true;
+		boss.speed *= 1.7;
+		boss.bodyMaterial.color.set("#d62839");
+		boss.bodyMaterial.emissive.set("#ff4b2e");
+		boss.flash = 0.5;
+		boss.slamTimer = 1.0;
+		hitstopTimer = 0.11;
+		popupCooldown = 0.45;
+		shake = Math.min(1.2, Math.max(shake, 0.65));
+		for (const popup of popupPool) {
+			popup.active = false;
+			popup.sprite.visible = false;
+		}
+		spawnPopup("PHASE 2", boss.x, 4.2, boss.z, "#ff5c6c", 1.5);
+		spawnParticles(boss.x, 1.6, boss.z, 36, particleColors.red, 6.5, 4);
+		spawnParticles(boss.x, 1.2, boss.z, 22, particleColors.orange, 5.5, 3.4);
+		sfx.slam();
+		emitHud();
+	};
+
 	const updateBoss = (dt: number) => {
 		if (!boss.active) return;
+		if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
+			enterBossPhaseTwo();
+		}
 		boss.flash = Math.max(0, boss.flash - dt * 6);
+		const advanceSpeed = boss.speed * (boss.enraged ? 1.75 : 1);
 		if (boss.z < BOSS_TARGET_Z) {
-			boss.z = Math.min(BOSS_TARGET_Z, boss.z + boss.speed * dt);
-			boss.x = Math.sin(elapsed * 0.7) * 1.4;
+			boss.z = Math.min(BOSS_TARGET_Z, boss.z + advanceSpeed * dt);
+			boss.x = Math.sin(elapsed * (boss.enraged ? 1.1 : 0.7)) * 1.4;
 		} else {
-			boss.x = Math.sin(elapsed * 1.1) * 2.0;
+			boss.x =
+				Math.sin(elapsed * (boss.enraged ? 1.7 : 1.1)) *
+				(boss.enraged ? 2.2 : 2.0);
 			boss.attackTimer -= dt;
 			if (boss.attackTimer <= 0 && Math.abs(boss.x - playerX) < 2.3) {
-				boss.attackTimer = 1.1;
+				boss.attackTimer = boss.enraged ? 0.85 : 1.1;
 				squad = Math.max(0, squad - 3);
 				hurtId += 1;
 				shake = Math.max(shake, 0.8);
@@ -1631,7 +2024,9 @@ export const createCrowdRunner = (
 		}
 		boss.minionTimer -= dt;
 		if (boss.minionTimer <= 0 && enemies.length < ENEMY_CAP - 8) {
-			boss.minionTimer = Math.max(1.8, 3.0 - stage * 0.08);
+			boss.minionTimer = boss.enraged
+				? Math.max(1.4, 2.4 - stage * 0.07)
+				: Math.max(1.8, 3.0 - stage * 0.08);
 			const baseHp = Math.round(3 + stage * 1.7);
 			const baseSpeed = 3.6 + Math.min(stage, 8) * 0.25;
 			const firstX = clamp(boss.x + (Math.random() * 2 - 1) * 2, -3.2, 3.2);
@@ -1640,11 +2035,35 @@ export const createCrowdRunner = (
 			spawnEnemy(secondX, boss.z - 7, baseHp, baseSpeed, 1, 1);
 			sfx.hit();
 		}
+		if (slamTelegraphTimer > 0) {
+			slamTelegraphTimer -= dt;
+			slamLaneFillMaterial.opacity = 0.34 + Math.sin(elapsed * 22) * 0.18;
+			slamLaneEdgeMaterial.opacity = 0.75 + Math.sin(elapsed * 22) * 0.2;
+			if (slamTelegraphTimer <= 0) {
+				resolveBossSlam();
+				if (phase !== "playing") return;
+			}
+		} else if (slamFlashTimer > 0) {
+			slamFlashTimer -= dt;
+			slamLaneFillMaterial.opacity = Math.max(
+				0,
+				0.9 * (slamFlashTimer / SLAM_FLASH_DURATION),
+			);
+			if (slamFlashTimer <= 0) slamLaneGroup.visible = false;
+		} else {
+			boss.slamTimer -= dt;
+			if (boss.slamTimer <= 0) startBossSlam();
+		}
 		boss.group.position.set(boss.x, 0, boss.z);
-		boss.group.rotation.y = Math.sin(elapsed * 1.5) * 0.25;
-		const pulse = 1 + boss.flash * 0.06;
+		boss.group.rotation.y =
+			Math.sin(elapsed * (boss.enraged ? 2.1 : 1.5)) * 0.25;
+		const pulse =
+			1 + boss.flash * 0.06 + (boss.enraged ? Math.sin(elapsed * 9) * 0.03 : 0);
 		boss.group.scale.set(pulse, pulse, pulse);
-		boss.bodyMaterial.emissiveIntensity = 0.55 + boss.flash * 2.2;
+		boss.bodyMaterial.emissiveIntensity =
+			0.55 +
+			(boss.enraged ? 0.45 + Math.sin(elapsed * 12) * 0.3 : 0) +
+			boss.flash * 2.2;
 	};
 
 	const updatePickups = (dt: number) => {
@@ -1794,6 +2213,7 @@ export const createCrowdRunner = (
 								score += Math.round(
 									(8 + stage * 2) * (elite ? 2 : 1) * comboBoost(),
 								);
+								pendingCoins += elite ? 3 : 1;
 								spawnParticles(
 									enemy.x,
 									0.7,
@@ -1887,6 +2307,7 @@ export const createCrowdRunner = (
 							sfx.barrel();
 							shake = Math.min(1.2, Math.max(shake, 1.05));
 							score += Math.round((400 * stage + 200) * comboBoost());
+							pendingCoins += 40 + stage * 10;
 							endStage("won");
 							return;
 						}
@@ -1982,6 +2403,11 @@ export const createCrowdRunner = (
 				spawnEnemyWave();
 				waveTimer = Math.max(1.25, 2.9 - stage * 0.12);
 			}
+			hazardTimer -= dt;
+			if (hazardTimer <= 0) {
+				spawnHazard();
+				hazardTimer = stage === 1 ? 14 : Math.max(3.2, 7.2 - stage * 0.45);
+			}
 		}
 		if (!boss.active && stageTime >= bossTime) spawnBoss();
 
@@ -1996,6 +2422,8 @@ export const createCrowdRunner = (
 		updateWorld(speed, dt);
 		updateGates(speed, dt);
 		updateBarrels(speed, dt);
+		updateHazards(speed, dt);
+		if (phase !== "playing") return;
 		updateEnemies(speed, dt);
 		if (phase !== "playing") return;
 		updateBoss(dt);
@@ -2161,7 +2589,11 @@ export const createCrowdRunner = (
 
 	const updateFrame = (dt: number) => {
 		if (phase === "playing") {
-			updatePlaying(dt);
+			if (hitstopTimer > 0) {
+				hitstopTimer = Math.max(0, hitstopTimer - dt);
+			} else {
+				updatePlaying(dt);
+			}
 		} else if (toastTimer > 0) {
 			toastTimer -= dt;
 			if (toastTimer <= 0) {
@@ -2353,6 +2785,7 @@ export const createCrowdRunner = (
 		nextStage,
 		restartRun: startRun,
 		setMuted: sfx.setMuted,
+		setUpgrades,
 		dispose,
 	};
 };

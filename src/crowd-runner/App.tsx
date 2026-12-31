@@ -4,6 +4,12 @@ import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { createCrowdRunner } from "./engine";
 import { CrowdHud, CrowdOverlay } from "./Hud";
 import {
+	META_MAX_LEVEL,
+	type MetaUpgradeId,
+	type MetaUpgradeLevels,
+	metaUpgradeCost,
+} from "./meta";
+import {
 	type CrowdRunnerHandle,
 	type HudState,
 	INITIAL_HUD,
@@ -26,6 +32,19 @@ export const App = () => {
 		"crowd-runner:muted",
 		false,
 	);
+	const [coins, setCoins] = usePersistentState<number>("crowd-runner:coins", 0);
+	const [squadLevel, setSquadLevel] = usePersistentState<number>(
+		"crowd-runner:upgrade-squad",
+		0,
+	);
+	const [rateLevel, setRateLevel] = usePersistentState<number>(
+		"crowd-runner:upgrade-rate",
+		0,
+	);
+	const [damageLevel, setDamageLevel] = usePersistentState<number>(
+		"crowd-runner:upgrade-damage",
+		0,
+	);
 
 	const toggleMute = useCallback(() => {
 		setMuted((previous) => !previous);
@@ -41,6 +60,7 @@ export const App = () => {
 					result.outcome === "won" ? result.stage + 1 : result.stage;
 				setBestStage((previous) => Math.max(previous, reached));
 				setHighScore((previous) => Math.max(previous, result.score));
+				setCoins((previous) => previous + result.coins);
 			},
 			onMuteToggle: toggleMute,
 		});
@@ -49,11 +69,19 @@ export const App = () => {
 			engineRef.current = null;
 			handle.dispose();
 		};
-	}, [setBestStage, setHighScore, toggleMute]);
+	}, [setBestStage, setHighScore, setCoins, toggleMute]);
 
 	useEffect(() => {
 		engineRef.current?.setMuted(muted);
 	}, [muted]);
+
+	useEffect(() => {
+		engineRef.current?.setUpgrades({
+			squad: squadLevel,
+			fireRate: rateLevel,
+			damage: damageLevel,
+		});
+	}, [squadLevel, rateLevel, damageLevel]);
 
 	const startRun = useCallback(() => {
 		engineRef.current?.startRun();
@@ -66,6 +94,46 @@ export const App = () => {
 	const restartRun = useCallback(() => {
 		engineRef.current?.restartRun();
 	}, []);
+
+	const levels: MetaUpgradeLevels = {
+		squad: squadLevel,
+		fireRate: rateLevel,
+		damage: damageLevel,
+	};
+
+	const buyUpgrade = useCallback(
+		(id: MetaUpgradeId) => {
+			const currentLevels: MetaUpgradeLevels = {
+				squad: squadLevel,
+				fireRate: rateLevel,
+				damage: damageLevel,
+			};
+			const level = currentLevels[id];
+			if (level >= META_MAX_LEVEL) return;
+			const cost = metaUpgradeCost(id, level);
+			if (coins < cost) return;
+			setCoins(coins - cost);
+			const nextLevels: MetaUpgradeLevels = {
+				squad: id === "squad" ? level + 1 : squadLevel,
+				fireRate: id === "fireRate" ? level + 1 : rateLevel,
+				damage: id === "damage" ? level + 1 : damageLevel,
+			};
+			if (id === "squad") setSquadLevel(level + 1);
+			else if (id === "fireRate") setRateLevel(level + 1);
+			else setDamageLevel(level + 1);
+			engineRef.current?.setUpgrades(nextLevels);
+		},
+		[
+			coins,
+			squadLevel,
+			rateLevel,
+			damageLevel,
+			setCoins,
+			setSquadLevel,
+			setRateLevel,
+			setDamageLevel,
+		],
+	);
 
 	return (
 		<div
@@ -88,6 +156,7 @@ export const App = () => {
 			<CrowdHud
 				hud={hud}
 				highScore={highScore}
+				coins={coins}
 				muted={muted}
 				onToggleMute={toggleMute}
 			/>
@@ -95,9 +164,12 @@ export const App = () => {
 				hud={hud}
 				bestStage={bestStage}
 				highScore={highScore}
+				coins={coins}
+				levels={levels}
 				onStart={startRun}
 				onNextStage={nextStage}
 				onRestart={restartRun}
+				onBuyUpgrade={buyUpgrade}
 			/>
 		</div>
 	);
