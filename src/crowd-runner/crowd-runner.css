@@ -448,6 +448,7 @@ body,
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	color: #f1dc9b;
+	font-variant-numeric: tabular-nums;
 }
 
 .crowd-combo__timer {
@@ -665,6 +666,7 @@ body,
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: #ffd7db;
+	font-variant-numeric: tabular-nums;
 }
 
 .crowd-boss__track {
@@ -1013,6 +1015,7 @@ body,
 	color: var(--crowd-muted);
 	font-size: 12px;
 	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 }
 
 .crowd-card__stat b {
@@ -1111,6 +1114,7 @@ body,
 	font-weight: 800;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
+	font-variant-numeric: tabular-nums;
 	box-shadow: 0 0 18px rgba(255, 140, 40, 0.32);
 }
 
