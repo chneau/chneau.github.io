@@ -5914,6 +5914,15 @@ export const createCrowdRunner = (
 		if (document.hidden && phase === "playing") pauseGame();
 	};
 
+	const onContextLost = (event: Event) => {
+		event.preventDefault();
+		if (phase === "playing") pauseGame();
+	};
+
+	const onContextRestored = () => {
+		resize();
+	};
+
 	const setMuted = (value: boolean) => {
 		muted = value;
 		sfx.setMuted(value);
@@ -5973,6 +5982,8 @@ export const createCrowdRunner = (
 		canvas.removeEventListener("pointerup", onPointerUp);
 		canvas.removeEventListener("pointercancel", onPointerCancel);
 		canvas.removeEventListener("lostpointercapture", onLostPointerCapture);
+		canvas.removeEventListener("webglcontextlost", onContextLost);
+		canvas.removeEventListener("webglcontextrestored", onContextRestored);
 		if (resizeObserver) {
 			resizeObserver.disconnect();
 			resizeObserver = null;
@@ -6014,6 +6025,8 @@ export const createCrowdRunner = (
 	canvas.addEventListener("pointerup", onPointerUp);
 	canvas.addEventListener("pointercancel", onPointerCancel);
 	canvas.addEventListener("lostpointercapture", onLostPointerCapture);
+	canvas.addEventListener("webglcontextlost", onContextLost);
+	canvas.addEventListener("webglcontextrestored", onContextRestored);
 
 	if (typeof ResizeObserver === "function") {
 		resizeObserver = new ResizeObserver(resize);
