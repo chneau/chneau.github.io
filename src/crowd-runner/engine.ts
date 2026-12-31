@@ -2861,6 +2861,12 @@ export const createCrowdRunner = (
 			PLAYER_Z - 0.8,
 			milestone >= 50 ? "#ffe27a" : milestone >= 25 ? "#ffb347" : "#7dfcff",
 		);
+		if (big) {
+			sfx.evolve();
+			if (!reducedMotion) hitstopTimer = Math.max(hitstopTimer, 0.05);
+		} else {
+			sfx.gate();
+		}
 		raiseShake(big ? 0.32 : 0.18);
 	};
 
