@@ -3716,6 +3716,7 @@ export const createCrowdRunner = (
 		bossCore.scale.setScalar(1);
 		boss.group.visible = false;
 		bossShadow.visible = false;
+		shadowMesh.count = 0;
 		bossAuraInner.visible = false;
 		bossAuraOuter.visible = false;
 		bossAuraInnerMaterial.opacity = 0;
@@ -5622,6 +5623,8 @@ export const createCrowdRunner = (
 		enemies.length = 0;
 		pickups.length = 0;
 		bulletCount = 0;
+		shadowMesh.count = 0;
+		bossShadow.visible = false;
 		for (const geometry of geometries) geometry.dispose();
 		for (const material of materials) material.dispose();
 		for (const texture of ownedTextures) texture.dispose();
