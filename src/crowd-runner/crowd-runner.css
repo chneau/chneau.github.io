@@ -1896,6 +1896,12 @@ body,
 		min-width: 44px;
 	}
 
+	.crowd-reset__trigger,
+	.crowd-reset__confirm,
+	.crowd-reset__cancel {
+		min-height: 44px;
+	}
+
 	.crowd-root .crowd-cta {
 		min-height: 44px;
 	}

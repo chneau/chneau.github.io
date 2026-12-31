@@ -1,6 +1,6 @@
 import { Button } from "@mantine/core";
 import { Home, Pause, Play, Skull, Volume2, VolumeX } from "lucide-react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { HeaderAction } from "../shared";
 import {
@@ -785,6 +785,13 @@ const ResetProgressControl = ({ onReset }: { onReset: () => void }) => {
 		if (focusTargetRef.current === "trigger") triggerRef.current?.focus();
 		focusTargetRef.current = null;
 	}, [confirming]);
+	const cancelOnEscape = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+		if (event.key !== "Escape") return;
+		event.preventDefault();
+		event.stopPropagation();
+		focusTargetRef.current = "trigger";
+		setConfirming(false);
+	};
 	if (!confirming) {
 		return (
 			<div className="crowd-reset">
@@ -808,6 +815,7 @@ const ResetProgressControl = ({ onReset }: { onReset: () => void }) => {
 				ref={confirmRef}
 				type="button"
 				className="crowd-reset__confirm"
+				onKeyDown={cancelOnEscape}
 				onClick={() => {
 					onReset();
 					focusTargetRef.current = "trigger";
@@ -819,6 +827,7 @@ const ResetProgressControl = ({ onReset }: { onReset: () => void }) => {
 			<button
 				type="button"
 				className="crowd-reset__cancel"
+				onKeyDown={cancelOnEscape}
 				onClick={() => {
 					focusTargetRef.current = "trigger";
 					setConfirming(false);
