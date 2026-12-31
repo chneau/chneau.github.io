@@ -3322,6 +3322,7 @@ export const createCrowdRunner = (
 			triggerShockwave(barrel.x, barrel.z, "#ffe27a");
 		}
 		sfx.barrel();
+		if (special) sfx.evolve();
 		raiseShake(special ? 0.5 : 0.34);
 		scene.remove(barrel.group);
 		disposeLabel(barrel.label);
