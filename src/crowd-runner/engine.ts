@@ -2925,6 +2925,7 @@ export const createCrowdRunner = (
 		triggerShockwave(playerX, PLAYER_Z - 0.7, accent);
 		if (!reducedMotion) {
 			evolveFovKick = 2.2 + weaponTier * 0.45;
+			hitstopTimer = Math.max(hitstopTimer, weaponTier === 3 ? 0.07 : 0.05);
 		}
 		raiseShake(0.3 + weaponTier * 0.05);
 		vibrate(weaponTier === 3 ? [18, 24, 18, 24, 36] : [14, 22, 14]);
