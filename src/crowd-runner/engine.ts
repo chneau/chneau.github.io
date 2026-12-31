@@ -2476,6 +2476,7 @@ export const createCrowdRunner = (
 	let squadLean = 0;
 	let squadRecoil = 0;
 	let evolveFovKick = 0;
+	let bossEnragePulse = 0;
 	let squadEvolveTimer = 0;
 	let squadTintState = 0;
 	let squadPaletteTier: WeaponTier | -1 = -1;
@@ -3393,6 +3394,7 @@ export const createCrowdRunner = (
 	const spawnBoss = () => {
 		boss.active = true;
 		boss.enraged = false;
+		bossEnragePulse = 0;
 		boss.maxHp = Math.round(700 * 1.55 ** (stage - 1) + stage * 120);
 		boss.hp = 20;
 		boss.x = 0;
@@ -3730,6 +3732,7 @@ export const createCrowdRunner = (
 		boss.maxHp = 0;
 		boss.flash = 0;
 		boss.enraged = false;
+		bossEnragePulse = 0;
 		boss.slamTimer = 0;
 		boss.bodyMaterial.color.set("#8f1d33");
 		boss.bodyMaterial.emissive.set("#3a0714");
@@ -4352,6 +4355,7 @@ export const createCrowdRunner = (
 		boss.bodyMaterial.emissive.set("#ff4b2e");
 		bossCoreMaterial.color.set("#ff5c3c");
 		boss.flash = 1;
+		bossEnragePulse = reducedMotion ? 0 : 1;
 		boss.slamTimer = 1.0;
 		hitstopTimer = 0.11;
 		popupCooldown = 0.45;
@@ -4376,6 +4380,10 @@ export const createCrowdRunner = (
 			enterBossPhaseTwo();
 		}
 		boss.flash = Math.max(0, boss.flash - dt / 0.09);
+		bossEnragePulse =
+			reducedMotion || !boss.enraged
+				? 0
+				: Math.max(0, bossEnragePulse - dt * 2.8);
 		const advanceSpeed = boss.speed * (boss.enraged ? 1.75 : 1);
 		if (boss.z < BOSS_TARGET_Z) {
 			boss.z = Math.min(BOSS_TARGET_Z, boss.z + advanceSpeed * dt);
@@ -4482,10 +4490,13 @@ export const createCrowdRunner = (
 			(boss.enraged ? 0.45 + Math.sin(elapsed * 12) * 0.3 : 0) +
 			boss.flash * 2.2;
 		bossShadow.position.set(boss.x, 0.065, boss.z);
-		const auraPulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 6.4) * 0.09;
+		const auraBloom = boss.enraged ? bossEnragePulse : 0;
+		const auraPulse = reducedMotion
+			? 1
+			: 1 + Math.sin(elapsed * 6.4) * 0.09 + auraBloom * 0.35;
 		const auraAlpha = reducedMotion
 			? 0.55
-			: 0.55 + Math.sin(elapsed * 6.4) * 0.22;
+			: Math.min(1, 0.55 + Math.sin(elapsed * 6.4) * 0.22 + auraBloom * 0.4);
 		bossAuraInner.visible = boss.enraged;
 		bossAuraOuter.visible = boss.enraged;
 		bossAuraInner.position.set(boss.x, 0.075, boss.z);
