@@ -2748,7 +2748,9 @@ export const createCrowdRunner = (
 	};
 
 	const spawnVictoryFountain = () => {
-		const count = Math.min(Math.max(1, Math.floor(squad)), SQUAD_CAP);
+		const count = Number.isFinite(squad)
+			? Math.min(Math.max(1, Math.floor(squad)), SQUAD_CAP)
+			: 1;
 		const rows = Math.max(1, Math.ceil(count / SQUAD_COLS));
 		const halfWidth = ((SQUAD_COLS - 1) * SQUAD_GAP_X) / 2 + 0.22;
 		const frontZ = SQUAD_FRONT_Z - 0.1;
