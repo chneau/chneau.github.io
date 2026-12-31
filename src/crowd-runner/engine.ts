@@ -65,6 +65,7 @@ const SLAM_LANE_LENGTH = 90;
 const SLAM_TELEGRAPH_DURATION = 1.15;
 const SLAM_FLASH_DURATION = 0.28;
 const SLAM_HIT_HALF_WIDTH = 1.2;
+const SHOCKWAVE_DURATION = 0.45;
 const MIN_FIRE_RATE = 1;
 const MAX_FIRE_RATE = 12;
 const MIN_DAMAGE = 0.5;
@@ -206,6 +207,7 @@ type Hazard = {
 	slideSpeed: number;
 	phase: number;
 	hit: boolean;
+	saw: boolean;
 };
 
 type SoldierPalette = {
@@ -1597,6 +1599,104 @@ export const createCrowdRunner = (
 	if (hazardMesh.instanceColor) hazardMesh.instanceColor.needsUpdate = true;
 	scene.add(hazardMesh);
 
+	const sawBodyGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.CylinderGeometry(0.5, 0.5, 0.12, 10),
+				x: 0,
+				y: 0.09,
+				z: 0,
+			},
+			{
+				geometry: new THREE.CylinderGeometry(0.17, 0.2, 0.18, 6),
+				x: 0,
+				y: 0.14,
+				z: 0,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.08, 0.05, 0.86),
+				x: 0,
+				y: 0.17,
+				z: 0,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.08, 0.05, 0.86),
+				x: 0,
+				y: 0.17,
+				z: 0,
+				ry: Math.PI / 2,
+			},
+		]),
+	);
+	const sawTeethParts: GeoPart[] = [];
+	for (let i = 0; i < 10; i += 1) {
+		const angle = (i / 10) * Math.PI * 2;
+		sawTeethParts.push({
+			geometry: new THREE.BoxGeometry(0.18, 0.11, 0.3),
+			x: Math.cos(angle) * 0.56,
+			y: 0.1,
+			z: Math.sin(angle) * 0.56,
+			ry: Math.PI / 2 - angle,
+		});
+	}
+	const sawTeethGeometry = makeGeometry(mergeGeoParts(sawTeethParts));
+	const sawBodyMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xc7d5ea,
+			metalness: 0.75,
+			roughness: 0.3,
+			emissive: 0x18294a,
+			emissiveIntensity: 0.4,
+		}),
+	);
+	const sawTeethMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffb347,
+			emissive: 0x8a2b00,
+			emissiveIntensity: 0.85,
+			metalness: 0.25,
+			roughness: 0.35,
+		}),
+	);
+	const sawBodyMesh = new THREE.InstancedMesh(
+		sawBodyGeometry,
+		sawBodyMaterial,
+		HAZARD_CAP,
+	);
+	sawBodyMesh.frustumCulled = false;
+	sawBodyMesh.count = HAZARD_CAP;
+	const sawBodyMatrixArray = sawBodyMesh.instanceMatrix.array;
+	const sawTeethMesh = new THREE.InstancedMesh(
+		sawTeethGeometry,
+		sawTeethMaterial,
+		HAZARD_CAP,
+	);
+	sawTeethMesh.frustumCulled = false;
+	sawTeethMesh.count = HAZARD_CAP;
+	const sawTeethMatrixArray = sawTeethMesh.instanceMatrix.array;
+	for (let i = 0; i < HAZARD_CAP; i += 1) {
+		writeInstanceTransform(sawBodyMatrixArray, i, 0, -50, 0, 0, 0);
+		writeInstanceTransform(sawTeethMatrixArray, i, 0, -50, 0, 0, 0);
+	}
+	sawBodyMesh.instanceMatrix.needsUpdate = true;
+	sawTeethMesh.instanceMatrix.needsUpdate = true;
+	scene.add(sawBodyMesh);
+	scene.add(sawTeethMesh);
+	const writeSawMatrices = (
+		index: number,
+		x: number,
+		z: number,
+		spin: number,
+	) => {
+		writeInstanceTransform(sawBodyMatrixArray, index, x, 0, z, 1, spin);
+		writeInstanceTransform(sawTeethMatrixArray, index, x, 0, z, 1, spin);
+	};
+	const hideHazardSlot = (index: number) => {
+		writeInstanceTransform(hazardMatrixArray, index, 0, -50, 0, 0, 0);
+		writeInstanceTransform(sawBodyMatrixArray, index, 0, -50, 0, 0, 0);
+		writeInstanceTransform(sawTeethMatrixArray, index, 0, -50, 0, 0, 0);
+	};
+
 	const gatePanelGeometry = makeGeometry(
 		new THREE.BoxGeometry(GATE_HALF_WIDTH * 2, 2.0, 0.22),
 	);
@@ -1916,6 +2016,40 @@ export const createCrowdRunner = (
 	slamLaneGroup.visible = false;
 	scene.add(slamLaneGroup);
 
+	const shockwaveGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.RingGeometry(0.86, 0.98, 40),
+				x: 0,
+				y: 0,
+				z: 0,
+				rx: -Math.PI / 2,
+			},
+			{
+				geometry: new THREE.RingGeometry(1.1, 1.16, 40),
+				x: 0,
+				y: 0,
+				z: 0,
+				rx: -Math.PI / 2,
+			},
+		]),
+	);
+	const shockwaveMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xffb000,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			toneMapped: false,
+			side: THREE.DoubleSide,
+		}),
+	);
+	const shockwaveRing = new THREE.Mesh(shockwaveGeometry, shockwaveMaterial);
+	shockwaveRing.position.set(0, 0.09, 0);
+	shockwaveRing.visible = false;
+	shockwaveRing.renderOrder = 2;
+	scene.add(shockwaveRing);
+
 	const bossShadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
 	bossShadow.position.set(0, 0.065, 0);
 	bossShadow.scale.setScalar(2.4);
@@ -2155,7 +2289,9 @@ export const createCrowdRunner = (
 	let slamTelegraphTimer = 0;
 	let slamFlashTimer = 0;
 	let slamLaneX = 0;
+	let shockwaveTimer = 0;
 	let hazardTimer = 0;
+	let hazardSerial = 0;
 	let upgrades: MetaUpgradeLevels = { squad: 0, fireRate: 0, damage: 0 };
 	let playerX = 0;
 	let targetX = 0;
@@ -2252,6 +2388,7 @@ export const createCrowdRunner = (
 			slideSpeed: 1.4,
 			phase: 0,
 			hit: false,
+			saw: false,
 		});
 	}
 
@@ -3299,8 +3436,10 @@ export const createCrowdRunner = (
 			if (hazard.active) {
 				hazard.active = false;
 				hazard.hit = false;
-				writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+				hideHazardSlot(i);
 				hazardMesh.instanceMatrix.needsUpdate = true;
+				sawBodyMesh.instanceMatrix.needsUpdate = true;
+				sawTeethMesh.instanceMatrix.needsUpdate = true;
 			}
 		}
 	};
@@ -3321,6 +3460,10 @@ export const createCrowdRunner = (
 		popupCooldown = 0;
 		hitstopTimer = 0;
 		hazardTimer = stage === 1 ? 12 : Math.max(4, 9 - stage * 0.8);
+		hazardSerial = 0;
+		shockwaveTimer = 0;
+		shockwaveMaterial.opacity = 0;
+		shockwaveRing.visible = false;
 		shieldTimer = 0;
 		rapidTimer = 0;
 		magnetTimer = 0;
@@ -3584,6 +3727,8 @@ export const createCrowdRunner = (
 		if (!hazard) return;
 		hazard.active = true;
 		hazard.hit = false;
+		hazard.saw = stage >= 2 && hazardSerial % 2 === 1;
+		hazardSerial += 1;
 		hazard.z = SPAWN_Z - Math.random() * 6;
 		hazard.centerX = (Math.random() * 2 - 1) * 1.1;
 		hazard.amplitude = 1.1 + Math.random() * 1.2;
@@ -3594,20 +3739,28 @@ export const createCrowdRunner = (
 			-3.0,
 			3.0,
 		);
-		writeInstanceTransform(
-			hazardMatrixArray,
-			slot,
-			hazard.x,
-			0.3,
-			hazard.z,
-			1,
-			0,
-		);
+		hideHazardSlot(slot);
+		if (hazard.saw) {
+			writeSawMatrices(slot, hazard.x, hazard.z, hazard.phase);
+		} else {
+			writeInstanceTransform(
+				hazardMatrixArray,
+				slot,
+				hazard.x,
+				0.3,
+				hazard.z,
+				1,
+				0,
+			);
+		}
 		hazardMesh.instanceMatrix.needsUpdate = true;
+		sawBodyMesh.instanceMatrix.needsUpdate = true;
+		sawTeethMesh.instanceMatrix.needsUpdate = true;
 	};
 
 	const updateHazards = (speed: number, dt: number) => {
 		let dirty = false;
+		let sawDirty = false;
 		for (let i = 0; i < HAZARD_CAP; i += 1) {
 			const hazard = hazards[i];
 			if (!hazard?.active) continue;
@@ -3628,8 +3781,9 @@ export const createCrowdRunner = (
 				hazard.hit = true;
 				if (absorbWithShield(hazard.x, hazard.z)) {
 					hazard.active = false;
-					writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+					hideHazardSlot(i);
 					dirty = true;
+					sawDirty = true;
 					continue;
 				}
 				const loss = Math.min(squad, 1 + Math.floor(stage / 2));
@@ -3656,9 +3810,13 @@ export const createCrowdRunner = (
 					0.95,
 				);
 				hazard.active = false;
-				writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+				hideHazardSlot(i);
 				dirty = true;
+				sawDirty = true;
 				if (squad <= 0) {
+					hazardMesh.instanceMatrix.needsUpdate = true;
+					sawBodyMesh.instanceMatrix.needsUpdate = true;
+					sawTeethMesh.instanceMatrix.needsUpdate = true;
 					endStage("lost");
 					return;
 				}
@@ -3667,22 +3825,37 @@ export const createCrowdRunner = (
 			}
 			if (hazard.z > DESPAWN_Z) {
 				hazard.active = false;
-				writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
+				hideHazardSlot(i);
 				dirty = true;
+				sawDirty = true;
 				continue;
 			}
-			writeInstanceTransform(
-				hazardMatrixArray,
-				i,
-				hazard.x,
-				0.3,
-				hazard.z,
-				1,
-				0,
-			);
-			dirty = true;
+			if (hazard.saw) {
+				writeSawMatrices(
+					i,
+					hazard.x,
+					hazard.z,
+					elapsed * 16.5 + hazard.phase * 3,
+				);
+				sawDirty = true;
+			} else {
+				writeInstanceTransform(
+					hazardMatrixArray,
+					i,
+					hazard.x,
+					0.3,
+					hazard.z,
+					1,
+					0,
+				);
+				dirty = true;
+			}
 		}
 		if (dirty) hazardMesh.instanceMatrix.needsUpdate = true;
+		if (sawDirty) {
+			sawBodyMesh.instanceMatrix.needsUpdate = true;
+			sawTeethMesh.instanceMatrix.needsUpdate = true;
+		}
 	};
 
 	const startBossSlam = () => {
@@ -3703,6 +3876,11 @@ export const createCrowdRunner = (
 		slamLaneFillMaterial.color.set("#ffb000");
 		slamLaneFillMaterial.opacity = 0.9;
 		slamLaneEdgeMaterial.opacity = 1;
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(slamLaneX, 0.09, PLAYER_Z - 1.0);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.opacity = 0.95;
+		shockwaveRing.visible = true;
 		sfx.slam();
 		raiseShake(0.7);
 		spawnParticles(
@@ -4664,6 +4842,21 @@ export const createCrowdRunner = (
 		reticle.scale.setScalar(pulse);
 	};
 
+	const updateShockwave = (dt: number) => {
+		if (shockwaveTimer <= 0) return;
+		shockwaveTimer = Math.max(0, shockwaveTimer - dt);
+		const progress = 1 - shockwaveTimer / SHOCKWAVE_DURATION;
+		if (reducedMotion) {
+			shockwaveRing.scale.set(2.3, 1, 2.3);
+		} else {
+			const eased = 1 - (1 - progress) * (1 - progress);
+			const scale = 0.6 + eased * 2.9;
+			shockwaveRing.scale.set(scale, 1, scale);
+		}
+		shockwaveMaterial.opacity = Math.max(0, 1 - progress) * 0.95;
+		if (shockwaveTimer <= 0) shockwaveRing.visible = false;
+	};
+
 	const updateFrame = (dt: number) => {
 		if (stageBannerTimer > 0) {
 			stageBannerTimer -= dt;
@@ -4695,6 +4888,7 @@ export const createCrowdRunner = (
 		updateMuzzleFlashes(dt);
 		updateCamera(dt);
 		updateReticle(dt);
+		updateShockwave(dt);
 		updateSquadMesh(elapsed);
 		updateBuffVisuals();
 		updateEnemyMesh();
