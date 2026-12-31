@@ -5419,7 +5419,10 @@ export const createCrowdRunner = (
 	};
 
 	const tick = (now: number) => {
-		const realDt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+		const rawDelta = (now - lastFrame) / 1000;
+		const realDt = Number.isFinite(rawDelta)
+			? Math.min(0.05, Math.max(0, rawDelta))
+			: 0;
 		lastFrame = now;
 		let dt = realDt;
 		if (finaleTimer > 0 && phase === "playing") {
