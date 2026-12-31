@@ -58,6 +58,8 @@ const TWIN_POINTS = 4;
 const TRIPLE_POINTS = 9;
 const HEAVY_POINTS = 16;
 const BASE_FOV = 56;
+const MIN_FIT_ASPECT = 1.2;
+const MAX_PORTRAIT_FOV = 78;
 const OVERDRIVE_FOV_KICK = 5;
 const RAPID_FOV_KICK = 2.5;
 const MAX_FOV_KICK = 7;
@@ -415,6 +417,16 @@ const displayPixelRatio = (): number => {
 	const ratio = window.devicePixelRatio;
 	if (!Number.isFinite(ratio) || ratio <= 0) return 1;
 	return Math.max(1, Math.min(ratio, 2));
+};
+
+const cameraFovForAspect = (aspect: number): number => {
+	if (!Number.isFinite(aspect) || aspect <= 0) return BASE_FOV;
+	if (aspect >= MIN_FIT_ASPECT) return BASE_FOV;
+	const targetTan = Math.tan((BASE_FOV * Math.PI) / 360) * MIN_FIT_ASPECT;
+	return Math.min(
+		MAX_PORTRAIT_FOV,
+		(Math.atan(targetTan / aspect) * 360) / Math.PI,
+	);
 };
 
 const writeInstanceTransform = (
@@ -2354,7 +2366,7 @@ export const createCrowdRunner = (
 		const distance = Math.max(4, 13.2 - z);
 		const factor = scale * (distance / 14);
 		const visibleHalf =
-			Math.tan((BASE_FOV * Math.PI) / 360) *
+			Math.tan((camera.fov * Math.PI) / 360) *
 			distance *
 			Math.max(0.2, camera.aspect);
 		const maxX = Math.max(0, visibleHalf - 1.2 * factor - 0.12);
@@ -5755,7 +5767,7 @@ export const createCrowdRunner = (
 			MAX_FOV_KICK,
 			overdriveKick + rapidKick + evolveFovKick,
 		);
-		const targetFov = BASE_FOV + fovKick;
+		const targetFov = cameraFovForAspect(camera.aspect) + fovKick;
 		if (Math.abs(camera.fov - targetFov) > 0.01) {
 			camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 6));
 			camera.updateProjectionMatrix();
@@ -5950,6 +5962,7 @@ export const createCrowdRunner = (
 		renderer.setPixelRatio(displayPixelRatio());
 		renderer.setSize(width, height, false);
 		camera.aspect = width / height;
+		camera.fov = cameraFovForAspect(camera.aspect);
 		camera.updateProjectionMatrix();
 		dragSpan = Math.max(140, width * 0.55);
 	};
