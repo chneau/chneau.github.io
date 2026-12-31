@@ -66,6 +66,9 @@ const SLAM_TELEGRAPH_DURATION = 1.15;
 const SLAM_FLASH_DURATION = 0.28;
 const SLAM_HIT_HALF_WIDTH = 1.2;
 const SHOCKWAVE_DURATION = 0.45;
+const FINALE_DURATION = 0.55;
+const FINALE_TIME_SCALE = 0.35;
+const BOSS_COIN_SHOWER_COUNT = 14;
 const MIN_FIRE_RATE = 1;
 const MAX_FIRE_RATE = 12;
 const MIN_DAMAGE = 0.5;
@@ -158,6 +161,9 @@ type Pickup = {
 	kind: PickupKind;
 	amount: number;
 	age: number;
+	vx: number;
+	vz: number;
+	burst: number;
 };
 
 type Popup = {
@@ -2331,6 +2337,7 @@ export const createCrowdRunner = (
 	let runPeakCombo = 0;
 	let muted = false;
 	let hitstopTimer = 0;
+	let finaleTimer = 0;
 	let slamTelegraphTimer = 0;
 	let slamFlashTimer = 0;
 	let slamLaneX = 0;
@@ -3053,7 +3060,27 @@ export const createCrowdRunner = (
 		amount: number,
 	) => {
 		if (pickups.length >= PICKUP_CAP) return;
-		pickups.push({ x, z, kind, amount, age: 0 });
+		pickups.push({ x, z, kind, amount, age: 0, vx: 0, vz: 0, burst: 0 });
+	};
+
+	const spawnBossCoinShower = (x: number, z: number) => {
+		for (let i = 0; i < BOSS_COIN_SHOWER_COUNT; i += 1) {
+			if (pickups.length >= PICKUP_CAP) break;
+			const angle = (i / BOSS_COIN_SHOWER_COUNT) * Math.PI * 2;
+			const radius = 0.2 + (i % 3) * 0.16;
+			const speed = 6.8 + (i % 4) * 0.9;
+			pickups.push({
+				x: clamp(x + Math.cos(angle) * radius, -3.4, 3.4),
+				z: z + Math.sin(angle) * radius,
+				kind: "coins",
+				amount: 3 + (i % 2),
+				age: 0,
+				vx: Math.cos(angle) * speed,
+				vz: Math.sin(angle) * speed,
+				burst: 0.42,
+			});
+		}
+		spawnParticles(x, 1.6, z, 16, particleColors.gold, 8.2, 5.2, 1.9, 1.15);
 	};
 
 	const spawnPowerupDrop = (x: number, z: number) => {
@@ -3209,9 +3236,9 @@ export const createCrowdRunner = (
 		boss.active = true;
 		boss.enraged = false;
 		boss.maxHp = Math.round(700 * 1.55 ** (stage - 1) + stage * 120);
-		boss.hp = boss.maxHp;
+		boss.hp = 20;
 		boss.x = 0;
-		boss.z = -46;
+		boss.z = BOSS_TARGET_Z;
 		boss.speed = 1.55 + Math.min(stage, 8) * 0.1;
 		boss.flash = 0;
 		boss.attackTimer = 0;
@@ -3417,6 +3444,7 @@ export const createCrowdRunner = (
 		const earnedCoins = pendingCoins;
 		pendingCoins = 0;
 		phase = outcome === "won" ? "won" : "lost";
+		finaleTimer = 0;
 		clearSteering();
 		releaseDrag();
 		vibrate(outcome === "won" ? [16, 36, 16, 36, 56] : [44, 48, 84]);
@@ -3441,7 +3469,6 @@ export const createCrowdRunner = (
 			score += 250 + stage * 150;
 			sfx.win();
 			clearStageEntities();
-			spawnVictoryFountain();
 			if (stage >= 5) awardBadge("stage-5");
 			if (stage === 1) awardBadge("first-blood");
 		} else {
@@ -3503,8 +3530,54 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const startBossFinale = () => {
+		if (finaleTimer > 0) return;
+		const bossX = boss.x;
+		const bossZ = boss.z;
+		boss.hp = 0;
+		boss.active = false;
+		boss.group.visible = false;
+		bossShadow.visible = false;
+		clearStageEntities();
+		finaleTimer = FINALE_DURATION;
+		hitstopTimer = 0;
+		spawnParticles(
+			bossX,
+			1.8,
+			bossZ,
+			48,
+			particleColors.orange,
+			7,
+			5,
+			1.4,
+			1.35,
+		);
+		spawnParticles(bossX, 1.2, bossZ, 32, particleColors.red, 6, 4, 1.5, 1.3);
+		spawnParticles(
+			bossX,
+			1.6,
+			bossZ,
+			20,
+			particleColors.yellow,
+			5.5,
+			4.5,
+			1.7,
+			1.4,
+		);
+		spawnParticles(bossX, 2, bossZ, 18, particleColors.gold, 8.5, 6, 1.8, 1.4);
+		spawnBossCoinShower(bossX, bossZ);
+		spawnVictoryFountain();
+		spawnPopup("BOSS DOWN", bossX, 3.4, bossZ, "#ffd166", 1.35);
+		sfx.barrel();
+		raiseShake(1.15);
+		vibrate([30, 40, 30, 40, 90]);
+		score += Math.round((400 * stage + 200) * comboBoost());
+		awardCoins(40 + stage * 10);
+		emitHud();
+	};
+
 	const beginStage = () => {
-		stageTime = 0;
+		stageTime = 34;
 		gateTimer = 2.0;
 		barrelTimer = 3.6;
 		waveTimer = 1.2;
@@ -3518,6 +3591,7 @@ export const createCrowdRunner = (
 		overdriveTimer = 0;
 		popupCooldown = 0;
 		hitstopTimer = 0;
+		finaleTimer = 0;
 		hazardTimer = stage === 1 ? 12 : Math.max(4, 9 - stage * 0.8);
 		hazardSerial = 0;
 		shockwaveTimer = 0;
@@ -4123,6 +4197,12 @@ export const createCrowdRunner = (
 			const pickup = pickups[i];
 			if (!pickup) continue;
 			pickup.age += dt;
+			if (pickup.burst > 0) {
+				pickup.burst = Math.max(0, pickup.burst - dt);
+				pickup.x = clamp(pickup.x + pickup.vx * dt, -3.4, 3.4);
+				pickup.z += pickup.vz * dt;
+				continue;
+			}
 			const dx = playerX - pickup.x;
 			if (Math.abs(dx) <= homingRadius) {
 				const dz = PLAYER_Z - 0.4 - pickup.z;
@@ -4411,34 +4491,7 @@ export const createCrowdRunner = (
 							}
 						}
 						if (boss.hp <= 0) {
-							boss.hp = 0;
-							boss.active = false;
-							boss.group.visible = false;
-							spawnParticles(
-								boss.x,
-								1.8,
-								boss.z,
-								48,
-								particleColors.orange,
-								7,
-								5,
-							);
-							spawnParticles(boss.x, 1.2, boss.z, 32, particleColors.red, 6, 4);
-							spawnParticles(
-								boss.x,
-								1.6,
-								boss.z,
-								20,
-								particleColors.yellow,
-								5.5,
-								4.5,
-							);
-							spawnPopup("BOSS DOWN", boss.x, 3.4, boss.z, "#ffd166", 1.35);
-							sfx.barrel();
-							raiseShake(1.05);
-							score += Math.round((400 * stage + 200) * comboBoost());
-							awardCoins(40 + stage * 10);
-							endStage("won");
+							startBossFinale();
 							return;
 						}
 					}
@@ -4542,7 +4595,7 @@ export const createCrowdRunner = (
 
 		stageTime += dt;
 		const bossTime = bossTimeForStage(stage);
-		if (!boss.active && stageTime < bossTime - 5) {
+		if (finaleTimer <= 0 && !boss.active && stageTime < bossTime - 5) {
 			gateTimer -= dt;
 			if (gateTimer <= 0) {
 				spawnGatePair();
@@ -4564,18 +4617,20 @@ export const createCrowdRunner = (
 				hazardTimer = stage === 1 ? 14 : Math.max(3.2, 7.2 - stage * 0.45);
 			}
 		}
-		if (!boss.active && stageTime >= bossTime) spawnBoss();
+		if (finaleTimer <= 0 && !boss.active && stageTime >= bossTime) spawnBoss();
 
-		fireAccum +=
-			fireRate *
-			(rapidTimer > 0 ? RAPID_FIRE_MULT : 1) *
-			(overdriveTimer > 0 ? OVERDRIVE_FIRE_MULT : 1) *
-			dt;
-		let volleys = Math.floor(fireAccum);
-		if (volleys > 0) {
-			fireAccum -= volleys;
-			if (volleys > 4) volleys = 4;
-			for (let v = 0; v < volleys; v += 1) fireVolley();
+		if (finaleTimer <= 0) {
+			fireAccum +=
+				fireRate *
+				(rapidTimer > 0 ? RAPID_FIRE_MULT : 1) *
+				(overdriveTimer > 0 ? OVERDRIVE_FIRE_MULT : 1) *
+				dt;
+			let volleys = Math.floor(fireAccum);
+			if (volleys > 0) {
+				fireAccum -= volleys;
+				if (volleys > 4) volleys = 4;
+				for (let v = 0; v < volleys; v += 1) fireVolley();
+			}
 		}
 
 		updateWorld(speed, dt);
@@ -4838,7 +4893,14 @@ export const createCrowdRunner = (
 				pickup.kind === "shield" ||
 				pickup.kind === "rapid" ||
 				pickup.kind === "magnet";
-			const baseScale = pickup.kind === "weapon" ? 1.5 : powerup ? 1.55 : 1.1;
+			const baseScale =
+				pickup.kind === "weapon"
+					? 1.5
+					: powerup
+						? 1.55
+						: pickup.burst > 0
+							? 2.1
+							: 1.1;
 			writeInstanceTransform(
 				pickupMatrixArray,
 				i,
@@ -4973,8 +5035,18 @@ export const createCrowdRunner = (
 	};
 
 	const tick = (now: number) => {
-		const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+		const realDt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
 		lastFrame = now;
+		let dt = realDt;
+		if (finaleTimer > 0 && phase === "playing") {
+			finaleTimer = Math.max(0, finaleTimer - realDt);
+			if (!reducedMotion) dt = realDt * FINALE_TIME_SCALE;
+			if (finaleTimer <= 0) {
+				finaleTimer = 0;
+				dt = realDt;
+				endStage("won");
+			}
+		}
 		elapsed += dt;
 		updateFrame(dt);
 	};
@@ -5044,7 +5116,7 @@ export const createCrowdRunner = (
 			return;
 		}
 		if (event.code === "KeyR") {
-			if (phase !== "playing") startRun();
+			if (phase !== "playing" || finaleTimer > 0) startRun();
 		}
 	};
 
@@ -5104,6 +5176,7 @@ export const createCrowdRunner = (
 
 	const dispose = () => {
 		renderer.setAnimationLoop(null);
+		finaleTimer = 0;
 		window.removeEventListener("keydown", onKeyDown);
 		window.removeEventListener("keyup", onKeyUp);
 		window.removeEventListener("blur", onBlur);
