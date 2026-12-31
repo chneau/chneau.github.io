@@ -4947,6 +4947,24 @@ export const createCrowdRunner = (
 			if (overdriveTimer <= 0) {
 				overdriveTimer = 0;
 				setOverdriveVisual(false);
+				spawnPopup(
+					"OVERDRIVE END",
+					playerX,
+					2.1,
+					PLAYER_Z - 1.1,
+					"#7fe3ff",
+					0.9,
+				);
+				spawnParticles(
+					playerX,
+					1,
+					PLAYER_Z - 0.7,
+					reducedMotion ? 5 : 12,
+					particleColors.cyan,
+					3.4,
+					2.2,
+				);
+				raiseShake(0.14);
 				emitHud();
 			}
 		}
