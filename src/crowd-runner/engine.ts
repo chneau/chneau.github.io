@@ -2409,6 +2409,14 @@ export const createCrowdRunner = (
 	const raiseShake = (amount: number) => {
 		shake = Math.min(MAX_SHAKE, Math.max(shake, amount));
 	};
+	const triggerShockwave = (x: number, z: number, color: string) => {
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(x, 0.09, z);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set(color);
+		shockwaveMaterial.opacity = 0.95;
+		shockwaveRing.visible = true;
+	};
 	let toast = "";
 	let toastId = 0;
 	let toastTimer = 0;
@@ -2741,12 +2749,7 @@ export const createCrowdRunner = (
 			5.5,
 			3.4,
 		);
-		shockwaveTimer = SHOCKWAVE_DURATION;
-		shockwaveRing.position.set(playerX, 0.09, PLAYER_Z - 0.7);
-		shockwaveRing.scale.set(0.6, 1, 0.6);
-		shockwaveMaterial.color.set("#ffd166");
-		shockwaveMaterial.opacity = 0.95;
-		shockwaveRing.visible = true;
+		triggerShockwave(playerX, PLAYER_Z - 0.7, "#ffd166");
 		raiseShake(0.32);
 		emitHud();
 	};
@@ -3221,12 +3224,7 @@ export const createCrowdRunner = (
 				4,
 				2.8,
 			);
-			shockwaveTimer = SHOCKWAVE_DURATION;
-			shockwaveRing.position.set(barrel.x, 0.09, barrel.z);
-			shockwaveRing.scale.set(0.6, 1, 0.6);
-			shockwaveMaterial.color.set("#ffe27a");
-			shockwaveMaterial.opacity = 0.95;
-			shockwaveRing.visible = true;
+			triggerShockwave(barrel.x, barrel.z, "#ffe27a");
 		}
 		sfx.barrel();
 		raiseShake(special ? 0.5 : 0.34);
@@ -3332,12 +3330,7 @@ export const createCrowdRunner = (
 		spawnPopup("BOSS!", boss.x, 2.4, PLAYER_Z - 14, "#ff5c6c", 1.95);
 		spawnParticles(boss.x, 2.2, boss.z, 26, particleColors.red, 6, 3.8);
 		spawnParticles(boss.x, 1.6, boss.z, 16, particleColors.orange, 5, 3.2);
-		shockwaveTimer = SHOCKWAVE_DURATION;
-		shockwaveRing.position.set(boss.x, 0.09, boss.z);
-		shockwaveRing.scale.set(0.6, 1, 0.6);
-		shockwaveMaterial.color.set("#ff8f4a");
-		shockwaveMaterial.opacity = 0.95;
-		shockwaveRing.visible = true;
+		triggerShockwave(boss.x, boss.z, "#ff8f4a");
 		raiseShake(0.55);
 		vibrate([26, 32, 26, 32, 60]);
 		sfx.boss();
@@ -3443,12 +3436,7 @@ export const createCrowdRunner = (
 			4.4,
 			2.8,
 		);
-		shockwaveTimer = SHOCKWAVE_DURATION;
-		shockwaveRing.position.set(playerX, 0.09, PLAYER_Z - 0.7);
-		shockwaveRing.scale.set(0.6, 1, 0.6);
-		shockwaveMaterial.color.set("#35e6ff");
-		shockwaveMaterial.opacity = 0.9;
-		shockwaveRing.visible = true;
+		triggerShockwave(playerX, PLAYER_Z - 0.7, "#35e6ff");
 		spawnPopup("SHIELD BLOCK", x, 2, z, "#35e6ff", 0.98);
 		emitHud();
 		return true;
@@ -3668,12 +3656,7 @@ export const createCrowdRunner = (
 		clearStageEntities();
 		finaleTimer = FINALE_DURATION;
 		hitstopTimer = 0;
-		shockwaveTimer = SHOCKWAVE_DURATION;
-		shockwaveRing.position.set(bossX, 0.09, bossZ);
-		shockwaveRing.scale.set(0.6, 1, 0.6);
-		shockwaveMaterial.color.set("#ffe27a");
-		shockwaveMaterial.opacity = 0.95;
-		shockwaveRing.visible = true;
+		triggerShockwave(bossX, bossZ, "#ffe27a");
 		spawnParticles(
 			bossX,
 			1.8,
@@ -4175,12 +4158,7 @@ export const createCrowdRunner = (
 		slamLaneFillMaterial.opacity = 0.9;
 		slamLaneEdgeMaterial.opacity = 1;
 		slamLeadMaterial.opacity = 0;
-		shockwaveTimer = SHOCKWAVE_DURATION;
-		shockwaveRing.position.set(slamLaneX, 0.09, PLAYER_Z - 1.0);
-		shockwaveRing.scale.set(0.6, 1, 0.6);
-		shockwaveMaterial.color.set("#ffb000");
-		shockwaveMaterial.opacity = 0.95;
-		shockwaveRing.visible = true;
+		triggerShockwave(slamLaneX, PLAYER_Z - 1.0, "#ffb000");
 		sfx.slam();
 		raiseShake(0.7);
 		spawnParticles(
@@ -4244,12 +4222,7 @@ export const createCrowdRunner = (
 		bossAuraOuter.visible = true;
 		bossAuraInner.position.set(boss.x, 0.075, boss.z);
 		bossAuraOuter.position.set(boss.x, 0.075, boss.z);
-		shockwaveTimer = SHOCKWAVE_DURATION;
-		shockwaveRing.position.set(boss.x, 0.09, boss.z);
-		shockwaveRing.scale.set(0.6, 1, 0.6);
-		shockwaveMaterial.color.set("#ff3b4f");
-		shockwaveMaterial.opacity = 0.95;
-		shockwaveRing.visible = true;
+		triggerShockwave(boss.x, boss.z, "#ff3b4f");
 		raiseShake(0.65);
 		for (const popup of popupPool) {
 			popup.active = false;
@@ -4594,12 +4567,7 @@ export const createCrowdRunner = (
 										4.2,
 										2.4,
 									);
-									shockwaveTimer = SHOCKWAVE_DURATION;
-									shockwaveRing.position.set(enemy.x, 0.09, enemy.z);
-									shockwaveRing.scale.set(0.6, 1, 0.6);
-									shockwaveMaterial.color.set("#ff6b4a");
-									shockwaveMaterial.opacity = 0.95;
-									shockwaveRing.visible = true;
+									triggerShockwave(enemy.x, enemy.z, "#ff6b4a");
 									sfx.barrel();
 									raiseShake(0.32);
 									vibrate([18, 24, 30]);
