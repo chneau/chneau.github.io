@@ -125,6 +125,12 @@ export const createSfx = (): Sfx => {
 		const audio = ensure();
 		if (!audio || !master) return;
 		activeVoices += 1;
+		let settled = false;
+		const settle = () => {
+			if (settled) return;
+			settled = true;
+			activeVoices = Math.max(0, activeVoices - 1);
+		};
 		try {
 			const safeDelay = Number.isFinite(delay) ? Math.max(0, delay) : 0;
 			const startAt = audio.currentTime + safeDelay;
@@ -133,7 +139,7 @@ export const createSfx = (): Sfx => {
 			oscillator.onended = () => {
 				oscillator.disconnect();
 				gain.disconnect();
-				activeVoices = Math.max(0, activeVoices - 1);
+				settle();
 			};
 			oscillator.type = type;
 			oscillator.frequency.setValueAtTime(Math.max(20, frequency), startAt);
@@ -152,7 +158,7 @@ export const createSfx = (): Sfx => {
 			oscillator.start(startAt);
 			oscillator.stop(startAt + duration + 0.02);
 		} catch {
-			activeVoices = Math.max(0, activeVoices - 1);
+			settle();
 		}
 	};
 
@@ -175,6 +181,12 @@ export const createSfx = (): Sfx => {
 		const audio = ensure();
 		if (!audio || !master || !noise) return;
 		activeVoices += 1;
+		let settled = false;
+		const settle = () => {
+			if (settled) return;
+			settled = true;
+			activeVoices = Math.max(0, activeVoices - 1);
+		};
 		try {
 			const startAt = audio.currentTime;
 			const source = audio.createBufferSource();
@@ -183,7 +195,7 @@ export const createSfx = (): Sfx => {
 				source.disconnect();
 				filter.disconnect();
 				gain.disconnect();
-				activeVoices = Math.max(0, activeVoices - 1);
+				settle();
 			};
 			const filter = audio.createBiquadFilter();
 			filter.type = "bandpass";
@@ -198,7 +210,7 @@ export const createSfx = (): Sfx => {
 			source.start(startAt);
 			source.stop(startAt + duration + 0.02);
 		} catch {
-			activeVoices = Math.max(0, activeVoices - 1);
+			settle();
 		}
 	};
 
