@@ -1959,6 +1959,7 @@ body,
 	}
 
 	.crowd-card,
+	.crowd-combo,
 	.crowd-combo--urgent,
 	.crowd-chip--pulse,
 	.crowd-chip--danger,
@@ -1985,11 +1986,13 @@ body,
 		transform: none;
 	}
 
-	.crowd-upgrade {
-		transition: none;
-	}
-
-	.crowd-buff__fill {
+	.crowd-root::after,
+	.crowd-upgrade,
+	.crowd-progress__fill,
+	.crowd-buff__fill,
+	.crowd-combo__fill,
+	.crowd-fever__fill,
+	.crowd-boss__fill {
 		transition: none;
 	}
 }
