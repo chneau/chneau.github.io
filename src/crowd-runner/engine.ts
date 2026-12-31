@@ -2350,7 +2350,7 @@ export const createCrowdRunner = (
 		flash.maxLife = 0.11;
 		flash.baseScale = scale;
 		flash.material.color.set(gold ? "#ffb300" : "#fff3b0");
-		flash.material.opacity = reducedMotion ? 0.45 : 1;
+		flash.material.opacity = reducedMotion ? 0.35 : 1;
 		flash.sprite.position.set(x, y, z);
 		flash.sprite.scale.set(scale, scale, 1);
 		flash.sprite.visible = true;
@@ -2369,7 +2369,14 @@ export const createCrowdRunner = (
 			const ratio = flash.life / flash.maxLife;
 			const size = flash.baseScale * (1.25 - ratio * 0.45);
 			flash.sprite.scale.set(size, size, 1);
-			flash.material.opacity = (reducedMotion ? 0.45 : 1) * ratio;
+			flash.material.opacity = (reducedMotion ? 0.35 : 1) * ratio;
+		}
+	};
+
+	const resetMuzzleFlashes = () => {
+		for (const flash of muzzleFlashes) {
+			flash.active = false;
+			flash.sprite.visible = false;
 		}
 	};
 
@@ -3617,6 +3624,7 @@ export const createCrowdRunner = (
 		slamTelegraphTimer = 0;
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
+		resetMuzzleFlashes();
 		bossShadow.visible = false;
 		bossAuraInner.visible = false;
 		bossAuraOuter.visible = false;
@@ -3786,10 +3794,7 @@ export const createCrowdRunner = (
 			popup.active = false;
 			popup.sprite.visible = false;
 		}
-		for (const flash of muzzleFlashes) {
-			flash.active = false;
-			flash.sprite.visible = false;
-		}
+		resetMuzzleFlashes();
 		clearStageEntities();
 		applyBiome(stage);
 		stageBanner = `Stage ${stage} · ${biomeForStage(stage).name}`;
@@ -3924,12 +3929,15 @@ export const createCrowdRunner = (
 		}
 		const rapidActive = rapidTimer > 0;
 		const buffed = boosting || rapidActive;
-		const flashCount = buffed && !reducedMotion ? 4 : 2;
+		const flashCount = reducedMotion ? 1 : buffed ? 4 : 2;
 		const flashUnits = Math.max(1, Math.min(count, 32));
 		const flashScale =
-			buffed && !reducedMotion
-				? 0.9 + Math.random() * 0.3
-				: 0.55 + Math.random() * 0.25;
+			(reducedMotion
+				? 0.48 + Math.random() * 0.14
+				: buffed
+					? 0.82 + Math.random() * 0.22
+					: 0.52 + Math.random() * 0.2) *
+			(1 + weaponTier * 0.06);
 		for (let f = 0; f < flashCount; f += 1) {
 			const unitIndex = Math.floor(Math.random() * flashUnits);
 			const column = unitIndex % SQUAD_COLS;
