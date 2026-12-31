@@ -5474,8 +5474,8 @@ export const createCrowdRunner = (
 				endStage("won");
 			}
 		}
-		elapsed += dt;
-		updateFrame(dt);
+		if (phase !== "paused") elapsed += dt;
+		updateFrame(phase === "paused" ? 0 : dt);
 	};
 
 	const resize = () => {
