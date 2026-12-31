@@ -386,6 +386,8 @@ const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
 const SHIELD_CYAN = "#35e6ff";
 const DANGER_RED = "#ff5c6c";
 const ACCENT_ORANGE = "#ff9f43";
+const RAPID_LIME = "#b6ff4a";
+const MAGNET_VIOLET = "#c084fc";
 const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
 const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
 const CURB_EMISSIVE_SHIELD = new THREE.Color(SHIELD_CYAN);
@@ -1080,9 +1082,9 @@ export const createCrowdRunner = (
 			tintState === 1
 				? SHIELD_CYAN
 				: tintState === 2
-					? "#b6ff4a"
+					? RAPID_LIME
 					: tintState === 3
-						? "#c084fc"
+						? MAGNET_VIOLET
 						: tintState === 4
 							? ACCENT_GOLD
 							: null;
@@ -1583,8 +1585,8 @@ export const createCrowdRunner = (
 		coins: new THREE.Color(ACCENT_GOLD),
 		weapon: new THREE.Color("#ff5fe0"),
 		shield: new THREE.Color(SHIELD_CYAN),
-		rapid: new THREE.Color("#b6ff4a"),
-		magnet: new THREE.Color("#c084fc"),
+		rapid: new THREE.Color(RAPID_LIME),
+		magnet: new THREE.Color(MAGNET_VIOLET),
 	};
 	const pickupGeometry = makeGeometry(new THREE.OctahedronGeometry(0.3, 0));
 	const pickupMaterial = makeMaterial(
@@ -2403,8 +2405,8 @@ export const createCrowdRunner = (
 		red: new THREE.Color("#ff4d5e"),
 		green: new THREE.Color("#39e08a"),
 		cyan: new THREE.Color("#6fe3ff"),
-		lime: new THREE.Color("#b6ff4a"),
-		violet: new THREE.Color("#c084fc"),
+		lime: new THREE.Color(RAPID_LIME),
+		violet: new THREE.Color(MAGNET_VIOLET),
 		white: new THREE.Color("#ffffff"),
 		gold: new THREE.Color(ACCENT_GOLD),
 		steel: new THREE.Color("#c9d6e6"),
@@ -3516,7 +3518,7 @@ export const createCrowdRunner = (
 		} else if (pickup.kind === "rapid") {
 			rapidTimer = RAPID_FIRE_DURATION;
 			showToast("Rapid Fire active");
-			spawnPopup("RAPID FIRE", playerX, 2.05, PLAYER_Z - 1, "#b6ff4a", 1);
+			spawnPopup("RAPID FIRE", playerX, 2.05, PLAYER_Z - 1, RAPID_LIME, 1);
 			spawnParticles(
 				pickup.x,
 				0.9,
@@ -3526,11 +3528,11 @@ export const createCrowdRunner = (
 				4.4,
 				2.8,
 			);
-			triggerShockwave(pickup.x, pickup.z, "#b6ff4a");
+			triggerShockwave(pickup.x, pickup.z, RAPID_LIME);
 		} else if (pickup.kind === "magnet") {
 			magnetTimer = MAGNET_DURATION;
 			showToast("Magnet active");
-			spawnPopup("MAGNET", playerX, 2.05, PLAYER_Z - 1, "#c084fc", 1);
+			spawnPopup("MAGNET", playerX, 2.05, PLAYER_Z - 1, MAGNET_VIOLET, 1);
 			spawnParticles(
 				pickup.x,
 				0.9,
@@ -3540,7 +3542,7 @@ export const createCrowdRunner = (
 				4.4,
 				2.8,
 			);
-			triggerShockwave(pickup.x, pickup.z, "#c084fc");
+			triggerShockwave(pickup.x, pickup.z, MAGNET_VIOLET);
 		} else if (pickup.kind === "weapon") {
 			if (addWeaponPoints(Math.round(pickup.amount)) === null) {
 				showToast(`Weapon +${Math.round(pickup.amount)}`);
@@ -5099,13 +5101,13 @@ export const createCrowdRunner = (
 		if (rapidTimer > 0) {
 			rapidTimer = Math.max(0, rapidTimer - dt);
 			if (rapidTimer === 0) {
-				cuePowerupEnd("RAPID END", "#b6ff4a", particleColors.lime);
+				cuePowerupEnd("RAPID END", RAPID_LIME, particleColors.lime);
 			}
 		}
 		if (magnetTimer > 0) {
 			magnetTimer = Math.max(0, magnetTimer - dt);
 			if (magnetTimer === 0) {
-				cuePowerupEnd("MAGNET END", "#c084fc", particleColors.violet);
+				cuePowerupEnd("MAGNET END", MAGNET_VIOLET, particleColors.violet);
 			}
 		}
 		popupCooldown = Math.max(0, popupCooldown - dt);
@@ -5330,7 +5332,7 @@ export const createCrowdRunner = (
 			const nextRing = shieldActive ? 1 : 2;
 			if (nextRing !== ringTintState) {
 				ringTintState = nextRing;
-				buffRingMaterial.color.set(shieldActive ? SHIELD_CYAN : "#c084fc");
+				buffRingMaterial.color.set(shieldActive ? SHIELD_CYAN : MAGNET_VIOLET);
 			}
 			const wave = reducedMotion
 				? 0
