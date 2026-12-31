@@ -383,6 +383,7 @@ const BRUTE_ARMOR_EMISSIVE = new THREE.Color(0x240b19);
 const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
 const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
 const SHIELD_CYAN = "#35e6ff";
+const DANGER_RED = "#ff5c6c";
 const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
 const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
 const CURB_EMISSIVE_SHIELD = new THREE.Color(SHIELD_CYAN);
@@ -1576,7 +1577,7 @@ export const createCrowdRunner = (
 	const pickupColors: Record<PickupKind, THREE.Color> = {
 		squad: new THREE.Color("#39e08a"),
 		fire: new THREE.Color("#ffb347"),
-		damage: new THREE.Color("#ff5c6c"),
+		damage: new THREE.Color(DANGER_RED),
 		coins: new THREE.Color("#ffd166"),
 		weapon: new THREE.Color("#ff5fe0"),
 		shield: new THREE.Color(SHIELD_CYAN),
@@ -2828,7 +2829,7 @@ export const createCrowdRunner = (
 			playerX,
 			2.4,
 			PLAYER_Z - 1.05,
-			milestone === 10 ? "#ffe27a" : milestone === 25 ? "#ff9f43" : "#ff5c6c",
+			milestone === 10 ? "#ffe27a" : milestone === 25 ? "#ff9f43" : DANGER_RED,
 			milestone === 10 ? 1.15 : milestone === 25 ? 1.35 : 1.55,
 		);
 		spawnPopup(
@@ -3000,7 +3001,7 @@ export const createCrowdRunner = (
 	const gateAccent = (gate: Gate): string => {
 		const safeValue = Number.isFinite(gate.value) ? gate.value : 0;
 		if (gate.kind === "squad") {
-			return Math.round(safeValue) >= 0 ? "#39e08a" : "#ff5c6c";
+			return Math.round(safeValue) >= 0 ? "#39e08a" : DANGER_RED;
 		}
 		if (gate.kind === "fire") return "#36c5ff";
 		if (gate.kind === "bonus") {
@@ -3449,7 +3450,7 @@ export const createCrowdRunner = (
 		boss.group.position.set(boss.x, 0, boss.z);
 		boss.group.scale.setScalar(1);
 		showToast("Stage boss incoming!");
-		spawnPopup("BOSS!", boss.x, 2.4, PLAYER_Z - 14, "#ff5c6c", 1.95);
+		spawnPopup("BOSS!", boss.x, 2.4, PLAYER_Z - 14, DANGER_RED, 1.95);
 		spawnParticles(boss.x, 2.2, boss.z, 26, particleColors.red, 6, 3.8);
 		spawnParticles(boss.x, 1.6, boss.z, 16, particleColors.orange, 5, 3.2);
 		triggerShockwave(boss.x, boss.z, "#ff8f4a");
@@ -3622,7 +3623,7 @@ export const createCrowdRunner = (
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText =
 				delta === 0 ? "SQUAD 0" : delta > 0 ? `+${delta}` : `${delta}`;
-			popupAccent = delta >= 0 ? "#39e08a" : "#ff5c6c";
+			popupAccent = delta >= 0 ? "#39e08a" : DANGER_RED;
 			bigUpgrade = delta >= 5;
 			showToast(
 				delta === 0
@@ -3643,7 +3644,8 @@ export const createCrowdRunner = (
 			const delta = Math.round(gate.value);
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText = delta === 0 ? "LOCK 0" : delta > 0 ? `+${delta}` : `${delta}`;
-			popupAccent = delta >= 10 ? "#ffd166" : delta > 0 ? "#39e08a" : "#ff5c6c";
+			popupAccent =
+				delta >= 10 ? "#ffd166" : delta > 0 ? "#39e08a" : DANGER_RED;
 			bigUpgrade = delta >= 5;
 			showToast(
 				delta === 0
@@ -4288,7 +4290,7 @@ export const createCrowdRunner = (
 					playerX,
 					2.0,
 					PLAYER_Z - 0.8,
-					"#ff5c6c",
+					DANGER_RED,
 					0.95,
 				);
 				hazard.active = false;
@@ -4396,7 +4398,7 @@ export const createCrowdRunner = (
 					playerX,
 					2.3,
 					PLAYER_Z - 1.2,
-					"#ff5c6c",
+					DANGER_RED,
 					1.05,
 				);
 				if (squad <= 0) {
@@ -4442,7 +4444,7 @@ export const createCrowdRunner = (
 		triggerShockwave(boss.x, boss.z, "#ff3b4f");
 		raiseShake(0.65);
 		resetPopups();
-		spawnPopup("PHASE 2", boss.x, 4.2, boss.z, "#ff5c6c", 1.5);
+		spawnPopup("PHASE 2", boss.x, 4.2, boss.z, DANGER_RED, 1.5);
 		spawnParticles(boss.x, 1.6, boss.z, 36, particleColors.red, 6.5, 4);
 		spawnParticles(boss.x, 1.2, boss.z, 22, particleColors.orange, 5.5, 3.4);
 		sfx.slam();
@@ -4486,8 +4488,15 @@ export const createCrowdRunner = (
 						3,
 					);
 					vibrate([16, 22, 16]);
-					triggerShockwave(playerX, PLAYER_Z - 0.6, "#ff5c6c");
-					spawnPopup("-3 SQUAD", playerX, 2.0, PLAYER_Z - 0.8, "#ff5c6c", 0.95);
+					triggerShockwave(playerX, PLAYER_Z - 0.6, DANGER_RED);
+					spawnPopup(
+						"-3 SQUAD",
+						playerX,
+						2.0,
+						PLAYER_Z - 0.8,
+						DANGER_RED,
+						0.95,
+					);
 					if (squad <= 0) {
 						endStage("lost");
 						return;
