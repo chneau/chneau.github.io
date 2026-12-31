@@ -5883,6 +5883,7 @@ export const createCrowdRunner = (
 		sfx.resume();
 		if (phase !== "playing") return;
 		if (event.pointerType === "mouse" && event.button !== 0) return;
+		if (dragging) return;
 		dragging = true;
 		dragPointerId = event.pointerId;
 		dragStartX = event.clientX;
@@ -5902,6 +5903,11 @@ export const createCrowdRunner = (
 	};
 
 	const onPointerUp = (event: PointerEvent) => {
+		if (event.pointerId !== dragPointerId) return;
+		releaseDrag();
+	};
+
+	const onLostPointerCapture = (event: PointerEvent) => {
 		if (event.pointerId !== dragPointerId) return;
 		releaseDrag();
 	};
@@ -5926,6 +5932,7 @@ export const createCrowdRunner = (
 		canvas.removeEventListener("pointermove", onPointerMove);
 		canvas.removeEventListener("pointerup", onPointerUp);
 		canvas.removeEventListener("pointercancel", onPointerCancel);
+		canvas.removeEventListener("lostpointercapture", onLostPointerCapture);
 		if (resizeObserver) {
 			resizeObserver.disconnect();
 			resizeObserver = null;
@@ -5966,6 +5973,7 @@ export const createCrowdRunner = (
 	canvas.addEventListener("pointermove", onPointerMove);
 	canvas.addEventListener("pointerup", onPointerUp);
 	canvas.addEventListener("pointercancel", onPointerCancel);
+	canvas.addEventListener("lostpointercapture", onLostPointerCapture);
 
 	if (typeof ResizeObserver === "function") {
 		resizeObserver = new ResizeObserver(resize);
