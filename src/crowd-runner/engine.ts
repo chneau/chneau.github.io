@@ -4066,6 +4066,7 @@ export const createCrowdRunner = (
 			!Number.isFinite(z) ||
 			!Number.isFinite(vx) ||
 			!Number.isFinite(shotDamage) ||
+			shotDamage <= 0 ||
 			!Number.isFinite(radius)
 		) {
 			return;
