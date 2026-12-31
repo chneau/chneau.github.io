@@ -381,6 +381,8 @@ const BRUTE_ARMOR_EMISSIVE = new THREE.Color(0x240b19);
 const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
 const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
 const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
+const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
+const CURB_EMISSIVE_SHIELD = new THREE.Color("#35e6ff");
 const CURB_EMISSIVE_OVERDRIVE = new THREE.Color("#ffb000");
 const CURB_EMISSIVE_OFF = new THREE.Color("#000000");
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
@@ -5270,6 +5272,16 @@ export const createCrowdRunner = (
 			curbMaterial.emissiveIntensity = reducedMotion
 				? 0.5
 				: 0.42 + Math.sin(elapsed * 6) * 0.12;
+		} else if (magnetTimer > 0) {
+			curbMaterial.emissive.copy(CURB_EMISSIVE_MAGNET);
+			curbMaterial.emissiveIntensity = reducedMotion
+				? 0.5
+				: 0.42 + Math.sin(elapsed * 4.5) * 0.12;
+		} else if (shieldTimer > 0) {
+			curbMaterial.emissive.copy(CURB_EMISSIVE_SHIELD);
+			curbMaterial.emissiveIntensity = reducedMotion
+				? 0.5
+				: 0.42 + Math.sin(elapsed * 5.5) * 0.12;
 		} else {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_OFF);
 			curbMaterial.emissiveIntensity = 0;
