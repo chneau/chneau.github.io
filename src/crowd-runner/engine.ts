@@ -263,6 +263,7 @@ type GeoPart = {
 };
 
 const SQUAD_EVOLVE_DURATION = 0.55;
+const ACCENT_GOLD = "#ffd166";
 
 const SOLDIER_PALETTES: readonly [
 	SoldierPalette,
@@ -304,7 +305,7 @@ const SOLDIER_PALETTES: readonly [
 		armor: "#272a78",
 		armorEmissive: "#16114f",
 		armorEmissiveIntensity: 0.5,
-		trim: "#ffd166",
+		trim: ACCENT_GOLD,
 		trimEmissive: "#8a5a00",
 		trimEmissiveIntensity: 0.6,
 		visor: "#ffe27a",
@@ -368,10 +369,10 @@ const RISKY_PAIR_CHANCE = 0.42;
 const BOSS_BASE_EMISSIVE = new THREE.Color("#3a0714");
 const BOSS_PHASE_TWO_EMISSIVE = new THREE.Color("#ff4b2e");
 const BOSS_HIT_FLASH_EMISSIVE = new THREE.Color("#ffffff");
-const BOSS_BASE_CORE = new THREE.Color("#ffd166");
+const BOSS_BASE_CORE = new THREE.Color(ACCENT_GOLD);
 const BOSS_PHASE_TWO_CORE = new THREE.Color("#ff5c3c");
 const SLAM_WARN_FILL = new THREE.Color("#ff5a36");
-const SLAM_WARN_EDGE = new THREE.Color("#ffd166");
+const SLAM_WARN_EDGE = new THREE.Color(ACCENT_GOLD);
 const SLAM_WARN_LEAD = new THREE.Color("#fff3b0");
 const ENEMY_FLASH_COLOR = new THREE.Color("#fff3c4");
 const RUNNER_ARMOR_EMISSIVE = new THREE.Color(0x3a0810);
@@ -389,7 +390,7 @@ const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
 const CURB_EMISSIVE_SHIELD = new THREE.Color(SHIELD_CYAN);
 const CURB_EMISSIVE_OVERDRIVE = new THREE.Color("#ffb000");
 const CURB_EMISSIVE_OFF = new THREE.Color("#000000");
-const LANE_OVERDRIVE_TINT = new THREE.Color("#ffd166");
+const LANE_OVERDRIVE_TINT = new THREE.Color(ACCENT_GOLD);
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
 const ENEMY_KNOCKBACK_MAX = 3.6;
 const ENEMY_KNOCKBACK_DECAY = 8;
@@ -1082,7 +1083,7 @@ export const createCrowdRunner = (
 					: tintState === 3
 						? "#c084fc"
 						: tintState === 4
-							? "#ffd166"
+							? ACCENT_GOLD
 							: null;
 		if (!tint) {
 			soldierArmorMaterial.color.set(palette.armor);
@@ -1504,7 +1505,7 @@ export const createCrowdRunner = (
 		new THREE.Color("#ffe66d"),
 		new THREE.Color("#fff6c8"),
 		new THREE.Color("#7df7ff"),
-		new THREE.Color("#ffd166"),
+		new THREE.Color(ACCENT_GOLD),
 	];
 	const bulletOverdriveTints: readonly THREE.Color[] = [
 		new THREE.Color("#ffc93c"),
@@ -1578,7 +1579,7 @@ export const createCrowdRunner = (
 		squad: new THREE.Color("#39e08a"),
 		fire: new THREE.Color("#ffb347"),
 		damage: new THREE.Color(DANGER_RED),
-		coins: new THREE.Color("#ffd166"),
+		coins: new THREE.Color(ACCENT_GOLD),
 		weapon: new THREE.Color("#ff5fe0"),
 		shield: new THREE.Color(SHIELD_CYAN),
 		rapid: new THREE.Color("#b6ff4a"),
@@ -1645,7 +1646,7 @@ export const createCrowdRunner = (
 		writeInstanceTransform(hazardMatrixArray, i, 0, -50, 0, 0, 0);
 		hazardMesh.setColorAt(
 			i,
-			tempColor.set(i % 2 === 0 ? "#ff8a1f" : "#ffd166"),
+			tempColor.set(i % 2 === 0 ? "#ff8a1f" : ACCENT_GOLD),
 		);
 	}
 	hazardMesh.instanceMatrix.needsUpdate = true;
@@ -2404,7 +2405,7 @@ export const createCrowdRunner = (
 		lime: new THREE.Color("#b6ff4a"),
 		violet: new THREE.Color("#c084fc"),
 		white: new THREE.Color("#ffffff"),
-		gold: new THREE.Color("#ffd166"),
+		gold: new THREE.Color(ACCENT_GOLD),
 		steel: new THREE.Color("#c9d6e6"),
 	};
 
@@ -2815,7 +2816,7 @@ export const createCrowdRunner = (
 			5.5,
 			3.4,
 		);
-		triggerShockwave(playerX, PLAYER_Z - 0.7, "#ffd166");
+		triggerShockwave(playerX, PLAYER_Z - 0.7, ACCENT_GOLD);
 		raiseShake(0.32);
 		emitHud();
 	};
@@ -2901,7 +2902,7 @@ export const createCrowdRunner = (
 		weaponTier = nextTier;
 		const name = WEAPON_TIER_NAMES[weaponTier];
 		const accent =
-			weaponTier === 3 ? "#ffd166" : weaponTier === 2 ? "#7dfcff" : "#b8ecff";
+			weaponTier === 3 ? ACCENT_GOLD : weaponTier === 2 ? "#7dfcff" : "#b8ecff";
 		const burstColor =
 			weaponTier === 3
 				? particleColors.yellow
@@ -2911,7 +2912,7 @@ export const createCrowdRunner = (
 		squadEvolveTimer = SQUAD_EVOLVE_DURATION;
 		sfx.evolve();
 		showToast(`Weapon evolved: ${name}`);
-		spawnPopup("EVOLVED!", playerX, 2.95, PLAYER_Z - 1.25, "#ffd166", 1.25);
+		spawnPopup("EVOLVED!", playerX, 2.95, PLAYER_Z - 1.25, ACCENT_GOLD, 1.25);
 		spawnPopup(
 			name.toUpperCase(),
 			playerX,
@@ -3007,7 +3008,7 @@ export const createCrowdRunner = (
 		if (gate.kind === "bonus") {
 			const value = Math.round(safeValue);
 			if (value < 0) return "#ff3b4f";
-			return value >= 10 ? "#ffd166" : "#39e08a";
+			return value >= 10 ? ACCENT_GOLD : "#39e08a";
 		}
 		return "#ff9f43";
 	};
@@ -3154,7 +3155,7 @@ export const createCrowdRunner = (
 		drawLabel(
 			barrel.label,
 			barrel.special ? `CORE ${hp}` : `HP ${hp}`,
-			"#ffd166",
+			ACCENT_GOLD,
 		);
 	};
 
@@ -3307,7 +3308,7 @@ export const createCrowdRunner = (
 			barrel.x,
 			1.7,
 			barrel.z,
-			special ? "#ffd166" : "#ffb347",
+			special ? ACCENT_GOLD : "#ffb347",
 			special ? 1.05 : 0.9,
 		);
 		spawnParticles(
@@ -3433,7 +3434,7 @@ export const createCrowdRunner = (
 		boss.bodyMaterial.color.set("#8f1d33");
 		boss.bodyMaterial.emissive.set("#3a0714");
 		boss.bodyMaterial.emissiveIntensity = 0.55;
-		bossCoreMaterial.color.set("#ffd166");
+		bossCoreMaterial.color.set(ACCENT_GOLD);
 		bossCore.scale.setScalar(1);
 		bossShadow.visible = true;
 		bossShadow.position.set(0, 0.065, boss.z);
@@ -3645,7 +3646,7 @@ export const createCrowdRunner = (
 			squad = clamp(squad + delta, 1, SQUAD_CAP);
 			popupText = delta === 0 ? "LOCK 0" : delta > 0 ? `+${delta}` : `${delta}`;
 			popupAccent =
-				delta >= 10 ? "#ffd166" : delta > 0 ? "#39e08a" : DANGER_RED;
+				delta >= 10 ? ACCENT_GOLD : delta > 0 ? "#39e08a" : DANGER_RED;
 			bigUpgrade = delta >= 5;
 			showToast(
 				delta === 0
@@ -3781,7 +3782,7 @@ export const createCrowdRunner = (
 		boss.bodyMaterial.color.set("#8f1d33");
 		boss.bodyMaterial.emissive.set("#3a0714");
 		boss.bodyMaterial.emissiveIntensity = 0.55;
-		bossCoreMaterial.color.set("#ffd166");
+		bossCoreMaterial.color.set(ACCENT_GOLD);
 		bossCore.scale.setScalar(1);
 		boss.group.visible = false;
 		bossShadow.visible = false;
@@ -3849,7 +3850,7 @@ export const createCrowdRunner = (
 		spawnParticles(bossX, 2, bossZ, 18, particleColors.gold, 8.5, 6, 1.8, 1.4);
 		spawnBossCoinShower(bossX, bossZ);
 		spawnVictoryFountain();
-		spawnPopup("BOSS DOWN", bossX, 3.4, bossZ, "#ffd166", 1.35);
+		spawnPopup("BOSS DOWN", bossX, 3.4, bossZ, ACCENT_GOLD, 1.35);
 		sfx.barrel();
 		shake = Math.max(shake, BOSS_FINALE_SHAKE);
 		vibrate([30, 40, 30, 40, 90]);
@@ -4283,7 +4284,7 @@ export const createCrowdRunner = (
 				triggerShockwave(
 					hazard.x,
 					hazard.z,
-					hazard.saw ? "#ffd166" : "#ff9f43",
+					hazard.saw ? ACCENT_GOLD : "#ff9f43",
 				);
 				spawnPopup(
 					`-${loss} SQUAD`,
@@ -4707,13 +4708,13 @@ export const createCrowdRunner = (
 									gate.x,
 									2.9,
 									gate.z,
-									"#ffd166",
+									ACCENT_GOLD,
 									0.9,
 								);
 								raiseShake(0.18);
 							}
 							if (wasLocked && gate.value >= 0) {
-								spawnPopup("UNLOCKED!", gate.x, 2.9, gate.z, "#ffd166", 1.05);
+								spawnPopup("UNLOCKED!", gate.x, 2.9, gate.z, ACCENT_GOLD, 1.05);
 								spawnParticles(
 									gate.x,
 									1.05,
@@ -4732,7 +4733,7 @@ export const createCrowdRunner = (
 									3.4,
 									2.4,
 								);
-								triggerShockwave(gate.x, gate.z, "#ffd166");
+								triggerShockwave(gate.x, gate.z, ACCENT_GOLD);
 								raiseShake(0.14);
 								sfx.gate();
 							}
@@ -4837,7 +4838,7 @@ export const createCrowdRunner = (
 										enemy.x,
 										1.5,
 										enemy.z,
-										"#ffd166",
+										ACCENT_GOLD,
 										1.08,
 									);
 									spawnParticles(
@@ -4961,7 +4962,7 @@ export const createCrowdRunner = (
 									boss.x + (Math.random() - 0.5) * 1.4,
 									3.2,
 									boss.z + 1.2,
-									"#ffd166",
+									ACCENT_GOLD,
 									1.1,
 								);
 							}
