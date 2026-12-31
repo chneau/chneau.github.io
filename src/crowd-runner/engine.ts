@@ -199,6 +199,133 @@ type Hazard = {
 	hit: boolean;
 };
 
+type SoldierPalette = {
+	armor: string;
+	armorEmissive: string;
+	armorEmissiveIntensity: number;
+	trim: string;
+	trimEmissive: string;
+	trimEmissiveIntensity: number;
+	visor: string;
+	weapon: string;
+};
+
+type BoxPart = {
+	w: number;
+	h: number;
+	d: number;
+	x: number;
+	y: number;
+	z: number;
+	rx?: number;
+	ry?: number;
+	rz?: number;
+};
+
+type GeoPart = {
+	geometry: THREE.BufferGeometry;
+	x: number;
+	y: number;
+	z: number;
+	rx?: number;
+	ry?: number;
+	rz?: number;
+};
+
+const SQUAD_EVOLVE_DURATION = 0.55;
+
+const SOLDIER_PALETTES: readonly [
+	SoldierPalette,
+	SoldierPalette,
+	SoldierPalette,
+	SoldierPalette,
+] = [
+	{
+		armor: "#5aa7ff",
+		armorEmissive: "#143a8a",
+		armorEmissiveIntensity: 0.35,
+		trim: "#d7e6ff",
+		trimEmissive: "#1a2f55",
+		trimEmissiveIntensity: 0.25,
+		visor: "#7fe3ff",
+		weapon: "#31415f",
+	},
+	{
+		armor: "#3d7cff",
+		armorEmissive: "#12308f",
+		armorEmissiveIntensity: 0.4,
+		trim: "#bfe0ff",
+		trimEmissive: "#1c3f6e",
+		trimEmissiveIntensity: 0.3,
+		visor: "#b5f7ff",
+		weapon: "#2c3a55",
+	},
+	{
+		armor: "#3a3fd0",
+		armorEmissive: "#141273",
+		armorEmissiveIntensity: 0.45,
+		trim: "#1fd1c1",
+		trimEmissive: "#075f5c",
+		trimEmissiveIntensity: 0.35,
+		visor: "#8ffcff",
+		weapon: "#232c4b",
+	},
+	{
+		armor: "#272a78",
+		armorEmissive: "#16114f",
+		armorEmissiveIntensity: 0.5,
+		trim: "#ffd166",
+		trimEmissive: "#8a5a00",
+		trimEmissiveIntensity: 0.6,
+		visor: "#ffe27a",
+		weapon: "#1a1c3a",
+	},
+];
+
+const mergeGeoParts = (parts: readonly GeoPart[]): THREE.BufferGeometry => {
+	const positions: number[] = [];
+	const normals: number[] = [];
+	const matrix = new THREE.Matrix4();
+	const euler = new THREE.Euler();
+	for (const part of parts) {
+		euler.set(part.rx ?? 0, part.ry ?? 0, part.rz ?? 0);
+		matrix.makeRotationFromEuler(euler);
+		matrix.setPosition(part.x, part.y, part.z);
+		part.geometry.applyMatrix4(matrix);
+		const source = part.geometry.index
+			? part.geometry.toNonIndexed()
+			: part.geometry;
+		const pos = source.getAttribute("position");
+		const normal = source.getAttribute("normal");
+		for (let i = 0; i < pos.count; i += 1) {
+			positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+			normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+		}
+		part.geometry.dispose();
+		if (source !== part.geometry) source.dispose();
+	}
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute(positions, 3),
+	);
+	geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+	return geometry;
+};
+
+const boxGeometry = (parts: readonly BoxPart[]): THREE.BufferGeometry =>
+	mergeGeoParts(
+		parts.map((part) => ({
+			geometry: new THREE.BoxGeometry(part.w, part.h, part.d),
+			x: part.x,
+			y: part.y,
+			z: part.z,
+			rx: part.rx,
+			ry: part.ry,
+			rz: part.rz,
+		})),
+	);
+
 const OTHER_REWARDS: readonly PickupKind[] = [
 	"squad",
 	"fire",
@@ -243,6 +370,40 @@ const writeInstanceTransform = (
 	buffer[offset + 13] = y;
 	buffer[offset + 14] = z;
 	buffer[offset + 15] = 1;
+};
+
+const writeLayeredTransform = (
+	buffers: readonly MatrixBuffer[],
+	index: number,
+	x: number,
+	y: number,
+	z: number,
+	scale: number,
+	spin: number,
+) => {
+	const offset = index * 16;
+	const cos = Math.cos(spin) * scale;
+	const sin = Math.sin(spin) * scale;
+	for (let i = 0; i < buffers.length; i += 1) {
+		const buffer = buffers[i];
+		if (!buffer) continue;
+		buffer[offset] = cos;
+		buffer[offset + 1] = 0;
+		buffer[offset + 2] = -sin;
+		buffer[offset + 3] = 0;
+		buffer[offset + 4] = 0;
+		buffer[offset + 5] = scale;
+		buffer[offset + 6] = 0;
+		buffer[offset + 7] = 0;
+		buffer[offset + 8] = sin;
+		buffer[offset + 9] = 0;
+		buffer[offset + 10] = cos;
+		buffer[offset + 11] = 0;
+		buffer[offset + 12] = x;
+		buffer[offset + 13] = y;
+		buffer[offset + 14] = z;
+		buffer[offset + 15] = 1;
+	}
 };
 
 export const createCrowdRunner = (
@@ -388,26 +549,361 @@ export const createCrowdRunner = (
 	if (treeMesh.instanceColor) treeMesh.instanceColor.needsUpdate = true;
 	scene.add(treeMesh);
 
-	const squadGeometry = makeGeometry(
-		new THREE.CapsuleGeometry(0.17, 0.26, 2, 6),
-	);
-	const squadMaterial = makeMaterial(
+	const basePalette = SOLDIER_PALETTES[0];
+	const soldierArmorMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
-			color: 0x2f6fff,
-			emissive: 0x0b2f8a,
-			emissiveIntensity: 0.5,
-			roughness: 0.45,
+			color: basePalette.armor,
+			emissive: basePalette.armorEmissive,
+			emissiveIntensity: basePalette.armorEmissiveIntensity,
+			metalness: 0.18,
+			roughness: 0.42,
 		}),
 	);
-	const squadMesh = new THREE.InstancedMesh(
-		squadGeometry,
-		squadMaterial,
-		SQUAD_CAP,
+	const soldierTrimMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: basePalette.trim,
+			emissive: basePalette.trimEmissive,
+			emissiveIntensity: basePalette.trimEmissiveIntensity,
+			metalness: 0.35,
+			roughness: 0.35,
+		}),
 	);
-	squadMesh.frustumCulled = false;
-	squadMesh.count = 0;
-	const squadMatrixArray = squadMesh.instanceMatrix.array;
-	scene.add(squadMesh);
+	const soldierWeaponMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: basePalette.weapon,
+			emissive: 0x080c18,
+			emissiveIntensity: 0.2,
+			metalness: 0.55,
+			roughness: 0.35,
+		}),
+	);
+	const soldierVisorMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: basePalette.visor,
+			toneMapped: false,
+		}),
+	);
+
+	const bootParts: readonly BoxPart[] = [
+		{ w: 0.085, h: 0.055, d: 0.13, x: -0.07, y: 0.028, z: -0.015 },
+		{ w: 0.085, h: 0.055, d: 0.13, x: 0.07, y: 0.028, z: -0.015 },
+	];
+
+	const bodyGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.075, h: 0.2, d: 0.095, x: -0.07, y: 0.11, z: 0.01 },
+			{ w: 0.075, h: 0.2, d: 0.095, x: 0.07, y: 0.11, z: 0.01 },
+			{ w: 0.21, h: 0.09, d: 0.145, x: 0, y: 0.235, z: 0.005 },
+			{ w: 0.23, h: 0.25, d: 0.155, x: 0, y: 0.39, z: 0 },
+			{ w: 0.17, h: 0.2, d: 0.085, x: 0, y: 0.41, z: 0.115 },
+			{ w: 0.065, h: 0.17, d: 0.085, x: -0.16, y: 0.39, z: -0.015 },
+			{ w: 0.065, h: 0.17, d: 0.085, x: 0.16, y: 0.39, z: -0.015 },
+		]),
+	);
+
+	const plateGeometries = [
+		makeGeometry(
+			boxGeometry([
+				...bootParts,
+				{ w: 0.222, h: 0.045, d: 0.17, x: 0, y: 0.255, z: 0 },
+				{ w: 0.205, h: 0.1, d: 0.05, x: 0, y: 0.405, z: -0.088 },
+				{ w: 0.205, h: 0.085, d: 0.04, x: 0, y: 0.405, z: 0.09 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				...bootParts,
+				{ w: 0.23, h: 0.05, d: 0.18, x: 0, y: 0.255, z: 0 },
+				{ w: 0.245, h: 0.15, d: 0.06, x: 0, y: 0.41, z: -0.095 },
+				{ w: 0.225, h: 0.13, d: 0.045, x: 0, y: 0.41, z: 0.098 },
+				{ w: 0.19, h: 0.04, d: 0.16, x: 0, y: 0.535, z: 0.005 },
+				{ w: 0.05, h: 0.07, d: 0.05, x: -0.09, y: 0.32, z: -0.085 },
+				{ w: 0.05, h: 0.07, d: 0.05, x: 0.09, y: 0.32, z: -0.085 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				...bootParts,
+				{ w: 0.235, h: 0.05, d: 0.185, x: 0, y: 0.255, z: 0 },
+				{ w: 0.255, h: 0.165, d: 0.065, x: 0, y: 0.42, z: -0.1 },
+				{ w: 0.235, h: 0.15, d: 0.05, x: 0, y: 0.42, z: 0.102 },
+				{ w: 0.2, h: 0.045, d: 0.17, x: 0, y: 0.54, z: 0.005 },
+				{ w: 0.06, h: 0.11, d: 0.07, x: -0.11, y: 0.17, z: -0.02 },
+				{ w: 0.06, h: 0.11, d: 0.07, x: 0.11, y: 0.17, z: -0.02 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				...bootParts,
+				{ w: 0.24, h: 0.055, d: 0.19, x: 0, y: 0.255, z: 0 },
+				{ w: 0.265, h: 0.16, d: 0.065, x: 0, y: 0.42, z: -0.102 },
+				{ w: 0.245, h: 0.15, d: 0.05, x: 0, y: 0.42, z: 0.104 },
+				{ w: 0.21, h: 0.05, d: 0.175, x: 0, y: 0.542, z: 0.005 },
+				{ w: 0.065, h: 0.19, d: 0.04, x: 0, y: 0.41, z: 0.155 },
+				{ w: 0.035, h: 0.15, d: 0.11, x: -0.135, y: 0.4, z: 0 },
+				{ w: 0.035, h: 0.15, d: 0.11, x: 0.135, y: 0.4, z: 0 },
+			]),
+		),
+	] as const;
+
+	const headGeometries = [
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.085, h: 0.055, d: 0.085, x: 0, y: 0.54, z: 0 },
+				{ w: 0.135, h: 0.135, d: 0.135, x: 0, y: 0.62, z: 0 },
+				{ w: 0.17, h: 0.075, d: 0.165, x: 0, y: 0.71, z: 0 },
+				{ w: 0.2, h: 0.028, d: 0.18, x: 0, y: 0.675, z: -0.01 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.085, h: 0.055, d: 0.085, x: 0, y: 0.54, z: 0 },
+				{ w: 0.135, h: 0.135, d: 0.135, x: 0, y: 0.62, z: 0 },
+				{ w: 0.18, h: 0.08, d: 0.175, x: 0, y: 0.715, z: 0 },
+				{ w: 0.215, h: 0.03, d: 0.19, x: 0, y: 0.677, z: -0.012 },
+				{ w: 0.022, h: 0.1, d: 0.022, x: -0.1, y: 0.745, z: 0.04 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.085, h: 0.055, d: 0.085, x: 0, y: 0.54, z: 0 },
+				{ w: 0.135, h: 0.135, d: 0.135, x: 0, y: 0.62, z: 0 },
+				{ w: 0.19, h: 0.085, d: 0.185, x: 0, y: 0.72, z: 0 },
+				{ w: 0.225, h: 0.032, d: 0.2, x: 0, y: 0.68, z: -0.012 },
+				{ w: 0.035, h: 0.085, d: 0.07, x: -0.095, y: 0.625, z: 0 },
+				{ w: 0.035, h: 0.085, d: 0.07, x: 0.095, y: 0.625, z: 0 },
+				{ w: 0.035, h: 0.075, d: 0.13, x: 0, y: 0.76, z: 0.035 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.085, h: 0.055, d: 0.085, x: 0, y: 0.54, z: 0 },
+				{ w: 0.135, h: 0.135, d: 0.135, x: 0, y: 0.62, z: 0 },
+				{ w: 0.2, h: 0.09, d: 0.195, x: 0, y: 0.725, z: 0 },
+				{ w: 0.235, h: 0.034, d: 0.21, x: 0, y: 0.682, z: -0.012 },
+				{ w: 0.042, h: 0.09, d: 0.08, x: -0.1, y: 0.625, z: 0 },
+				{ w: 0.042, h: 0.09, d: 0.08, x: 0.1, y: 0.625, z: 0 },
+				{ w: 0.05, h: 0.095, d: 0.16, x: 0, y: 0.765, z: 0.03 },
+			]),
+		),
+	] as const;
+
+	const visorGeometries = [
+		makeGeometry(
+			boxGeometry([{ w: 0.165, h: 0.034, d: 0.155, x: 0, y: 0.64, z: 0 }]),
+		),
+		makeGeometry(
+			boxGeometry([{ w: 0.185, h: 0.04, d: 0.165, x: 0, y: 0.642, z: 0 }]),
+		),
+		makeGeometry(
+			boxGeometry([{ w: 0.195, h: 0.045, d: 0.175, x: 0, y: 0.645, z: 0 }]),
+		),
+		makeGeometry(
+			boxGeometry([{ w: 0.205, h: 0.05, d: 0.185, x: 0, y: 0.647, z: 0 }]),
+		),
+	] as const;
+
+	const weaponBodyGeometries = [
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.075, h: 0.075, d: 0.24, x: 0.15, y: 0.4, z: -0.06 },
+				{ w: 0.06, h: 0.07, d: 0.11, x: 0.15, y: 0.39, z: 0.1 },
+				{ w: 0.045, h: 0.09, d: 0.05, x: 0.15, y: 0.335, z: 0.01 },
+				{ w: 0.03, h: 0.03, d: 0.07, x: 0.15, y: 0.46, z: -0.04 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.09, h: 0.08, d: 0.27, x: 0.15, y: 0.4, z: -0.08 },
+				{ w: 0.065, h: 0.075, d: 0.11, x: 0.15, y: 0.39, z: 0.1 },
+				{ w: 0.05, h: 0.09, d: 0.05, x: 0.15, y: 0.335, z: 0.01 },
+				{ w: 0.038, h: 0.038, d: 0.11, x: 0.15, y: 0.462, z: -0.09 },
+				{ w: 0.05, h: 0.085, d: 0.06, x: 0.15, y: 0.3, z: -0.02 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.115, h: 0.095, d: 0.3, x: 0.15, y: 0.4, z: -0.1 },
+				{ w: 0.07, h: 0.08, d: 0.12, x: 0.15, y: 0.39, z: 0.1 },
+				{ w: 0.055, h: 0.095, d: 0.055, x: 0.15, y: 0.33, z: 0.01 },
+				{ w: 0.05, h: 0.035, d: 0.17, x: 0.15, y: 0.468, z: -0.1 },
+				{ w: 0.09, h: 0.05, d: 0.14, x: 0.15, y: 0.335, z: -0.23 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.135, h: 0.11, d: 0.37, x: 0.15, y: 0.4, z: -0.12 },
+				{ w: 0.08, h: 0.09, d: 0.15, x: 0.15, y: 0.39, z: 0.11 },
+				{ w: 0.06, h: 0.1, d: 0.06, x: 0.15, y: 0.325, z: 0.01 },
+				{ w: 0.06, h: 0.05, d: 0.17, x: 0.15, y: 0.478, z: -0.12 },
+				{ w: 0.11, h: 0.055, d: 0.24, x: 0.15, y: 0.325, z: -0.28 },
+				{ w: 0.085, h: 0.095, d: 0.12, x: 0.15, y: 0.36, z: 0.07 },
+			]),
+		),
+	] as const;
+
+	const weaponBarrelGeometries = [
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.034, h: 0.034, d: 0.22, x: 0.15, y: 0.405, z: -0.29 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.03, h: 0.03, d: 0.25, x: 0.12, y: 0.405, z: -0.315 },
+				{ w: 0.03, h: 0.03, d: 0.25, x: 0.18, y: 0.405, z: -0.315 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.032, h: 0.032, d: 0.29, x: 0.1, y: 0.405, z: -0.34 },
+				{ w: 0.032, h: 0.032, d: 0.29, x: 0.15, y: 0.405, z: -0.34 },
+				{ w: 0.032, h: 0.032, d: 0.29, x: 0.2, y: 0.405, z: -0.34 },
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{ w: 0.065, h: 0.065, d: 0.42, x: 0.15, y: 0.405, z: -0.44 },
+				{ w: 0.028, h: 0.04, d: 0.34, x: 0.09, y: 0.405, z: -0.39 },
+				{ w: 0.028, h: 0.04, d: 0.34, x: 0.21, y: 0.405, z: -0.39 },
+				{ w: 0.03, h: 0.03, d: 0.28, x: 0.15, y: 0.46, z: -0.39 },
+			]),
+		),
+	] as const;
+
+	const pauldronGeometries = [
+		makeGeometry(
+			boxGeometry([
+				{
+					w: 0.115,
+					h: 0.09,
+					d: 0.17,
+					x: -0.205,
+					y: 0.5,
+					z: 0,
+					rz: 0.22,
+				},
+				{
+					w: 0.115,
+					h: 0.09,
+					d: 0.17,
+					x: 0.205,
+					y: 0.5,
+					z: 0,
+					rz: -0.22,
+				},
+			]),
+		),
+		makeGeometry(
+			boxGeometry([
+				{
+					w: 0.155,
+					h: 0.115,
+					d: 0.21,
+					x: -0.23,
+					y: 0.515,
+					z: 0,
+					rz: 0.22,
+				},
+				{
+					w: 0.155,
+					h: 0.115,
+					d: 0.21,
+					x: 0.23,
+					y: 0.515,
+					z: 0,
+					rz: -0.22,
+				},
+			]),
+		),
+	] as const;
+
+	const soldierGroup = new THREE.Group();
+	scene.add(soldierGroup);
+	const makeSoldierMesh = (
+		geometry: THREE.BufferGeometry,
+		material: THREE.Material,
+	) => {
+		const mesh = new THREE.InstancedMesh(geometry, material, SQUAD_CAP);
+		mesh.frustumCulled = false;
+		mesh.count = 0;
+		soldierGroup.add(mesh);
+		return mesh;
+	};
+
+	const bodyMesh = makeSoldierMesh(bodyGeometry, soldierArmorMaterial);
+	const plateMesh = makeSoldierMesh(plateGeometries[0], soldierTrimMaterial);
+	const headMesh = makeSoldierMesh(headGeometries[0], soldierArmorMaterial);
+	const visorMesh = makeSoldierMesh(visorGeometries[0], soldierVisorMaterial);
+	const weaponBodyMesh = makeSoldierMesh(
+		weaponBodyGeometries[0],
+		soldierWeaponMaterial,
+	);
+	const weaponBarrelMesh = makeSoldierMesh(
+		weaponBarrelGeometries[0],
+		soldierTrimMaterial,
+	);
+	const pauldronMesh = makeSoldierMesh(
+		pauldronGeometries[0],
+		soldierTrimMaterial,
+	);
+	const bodyMatrixArray = bodyMesh.instanceMatrix.array;
+	const plateMatrixArray = plateMesh.instanceMatrix.array;
+	const headMatrixArray = headMesh.instanceMatrix.array;
+	const visorMatrixArray = visorMesh.instanceMatrix.array;
+	const weaponBodyMatrixArray = weaponBodyMesh.instanceMatrix.array;
+	const weaponBarrelMatrixArray = weaponBarrelMesh.instanceMatrix.array;
+	const pauldronMatrixArray = pauldronMesh.instanceMatrix.array;
+	const soldierMatrixBuffers: readonly MatrixBuffer[] = [
+		bodyMatrixArray,
+		plateMatrixArray,
+		headMatrixArray,
+		visorMatrixArray,
+		weaponBodyMatrixArray,
+		weaponBarrelMatrixArray,
+		pauldronMatrixArray,
+	];
+	const soldierTintColor = new THREE.Color();
+
+	const applySoldierPalette = (tier: WeaponTier, tintState: number) => {
+		const palette = SOLDIER_PALETTES[tier];
+		const tint =
+			tintState === 1
+				? "#35e6ff"
+				: tintState === 2
+					? "#b6ff4a"
+					: tintState === 3
+						? "#c084fc"
+						: tintState === 4
+							? "#ffd166"
+							: null;
+		if (!tint) {
+			soldierArmorMaterial.color.set(palette.armor);
+			soldierArmorMaterial.emissive.set(palette.armorEmissive);
+			soldierArmorMaterial.emissiveIntensity = palette.armorEmissiveIntensity;
+			soldierTrimMaterial.color.set(palette.trim);
+			soldierTrimMaterial.emissive.set(palette.trimEmissive);
+			soldierTrimMaterial.emissiveIntensity = palette.trimEmissiveIntensity;
+			soldierWeaponMaterial.color.set(palette.weapon);
+			soldierVisorMaterial.color.set(palette.visor);
+			return;
+		}
+		soldierTintColor.set(tint);
+		soldierArmorMaterial.color.set(palette.armor).lerp(soldierTintColor, 0.62);
+		soldierArmorMaterial.emissive
+			.set(palette.armorEmissive)
+			.lerp(soldierTintColor, 0.35);
+		soldierArmorMaterial.emissiveIntensity = 0.55;
+		soldierTrimMaterial.color.set(palette.trim).lerp(soldierTintColor, 0.45);
+		soldierTrimMaterial.emissive
+			.set(palette.trimEmissive)
+			.lerp(soldierTintColor, 0.35);
+		soldierTrimMaterial.emissiveIntensity = 0.45;
+		soldierWeaponMaterial.color
+			.set(palette.weapon)
+			.lerp(soldierTintColor, 0.18);
+		soldierVisorMaterial.color.set(tint);
+	};
 
 	const buffRingGeometry = makeGeometry(new THREE.RingGeometry(0.95, 1.16, 40));
 	buffRingGeometry.rotateX(-Math.PI / 2);
@@ -1050,7 +1546,10 @@ export const createCrowdRunner = (
 	let rapidTimer = 0;
 	let magnetTimer = 0;
 	let squadLean = 0;
+	let squadEvolveTimer = 0;
 	let squadTintState = 0;
+	let squadPaletteTier: WeaponTier | -1 = -1;
+	let soldierGearTier: WeaponTier = 0;
 	let ringTintState = 0;
 	let resizeObserver: ResizeObserver | null = null;
 	let lastFrame = performance.now();
@@ -1330,27 +1829,39 @@ export const createCrowdRunner = (
 						: 0;
 		if (nextTier <= weaponTier) return null;
 		weaponTier = nextTier;
-		const name = WEAPON_TIER_NAMES[weaponTier] ?? "Single";
+		const name = WEAPON_TIER_NAMES[weaponTier] ?? "Recruit";
+		const accent =
+			weaponTier === 3 ? "#ffd166" : weaponTier === 2 ? "#7dfcff" : "#b8ecff";
+		const burstColor =
+			weaponTier === 3
+				? particleColors.yellow
+				: weaponTier === 2
+					? particleColors.cyan
+					: particleColors.white;
+		squadEvolveTimer = SQUAD_EVOLVE_DURATION;
 		sfx.evolve();
 		showToast(`Weapon evolved: ${name}`);
+		spawnPopup("EVOLVED!", playerX, 2.95, PLAYER_Z - 1.25, "#ffd166", 1.25);
 		spawnPopup(
 			name.toUpperCase(),
 			playerX,
-			2.2,
+			2.25,
 			PLAYER_Z - 1.25,
-			"#7fe3ff",
-			1.12,
+			accent,
+			1.12 + weaponTier * 0.04,
 		);
+		spawnParticles(playerX, 1.1, PLAYER_Z - 0.7, 32, burstColor, 6.4, 3.8);
 		spawnParticles(
 			playerX,
-			1.2,
+			1.1,
 			PLAYER_Z - 0.7,
-			20,
-			particleColors.cyan,
-			4.8,
-			3.2,
+			16,
+			particleColors.white,
+			4.2,
+			2.6,
 		);
-		shake = Math.min(1.2, Math.max(shake, 0.36));
+		shake = Math.min(1.2, Math.max(shake, 0.3 + weaponTier * 0.05));
+		vibrate(weaponTier === 3 ? [18, 24, 18, 24, 36] : [14, 22, 14]);
 		emitHud();
 		return weaponTier;
 	};
@@ -1932,6 +2443,7 @@ export const createCrowdRunner = (
 		rapidTimer = 0;
 		magnetTimer = 0;
 		squadLean = 0;
+		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
 		if (outcome === "won") {
@@ -2013,6 +2525,7 @@ export const createCrowdRunner = (
 		rapidTimer = 0;
 		magnetTimer = 0;
 		squadLean = 0;
+		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
 		for (const popup of popupPool) {
@@ -2924,6 +3437,9 @@ export const createCrowdRunner = (
 		if (rapidTimer > 0) rapidTimer = Math.max(0, rapidTimer - dt);
 		if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
 		popupCooldown = Math.max(0, popupCooldown - dt);
+		if (squadEvolveTimer > 0) {
+			squadEvolveTimer = Math.max(0, squadEvolveTimer - dt);
+		}
 		let move = 0;
 		if (keys.left) move -= 1;
 		if (keys.right) move += 1;
@@ -3043,8 +3559,31 @@ export const createCrowdRunner = (
 
 	const updateSquadMesh = (time: number) => {
 		const count = Math.min(Math.max(0, Math.floor(squad)), SQUAD_CAP);
-		squadMesh.count = count;
-		squadMesh.rotation.z = squadLean;
+		if (soldierGearTier !== weaponTier) {
+			soldierGearTier = weaponTier;
+			plateMesh.geometry = plateGeometries[weaponTier];
+			headMesh.geometry = headGeometries[weaponTier];
+			visorMesh.geometry = visorGeometries[weaponTier];
+			weaponBodyMesh.geometry = weaponBodyGeometries[weaponTier];
+			weaponBarrelMesh.geometry = weaponBarrelGeometries[weaponTier];
+			if (weaponTier >= 2) {
+				pauldronMesh.geometry = pauldronGeometries[weaponTier === 2 ? 0 : 1];
+			}
+		}
+		bodyMesh.count = count;
+		plateMesh.count = count;
+		headMesh.count = count;
+		visorMesh.count = count;
+		weaponBodyMesh.count = count;
+		weaponBarrelMesh.count = count;
+		pauldronMesh.count = weaponTier >= 2 ? count : 0;
+		soldierGroup.rotation.z = squadLean;
+		const evolvePulse =
+			squadEvolveTimer > 0
+				? 1 +
+					Math.sin((1 - squadEvolveTimer / SQUAD_EVOLVE_DURATION) * Math.PI) *
+						(reducedMotion ? 0.08 : 0.18)
+				: 1;
 		const halfColumns = (SQUAD_COLS - 1) / 2;
 		for (let i = 0; i < count; i += 1) {
 			const column = i % SQUAD_COLS;
@@ -3055,10 +3594,26 @@ export const createCrowdRunner = (
 			const sway = Math.sin(phase * 0.5) * 0.018;
 			const x = playerX + (column - halfColumns) * SQUAD_GAP_X + sway;
 			const z = SQUAD_FRONT_Z + row * SQUAD_GAP_Z + stride;
-			writeInstanceTransform(squadMatrixArray, i, x, 0.33 + bob, z, 1, 0);
-			writeInstanceTransform(shadowMatrixArray, i, x, 0.06, z, 0.32, 0);
+			writeLayeredTransform(
+				soldierMatrixBuffers,
+				i,
+				x,
+				0.03 + bob,
+				z,
+				evolvePulse,
+				0,
+			);
+			writeInstanceTransform(shadowMatrixArray, i, x, 0.06, z, 0.34, 0);
 		}
-		squadMesh.instanceMatrix.needsUpdate = true;
+		if (count > 0) {
+			bodyMesh.instanceMatrix.needsUpdate = true;
+			plateMesh.instanceMatrix.needsUpdate = true;
+			headMesh.instanceMatrix.needsUpdate = true;
+			visorMesh.instanceMatrix.needsUpdate = true;
+			weaponBodyMesh.instanceMatrix.needsUpdate = true;
+			weaponBarrelMesh.instanceMatrix.needsUpdate = true;
+			if (weaponTier >= 2) pauldronMesh.instanceMatrix.needsUpdate = true;
+		}
 	};
 
 	const updateBuffVisuals = () => {
@@ -3072,29 +3627,10 @@ export const createCrowdRunner = (
 						: overdriveTimer > 0
 							? 4
 							: 0;
-		if (nextTint !== squadTintState) {
+		if (nextTint !== squadTintState || weaponTier !== squadPaletteTier) {
 			squadTintState = nextTint;
-			if (nextTint === 1) {
-				squadMaterial.color.set("#66f2ff");
-				squadMaterial.emissive.set("#0e6f8a");
-				squadMaterial.emissiveIntensity = 0.5;
-			} else if (nextTint === 2) {
-				squadMaterial.color.set("#b6ff4a");
-				squadMaterial.emissive.set("#3a7a10");
-				squadMaterial.emissiveIntensity = 0.5;
-			} else if (nextTint === 3) {
-				squadMaterial.color.set("#c084fc");
-				squadMaterial.emissive.set("#4b1f8a");
-				squadMaterial.emissiveIntensity = 0.5;
-			} else if (nextTint === 4) {
-				squadMaterial.color.set("#ffd166");
-				squadMaterial.emissive.set("#b36b00");
-				squadMaterial.emissiveIntensity = 0.75;
-			} else {
-				squadMaterial.color.set("#2f6fff");
-				squadMaterial.emissive.set("#0b2f8a");
-				squadMaterial.emissiveIntensity = 0.5;
-			}
+			squadPaletteTier = weaponTier;
+			applySoldierPalette(weaponTier, nextTint);
 		}
 		const shieldActive = shieldTimer > 0;
 		const magnetActive = magnetTimer > 0;

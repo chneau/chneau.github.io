@@ -16,10 +16,10 @@ export type BestFlags = {
 export type WeaponTier = 0 | 1 | 2 | 3;
 
 export const WEAPON_TIER_NAMES: readonly string[] = [
-	"Single",
-	"Twin Parallel",
-	"Triple Spread",
-	"Heavy Burst",
+	"Recruit",
+	"Trooper",
+	"Vanguard",
+	"Elite",
 ];
 
 export const SHIELD_DURATION = 10;
