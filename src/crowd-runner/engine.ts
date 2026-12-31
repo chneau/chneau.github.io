@@ -447,10 +447,13 @@ const writeLayeredTransform = (
 	z: number,
 	scale: number,
 	spin: number,
+	impulse = 0,
 ) => {
 	const offset = index * 16;
-	const cos = Math.cos(spin) * scale;
-	const sin = Math.sin(spin) * scale;
+	const horizontal = scale * (1 - impulse * 0.08);
+	const vertical = scale * (1 + impulse * 0.16);
+	const cos = Math.cos(spin) * horizontal;
+	const sin = Math.sin(spin) * horizontal;
 	for (let i = 0; i < buffers.length; i += 1) {
 		const buffer = buffers[i];
 		if (!buffer) continue;
@@ -459,7 +462,7 @@ const writeLayeredTransform = (
 		buffer[offset + 2] = -sin;
 		buffer[offset + 3] = 0;
 		buffer[offset + 4] = 0;
-		buffer[offset + 5] = scale;
+		buffer[offset + 5] = vertical;
 		buffer[offset + 6] = 0;
 		buffer[offset + 7] = 0;
 		buffer[offset + 8] = sin;
@@ -5042,7 +5045,8 @@ export const createCrowdRunner = (
 		for (let i = 0; i < count; i += 1) {
 			const enemy = enemies[i];
 			if (!enemy) continue;
-			const modelScale = enemy.scale * (1 + enemy.flash * 0.14);
+			const hitImpulse = reducedMotion ? 0 : enemy.flash;
+			const modelScale = enemy.scale * (1 + hitImpulse * 0.05);
 			if (enemy.kind === "scout") {
 				if (enemy.flash > scoutFlash) scoutFlash = enemy.flash;
 				const phase = elapsed * 19 + i * 1.9;
@@ -5055,6 +5059,7 @@ export const createCrowdRunner = (
 					enemy.z + Math.sin(phase) * 0.06,
 					modelScale,
 					Math.sin(phase * 0.55) * 0.14,
+					hitImpulse,
 				);
 				scoutCount += 1;
 			} else if (enemy.kind === "brute") {
@@ -5069,6 +5074,7 @@ export const createCrowdRunner = (
 					enemy.z + Math.sin(phase) * 0.05,
 					modelScale * (1 + stomp * 0.035),
 					swing * 0.16,
+					hitImpulse,
 				);
 				bruteCount += 1;
 				if (enemy.flash > bruteFlash) bruteFlash = enemy.flash;
@@ -5084,6 +5090,7 @@ export const createCrowdRunner = (
 					enemy.z + lunge * 0.16,
 					modelScale,
 					Math.sin(elapsed * 4 + i * 0.9) * 0.08,
+					hitImpulse,
 				);
 				runnerCount += 1;
 			}
