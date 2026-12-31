@@ -773,7 +773,7 @@ body,
 	box-shadow:
 		0 34px 90px -30px rgba(0, 0, 0, 0.9),
 		inset 0 1px 0 rgba(255, 255, 255, 0.08);
-	animation: crowd-rise 0.32s var(--app-ease) both;
+	animation: crowd-card-in 180ms ease-out both;
 }
 
 .crowd-card__eyebrow {
@@ -1394,14 +1394,14 @@ body,
 	}
 }
 
-@keyframes crowd-rise {
+@keyframes crowd-card-in {
 	from {
 		opacity: 0;
-		transform: translateY(12px) scale(0.98);
+		transform: scale(0.94);
 	}
 	to {
 		opacity: 1;
-		transform: translateY(0) scale(1);
+		transform: scale(1);
 	}
 }
 
@@ -1677,11 +1677,11 @@ body,
 
 @media (prefers-reduced-motion: reduce) {
 	.crowd-toast,
-	.crowd-hurt,
-	.crowd-card {
+	.crowd-hurt {
 		animation-duration: 0.01ms;
 	}
 
+	.crowd-card,
 	.crowd-chip--pulse,
 	.crowd-chip--danger,
 	.crowd-progress__marker--hot,

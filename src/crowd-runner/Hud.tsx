@@ -168,6 +168,7 @@ const HudTopBar = ({
 	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
 	const lowSquad =
 		(hud.phase === "playing" || hud.phase === "paused") && hud.squad <= 3;
+	const totalCoins = coins + hud.pendingCoins;
 	return (
 		<div className="crowd-top">
 			<div className="crowd-group">
@@ -195,10 +196,13 @@ const HudTopBar = ({
 					value={hud.score}
 					className="crowd-chip--score"
 				/>
-				<StatChip
+				<PulseStatChip
 					label="Coins"
-					value={coins + hud.pendingCoins}
+					value={totalCoins}
+					trackValue={totalCoins}
+					threshold={4}
 					className="crowd-chip--coins"
+					title="Coins"
 				/>
 				<StatChip label="Best" value={highScore} className="crowd-chip--best" />
 			</div>
