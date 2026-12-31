@@ -5525,6 +5525,7 @@ export const createCrowdRunner = (
 		if (phase !== "paused") return;
 		phase = "playing";
 		lastFrame = performance.now();
+		sfx.resume();
 		emitHud();
 	};
 
@@ -5918,7 +5919,10 @@ export const createCrowdRunner = (
 		canvas.removeEventListener("pointermove", onPointerMove);
 		canvas.removeEventListener("pointerup", onPointerUp);
 		canvas.removeEventListener("pointercancel", onPointerCancel);
-		if (resizeObserver) resizeObserver.disconnect();
+		if (resizeObserver) {
+			resizeObserver.disconnect();
+			resizeObserver = null;
+		}
 		while (gates.length > 0) removeGateAt(gates.length - 1);
 		while (barrels.length > 0) {
 			const barrel = barrels.pop();
