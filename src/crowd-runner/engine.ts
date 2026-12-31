@@ -2632,6 +2632,7 @@ export const createCrowdRunner = (
 		emitHud();
 	};
 
+	const LABEL_POOL_CAP = 8;
 	const labelPool: Label[] = [];
 
 	const makeLabel = (): Label => {
@@ -2678,8 +2679,17 @@ export const createCrowdRunner = (
 		texture.needsUpdate = true;
 	};
 
+	const disposeLabelResources = (label: Label) => {
+		label.texture.dispose();
+		label.material.dispose();
+	};
+
 	const disposeLabel = (label: Label) => {
 		label.sprite.removeFromParent();
+		if (labelPool.length >= LABEL_POOL_CAP) {
+			disposeLabelResources(label);
+			return;
+		}
 		labelPool.push(label);
 	};
 
@@ -6048,10 +6058,7 @@ export const createCrowdRunner = (
 				disposeLabel(barrel.label);
 			}
 		}
-		for (const label of labelPool) {
-			label.texture.dispose();
-			label.material.dispose();
-		}
+		for (const label of labelPool) disposeLabelResources(label);
 		labelPool.length = 0;
 		enemies.length = 0;
 		pickups.length = 0;
