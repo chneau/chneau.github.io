@@ -3434,6 +3434,19 @@ export const createCrowdRunner = (
 			4.4,
 			2.8,
 		);
+		if (gate.value > 0) {
+			spawnParticles(
+				gate.x,
+				0.9,
+				gate.z,
+				reducedMotion ? 6 : 16,
+				gate.panelMaterial.color,
+				reducedMotion ? 0.8 : 1.6,
+				reducedMotion ? 5.5 : 9.5,
+				0.85,
+				0.9,
+			);
+		}
 		let bigUpgrade = false;
 		let popupText = "";
 		let popupAccent = "#39e08a";

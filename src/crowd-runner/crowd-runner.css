@@ -1481,9 +1481,14 @@ body,
 
 .crowd-reset__trigger:focus-visible,
 .crowd-reset__confirm:focus-visible,
-.crowd-reset__cancel:focus-visible {
+.crowd-reset__cancel:focus-visible,
+.crowd-badge__body:focus-visible {
 	outline: 2px solid #ffffff;
 	outline-offset: 2px;
+}
+
+.crowd-badge__body:focus-visible {
+	border-radius: 10px;
 }
 
 .crowd-card__buttons {
