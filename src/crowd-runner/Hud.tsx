@@ -469,7 +469,15 @@ export const CrowdHud = ({
 				accent={accent}
 			/>
 			{hud.stageBanner ? (
-				<div className="crowd-banner" key={hud.stageBannerId} role="status">
+				<div
+					className="crowd-banner"
+					key={hud.stageBannerId}
+					role="status"
+					style={{
+						borderColor: accent,
+						boxShadow: `0 14px 34px -18px rgba(0, 0, 0, 0.9), 0 0 26px -6px ${accent}`,
+					}}
+				>
 					{hud.stageBanner}
 				</div>
 			) : null}
@@ -521,9 +529,11 @@ const MetaUpgradePanel = ({
 						key={upgrade.id}
 						type="button"
 						className={
-							affordable
-								? "crowd-upgrade crowd-upgrade--affordable"
-								: "crowd-upgrade"
+							maxed
+								? "crowd-upgrade crowd-upgrade--maxed"
+								: affordable
+									? "crowd-upgrade crowd-upgrade--affordable"
+									: "crowd-upgrade"
 						}
 						disabled={!affordable}
 						aria-label={`${upgrade.label}, level ${level}, ${

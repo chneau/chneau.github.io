@@ -1271,6 +1271,17 @@ body,
 	opacity: 0.58;
 }
 
+.crowd-upgrade--maxed:disabled {
+	border-color: rgba(57, 224, 138, 0.65);
+	background: linear-gradient(
+		160deg,
+		rgba(20, 120, 90, 0.3),
+		rgba(255, 255, 255, 0.05)
+	);
+	opacity: 1;
+	cursor: default;
+}
+
 .crowd-upgrade__label {
 	font-size: 11px;
 	font-weight: 800;
@@ -1300,6 +1311,21 @@ body,
 	font-weight: 700;
 	color: #ffe27a;
 	font-variant-numeric: tabular-nums;
+}
+
+.crowd-upgrade--maxed .crowd-upgrade__level {
+	background: rgba(57, 224, 138, 0.18);
+	color: #9df8cd;
+}
+
+.crowd-upgrade--maxed .crowd-upgrade__cost {
+	padding: 1px 7px;
+	border-radius: 999px;
+	border: 1px solid rgba(57, 224, 138, 0.55);
+	background: rgba(57, 224, 138, 0.16);
+	color: #9df8cd;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 }
 
 .crowd-card__actions {
