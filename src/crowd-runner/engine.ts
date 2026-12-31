@@ -4607,6 +4607,7 @@ export const createCrowdRunner = (
 						nextZ - 0.9 <= gate.z &&
 						prevZ + 0.9 >= gate.z
 					) {
+						const wasLocked = gate.kind === "bonus" && gate.value < 0;
 						if (gate.value < gate.max) {
 							const nextValue =
 								Math.round((gate.value + gate.step) * 100) / 100;
@@ -4639,8 +4640,33 @@ export const createCrowdRunner = (
 								);
 								raiseShake(0.18);
 							}
+							if (wasLocked && gate.value >= 0) {
+								spawnPopup("UNLOCKED!", gate.x, 2.9, gate.z, "#ffd166", 1.05);
+								spawnParticles(
+									gate.x,
+									1.05,
+									gate.z,
+									12,
+									particleColors.gold,
+									4.2,
+									3,
+								);
+								spawnParticles(
+									gate.x,
+									1.05,
+									gate.z,
+									8,
+									particleColors.cyan,
+									3.4,
+									2.4,
+								);
+								triggerShockwave(gate.x, gate.z, "#ffd166");
+								raiseShake(0.14);
+								sfx.gate();
+							}
 						}
 						gate.flash = 1;
+						sfx.hit();
 						if (Math.random() < 0.2) {
 							spawnParticles(
 								nx,
