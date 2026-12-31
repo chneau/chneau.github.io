@@ -993,6 +993,70 @@ body,
 	gap: 10px;
 }
 
+.crowd-reset {
+	margin-top: 14px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.crowd-reset__trigger,
+.crowd-reset__confirm,
+.crowd-reset__cancel {
+	appearance: none;
+	min-height: 32px;
+	padding: 6px 10px;
+	border-radius: 999px;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.crowd-reset__trigger {
+	border: 0;
+	background: transparent;
+	color: var(--crowd-muted);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.crowd-reset__trigger:hover {
+	color: #ffffff;
+}
+
+.crowd-reset__confirm {
+	border: 1px solid rgba(255, 92, 108, 0.65);
+	background: rgba(255, 60, 80, 0.14);
+	color: #ffb4bd;
+}
+
+.crowd-reset__confirm:hover {
+	border-color: rgba(255, 92, 108, 0.95);
+	background: rgba(255, 60, 80, 0.28);
+	color: #ffffff;
+}
+
+.crowd-reset__cancel {
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.05);
+	color: var(--crowd-text);
+}
+
+.crowd-reset__cancel:hover {
+	background: rgba(255, 255, 255, 0.12);
+	color: #ffffff;
+}
+
+.crowd-reset__trigger:focus-visible,
+.crowd-reset__confirm:focus-visible,
+.crowd-reset__cancel:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+}
+
 .crowd-card__buttons {
 	display: flex;
 	align-items: center;
@@ -1297,6 +1361,12 @@ body,
 	.crowd-badge-toast {
 		font-size: 12px;
 		padding: 7px 12px;
+	}
+
+	.crowd-reset__trigger,
+	.crowd-reset__confirm,
+	.crowd-reset__cancel {
+		min-height: 44px;
 	}
 }
 

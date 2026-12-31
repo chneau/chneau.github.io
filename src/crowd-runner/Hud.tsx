@@ -1,7 +1,7 @@
 import { Button } from "@mantine/core";
 import { Home, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HeaderAction } from "../shared";
 import {
 	BADGES,
@@ -50,6 +50,7 @@ type CrowdOverlayProps = {
 	onResume: () => void;
 	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
+	onResetProgress: () => void;
 };
 
 type StatChipProps = {
@@ -568,6 +569,61 @@ const BestBadges = ({ newBest }: { newBest: BestFlags }) => {
 	);
 };
 
+const ResetProgressControl = ({ onReset }: { onReset: () => void }) => {
+	const [confirming, setConfirming] = useState(false);
+	const triggerRef = useRef<HTMLButtonElement | null>(null);
+	const confirmRef = useRef<HTMLButtonElement | null>(null);
+	const focusTargetRef = useRef<"trigger" | "confirm" | null>(null);
+	useEffect(() => {
+		if (focusTargetRef.current === "confirm") confirmRef.current?.focus();
+		if (focusTargetRef.current === "trigger") triggerRef.current?.focus();
+		focusTargetRef.current = null;
+	}, [confirming]);
+	if (!confirming) {
+		return (
+			<div className="crowd-reset">
+				<button
+					ref={triggerRef}
+					type="button"
+					className="crowd-reset__trigger"
+					onClick={() => {
+						focusTargetRef.current = "confirm";
+						setConfirming(true);
+					}}
+				>
+					Reset progress
+				</button>
+			</div>
+		);
+	}
+	return (
+		<div className="crowd-reset crowd-reset--confirm">
+			<button
+				ref={confirmRef}
+				type="button"
+				className="crowd-reset__confirm"
+				onClick={() => {
+					onReset();
+					focusTargetRef.current = "trigger";
+					setConfirming(false);
+				}}
+			>
+				Confirm reset?
+			</button>
+			<button
+				type="button"
+				className="crowd-reset__cancel"
+				onClick={() => {
+					focusTargetRef.current = "trigger";
+					setConfirming(false);
+				}}
+			>
+				Cancel
+			</button>
+		</div>
+	);
+};
+
 const ReadyOverlay = ({
 	bestStage,
 	highScore,
@@ -578,6 +634,7 @@ const ReadyOverlay = ({
 	onStart,
 	onContinue,
 	onBuyUpgrade,
+	onResetProgress,
 }: {
 	bestStage: number;
 	highScore: number;
@@ -588,6 +645,7 @@ const ReadyOverlay = ({
 	onStart: () => void;
 	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
+	onResetProgress: () => void;
 }) => (
 	<>
 		<p className="crowd-card__eyebrow">Auto-shooter lane run</p>
@@ -643,6 +701,7 @@ const ReadyOverlay = ({
 				Clear the boss at the end of every stage
 			</li>
 		</ul>
+		<ResetProgressControl onReset={onResetProgress} />
 	</>
 );
 
@@ -795,6 +854,7 @@ export const CrowdOverlay = ({
 	onResume,
 	onContinue,
 	onBuyUpgrade,
+	onResetProgress,
 }: CrowdOverlayProps) => {
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
 	useEffect(() => {
@@ -826,6 +886,7 @@ export const CrowdOverlay = ({
 						onStart={onStart}
 						onContinue={onContinue}
 						onBuyUpgrade={onBuyUpgrade}
+						onResetProgress={onResetProgress}
 					/>
 				) : null}
 				{hud.phase === "won" ? (

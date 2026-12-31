@@ -1262,10 +1262,55 @@ export const createCrowdRunner = (
 		emitHud();
 	};
 
+	const triggerComboMilestone = (milestone: number) => {
+		const bonus = milestone >= 50 ? 300 : milestone >= 25 ? 150 : 50;
+		score += bonus;
+		const big = milestone >= 50;
+		spawnPopup(
+			`COMBO ${milestone}!`,
+			playerX,
+			2.4,
+			PLAYER_Z - 1.05,
+			milestone === 10 ? "#ffe27a" : milestone === 25 ? "#ff9f43" : "#ff5c6c",
+			milestone === 10 ? 1.15 : milestone === 25 ? 1.35 : 1.55,
+		);
+		spawnPopup(
+			`+${bonus}`,
+			playerX,
+			3,
+			PLAYER_Z - 1.15,
+			"#ffe27a",
+			milestone === 10 ? 0.72 : 0.9,
+		);
+		spawnParticles(
+			playerX,
+			1,
+			PLAYER_Z - 0.8,
+			big ? 26 : milestone === 25 ? 18 : 12,
+			particleColors.yellow,
+			big ? 5.2 : 4.4,
+			3,
+		);
+		spawnParticles(
+			playerX,
+			1,
+			PLAYER_Z - 0.8,
+			big ? 14 : 8,
+			particleColors.orange,
+			big ? 4.6 : 3.8,
+			2.6,
+		);
+		shake = Math.min(1.2, Math.max(shake, big ? 0.32 : 0.18));
+	};
+
 	const registerCombo = (amount: number, feverGain: number) => {
+		const previousCombo = combo;
 		combo += amount;
 		comboTimer = COMBO_WINDOW;
 		if (combo > runPeakCombo) runPeakCombo = combo;
+		if (previousCombo < 10 && combo >= 10) triggerComboMilestone(10);
+		if (previousCombo < 25 && combo >= 25) triggerComboMilestone(25);
+		if (previousCombo < 50 && combo >= 50) triggerComboMilestone(50);
 		if (combo >= 25) awardBadge("combo-25");
 		if (overdriveTimer > 0) return;
 		fever = Math.min(1, fever + feverGain);
@@ -1696,7 +1741,12 @@ export const createCrowdRunner = (
 		boss.group.position.set(boss.x, 0, boss.z);
 		boss.group.scale.setScalar(1);
 		showToast("Stage boss incoming!");
-		sfx.gate();
+		spawnPopup("BOSS!", boss.x, 2.4, PLAYER_Z - 14, "#ff5c6c", 1.95);
+		spawnParticles(boss.x, 2.2, boss.z, 26, particleColors.red, 6, 3.8);
+		spawnParticles(boss.x, 1.6, boss.z, 16, particleColors.orange, 5, 3.2);
+		shake = Math.min(1.2, Math.max(shake, 0.55));
+		vibrate([26, 32, 26, 32, 60]);
+		sfx.boss();
 		emitHud();
 	};
 
@@ -3458,6 +3508,9 @@ export const createCrowdRunner = (
 		togglePause,
 		setMuted,
 		setUpgrades,
+		resetBadges: () => {
+			badgeChecked.clear();
+		},
 		dispose,
 	};
 };

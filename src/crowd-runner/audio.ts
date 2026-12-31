@@ -11,6 +11,7 @@ export type Sfx = {
 	overdrive: () => void;
 	evolve: () => void;
 	badge: () => void;
+	boss: () => void;
 	slamWarn: () => void;
 	slam: () => void;
 	win: () => void;
@@ -29,6 +30,7 @@ export const createSfx = (): Sfx => {
 	let lastHurt = 0;
 	let lastImpact = 0;
 	let lastBadge = 0;
+	let lastBoss = 0;
 	let activeVoices = 0;
 	const MAX_VOICES = 28;
 	const SHOOT_COOLDOWN_MS = 65;
@@ -37,6 +39,7 @@ export const createSfx = (): Sfx => {
 	const IMPACT_COOLDOWN_MS = 30;
 	const HURT_COOLDOWN_MS = 150;
 	const BADGE_COOLDOWN_MS = 450;
+	const BOSS_COOLDOWN_MS = 800;
 
 	const ensure = (): AudioContext | null => {
 		if (ctx) {
@@ -73,8 +76,9 @@ export const createSfx = (): Sfx => {
 		type: OscillatorType,
 		volume: number,
 		delay = 0,
+		priority = false,
 	) => {
-		if (muted || activeVoices >= MAX_VOICES) return;
+		if (muted || (!priority && activeVoices >= MAX_VOICES)) return;
 		const audio = ensure();
 		if (!audio || !master) return;
 		activeVoices += 1;
@@ -102,8 +106,13 @@ export const createSfx = (): Sfx => {
 		oscillator.stop(startAt + duration + 0.02);
 	};
 
-	const burst = (duration: number, volume: number, frequency: number) => {
-		if (muted || activeVoices >= MAX_VOICES) return;
+	const burst = (
+		duration: number,
+		volume: number,
+		frequency: number,
+		priority = false,
+	) => {
+		if (muted || (!priority && activeVoices >= MAX_VOICES)) return;
 		const audio = ensure();
 		if (!audio || !master || !noise) return;
 		activeVoices += 1;
@@ -218,6 +227,16 @@ export const createSfx = (): Sfx => {
 		burst(0.18, 0.05, 1900);
 	};
 
+	const boss = () => {
+		const now = performance.now();
+		if (now - lastBoss < BOSS_COOLDOWN_MS) return;
+		lastBoss = now;
+		tone(92, 58, 0.9, "sawtooth", 0.12, 0, true);
+		tone(61, 44, 1, "triangle", 0.11, 0.03, true);
+		tone(138, 92, 0.75, "square", 0.055, 0.1, true);
+		burst(0.85, 0.14, 120, true);
+	};
+
 	const slamWarn = () => {
 		tone(240, 240, 0.12, "square", 0.05);
 		tone(240, 240, 0.12, "square", 0.05, 0.2);
@@ -266,6 +285,7 @@ export const createSfx = (): Sfx => {
 		overdrive,
 		evolve,
 		badge,
+		boss,
 		slamWarn,
 		slam,
 		win,

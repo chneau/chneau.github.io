@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 
 export type BadgeId =
@@ -95,3 +96,79 @@ export const unlockBadge = (
 
 export const badgeAriaLabel = (badge: BadgeDef, unlocked: boolean): string =>
 	`${badge.label} badge: ${unlocked ? "unlocked" : "locked"} — ${badge.description}`;
+
+export type BadgeToast = {
+	id: number;
+	label: string;
+};
+
+export const useBadgeProgress = () => {
+	const [unlocked, setUnlocked] = useBadges();
+	const [toast, setToast] = useState<BadgeToast | null>(null);
+	const unlockedRef = useRef<BadgeUnlocked>(unlocked);
+	const queueRef = useRef<string[]>([]);
+	const timerRef = useRef<number | null>(null);
+	const idRef = useRef(0);
+
+	const showNextToast: () => void = useCallback(() => {
+		const nextLabel = queueRef.current.shift();
+		if (!nextLabel) {
+			timerRef.current = null;
+			return;
+		}
+		idRef.current += 1;
+		setToast({ id: idRef.current, label: nextLabel });
+		timerRef.current = window.setTimeout(() => {
+			setToast(null);
+			showNextToast();
+		}, 2100);
+	}, []);
+
+	const enqueueToast = useCallback(
+		(label: string) => {
+			queueRef.current.push(label);
+			if (timerRef.current === null) showNextToast();
+		},
+		[showNextToast],
+	);
+
+	const unlock = useCallback(
+		(id: BadgeId): boolean => {
+			if (unlockedRef.current[id]) return false;
+			const next = unlockBadge(unlockedRef.current, id);
+			unlockedRef.current = next;
+			setUnlocked(next);
+			enqueueToast(BADGE_BY_ID[id].label);
+			return true;
+		},
+		[enqueueToast, setUnlocked],
+	);
+
+	const reset = useCallback(() => {
+		unlockedRef.current = EMPTY_BADGES;
+		setUnlocked(EMPTY_BADGES);
+		if (timerRef.current !== null) {
+			window.clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
+		queueRef.current = [];
+		setToast(null);
+	}, [setUnlocked]);
+
+	useEffect(() => {
+		unlockedRef.current = unlocked;
+	}, [unlocked]);
+
+	useEffect(
+		() => () => {
+			if (timerRef.current !== null) {
+				window.clearTimeout(timerRef.current);
+				timerRef.current = null;
+			}
+			queueRef.current = [];
+		},
+		[],
+	);
+
+	return { unlocked, toast, unlock, reset };
+};

@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SkipLink } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
-import {
-	BADGE_BY_ID,
-	type BadgeId,
-	type BadgeUnlocked,
-	unlockBadge,
-	useBadges,
-} from "./badges";
+import { useBadgeProgress } from "./badges";
 import { createCrowdRunner } from "./engine";
 import { CrowdHud, CrowdOverlay } from "./Hud";
 import {
@@ -24,11 +18,6 @@ import {
 	INITIAL_HUD,
 	type StageResult,
 } from "./types";
-
-type BadgeToast = {
-	id: number;
-	label: string;
-};
 
 export const App = () => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -67,53 +56,19 @@ export const App = () => {
 		stage: false,
 		score: false,
 	});
-	const [badges, setBadges] = useBadges();
-	const [badgeToast, setBadgeToast] = useState<BadgeToast | null>(null);
+	const {
+		unlocked: badges,
+		toast: badgeToast,
+		unlock: handleBadgeUnlocked,
+		reset: resetBadgeProgress,
+	} = useBadgeProgress();
 	const winStreakRef = useRef(winStreak);
 	const bestStageRef = useRef(bestStage);
 	const highScoreRef = useRef(highScore);
-	const badgesRef = useRef<BadgeUnlocked>(badges);
-	const badgeToastQueueRef = useRef<string[]>([]);
-	const badgeToastTimerRef = useRef<number | null>(null);
-	const badgeToastIdRef = useRef(0);
 
 	const toggleMute = useCallback(() => {
 		setMuted((previous) => !previous);
 	}, [setMuted]);
-
-	const showNextBadgeToast: () => void = useCallback(() => {
-		const nextLabel = badgeToastQueueRef.current.shift();
-		if (!nextLabel) {
-			badgeToastTimerRef.current = null;
-			return;
-		}
-		badgeToastIdRef.current += 1;
-		setBadgeToast({ id: badgeToastIdRef.current, label: nextLabel });
-		badgeToastTimerRef.current = window.setTimeout(() => {
-			setBadgeToast(null);
-			showNextBadgeToast();
-		}, 2100);
-	}, []);
-
-	const enqueueBadgeToast = useCallback(
-		(label: string) => {
-			badgeToastQueueRef.current.push(label);
-			if (badgeToastTimerRef.current === null) showNextBadgeToast();
-		},
-		[showNextBadgeToast],
-	);
-
-	const handleBadgeUnlocked = useCallback(
-		(id: BadgeId): boolean => {
-			if (badgesRef.current[id]) return false;
-			const next = unlockBadge(badgesRef.current, id);
-			badgesRef.current = next;
-			setBadges(next);
-			enqueueBadgeToast(BADGE_BY_ID[id].label);
-			return true;
-		},
-		[enqueueBadgeToast, setBadges],
-	);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -173,21 +128,6 @@ export const App = () => {
 	}, [highScore]);
 
 	useEffect(() => {
-		badgesRef.current = badges;
-	}, [badges]);
-
-	useEffect(
-		() => () => {
-			if (badgeToastTimerRef.current !== null) {
-				window.clearTimeout(badgeToastTimerRef.current);
-				badgeToastTimerRef.current = null;
-			}
-			badgeToastQueueRef.current = [];
-		},
-		[],
-	);
-
-	useEffect(() => {
 		engineRef.current?.setUpgrades({
 			squad: squadLevel,
 			fireRate: rateLevel,
@@ -202,6 +142,32 @@ export const App = () => {
 	const continueRun = useCallback(() => {
 		engineRef.current?.startRun(bestStage);
 	}, [bestStage]);
+
+	const resetProgress = useCallback(() => {
+		winStreakRef.current = 0;
+		bestStageRef.current = 1;
+		highScoreRef.current = 0;
+		setNewBest({ stage: false, score: false });
+		setBestStage(1);
+		setHighScore(0);
+		setCoins(0);
+		setSquadLevel(0);
+		setRateLevel(0);
+		setDamageLevel(0);
+		setWinStreak(0);
+		resetBadgeProgress();
+		engineRef.current?.setUpgrades({ squad: 0, fireRate: 0, damage: 0 });
+		engineRef.current?.resetBadges();
+	}, [
+		resetBadgeProgress,
+		setBestStage,
+		setCoins,
+		setDamageLevel,
+		setHighScore,
+		setRateLevel,
+		setSquadLevel,
+		setWinStreak,
+	]);
 
 	const nextStage = useCallback(() => {
 		engineRef.current?.nextStage();
@@ -303,6 +269,7 @@ export const App = () => {
 				onResume={resumeRun}
 				onContinue={continueRun}
 				onBuyUpgrade={buyUpgrade}
+				onResetProgress={resetProgress}
 			/>
 			{badgeToast ? (
 				<div className="crowd-badge-toast" key={badgeToast.id} role="status">

@@ -83,6 +83,7 @@ export type CrowdRunnerHandle = {
 	togglePause: () => void;
 	setMuted: (muted: boolean) => void;
 	setUpgrades: (upgrades: MetaUpgradeLevels) => void;
+	resetBadges: () => void;
 	dispose: () => void;
 };
 
