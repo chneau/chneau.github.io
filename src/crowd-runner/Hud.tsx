@@ -1116,6 +1116,27 @@ export const CrowdOverlay = ({
 	onResetProgress,
 }: CrowdOverlayProps) => {
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
+	const trapFocus = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
+		if (event.key !== "Tab") return;
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const focusable = dialog.querySelectorAll<HTMLElement>(
+			'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+		);
+		const first = focusable[0];
+		const last = focusable[focusable.length - 1];
+		if (!first || !last) return;
+		const active = document.activeElement;
+		if (event.shiftKey) {
+			if (active === first || !dialog.contains(active)) {
+				event.preventDefault();
+				last.focus();
+			}
+		} else if (active === last || !dialog.contains(active)) {
+			event.preventDefault();
+			first.focus();
+		}
+	};
 	useEffect(() => {
 		if (hud.phase === "playing") return;
 		const primary = dialogRef.current?.querySelector<HTMLButtonElement>(
@@ -1134,6 +1155,7 @@ export const CrowdOverlay = ({
 			className="crowd-overlay"
 			aria-modal="true"
 			aria-labelledby="crowd-overlay-title"
+			onKeyDown={trapFocus}
 		>
 			<div className="crowd-card">
 				{hud.phase === "paused" ? (
