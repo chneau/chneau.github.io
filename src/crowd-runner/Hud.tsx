@@ -4,6 +4,12 @@ import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { HeaderAction } from "../shared";
 import {
+	BADGES,
+	type BadgeUnlocked,
+	badgeAriaLabel,
+	unlockedBadgeCount,
+} from "./badges";
+import {
 	META_MAX_LEVEL,
 	META_UPGRADES,
 	type MetaUpgradeId,
@@ -37,6 +43,7 @@ type CrowdOverlayProps = {
 	levels: MetaUpgradeLevels;
 	winStreak: number;
 	newBest: BestFlags;
+	badges: BadgeUnlocked;
 	onStart: () => void;
 	onNextStage: () => void;
 	onRestart: () => void;
@@ -489,6 +496,45 @@ const PausedOverlay = ({
 	</>
 );
 
+const BadgeStrip = ({ unlocked }: { unlocked: BadgeUnlocked }) => (
+	<div className="crowd-badges">
+		<div className="crowd-badges__head">
+			<span>Milestones</span>
+			<span>
+				{unlockedBadgeCount(unlocked)}/{BADGES.length}
+			</span>
+		</div>
+		<ul className="crowd-badge-strip" aria-label="Milestone badges">
+			{BADGES.map((badge) => {
+				const unlockedBadge = unlocked[badge.id] === true;
+				const label = badgeAriaLabel(badge, unlockedBadge);
+				return (
+					<li
+						key={badge.id}
+						className={
+							unlockedBadge
+								? "crowd-badge crowd-badge--unlocked"
+								: "crowd-badge"
+						}
+					>
+						<span
+							className="crowd-badge__body"
+							role="img"
+							aria-label={label}
+							title={label}
+						>
+							<span className="crowd-badge__medal" aria-hidden="true">
+								{unlockedBadge ? "★" : "☆"}
+							</span>
+							<span className="crowd-badge__label">{badge.label}</span>
+						</span>
+					</li>
+				);
+			})}
+		</ul>
+	</div>
+);
+
 const StreakBadge = ({
 	streak,
 	showBonus = false,
@@ -528,6 +574,7 @@ const ReadyOverlay = ({
 	coins,
 	levels,
 	winStreak,
+	badges,
 	onStart,
 	onContinue,
 	onBuyUpgrade,
@@ -537,6 +584,7 @@ const ReadyOverlay = ({
 	coins: number;
 	levels: MetaUpgradeLevels;
 	winStreak: number;
+	badges: BadgeUnlocked;
 	onStart: () => void;
 	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
@@ -568,6 +616,7 @@ const ReadyOverlay = ({
 			levels={levels}
 			onBuyUpgrade={onBuyUpgrade}
 		/>
+		<BadgeStrip unlocked={badges} />
 		<ul className="crowd-guide">
 			<li>
 				<strong>Steer</strong>
@@ -739,6 +788,7 @@ export const CrowdOverlay = ({
 	levels,
 	winStreak,
 	newBest,
+	badges,
 	onStart,
 	onNextStage,
 	onRestart,
@@ -772,6 +822,7 @@ export const CrowdOverlay = ({
 						coins={coins}
 						levels={levels}
 						winStreak={winStreak}
+						badges={badges}
 						onStart={onStart}
 						onContinue={onContinue}
 						onBuyUpgrade={onBuyUpgrade}

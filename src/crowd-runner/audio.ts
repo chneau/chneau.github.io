@@ -10,6 +10,7 @@ export type Sfx = {
 	pickup: () => void;
 	overdrive: () => void;
 	evolve: () => void;
+	badge: () => void;
 	slamWarn: () => void;
 	slam: () => void;
 	win: () => void;
@@ -27,6 +28,7 @@ export const createSfx = (): Sfx => {
 	let lastPop = 0;
 	let lastHurt = 0;
 	let lastImpact = 0;
+	let lastBadge = 0;
 	let activeVoices = 0;
 	const MAX_VOICES = 28;
 	const SHOOT_COOLDOWN_MS = 65;
@@ -34,6 +36,7 @@ export const createSfx = (): Sfx => {
 	const POP_COOLDOWN_MS = 80;
 	const IMPACT_COOLDOWN_MS = 30;
 	const HURT_COOLDOWN_MS = 150;
+	const BADGE_COOLDOWN_MS = 450;
 
 	const ensure = (): AudioContext | null => {
 		if (ctx) {
@@ -205,6 +208,16 @@ export const createSfx = (): Sfx => {
 		tone(783.99, 1046.5, 0.16, "triangle", 0.1, 0.14);
 	};
 
+	const badge = () => {
+		const now = performance.now();
+		if (now - lastBadge < BADGE_COOLDOWN_MS) return;
+		lastBadge = now;
+		tone(659.25, 659.25, 0.12, "triangle", 0.085);
+		tone(783.99, 783.99, 0.14, "triangle", 0.09, 0.08);
+		tone(1046.5, 1046.5, 0.18, "triangle", 0.095, 0.16);
+		burst(0.18, 0.05, 1900);
+	};
+
 	const slamWarn = () => {
 		tone(240, 240, 0.12, "square", 0.05);
 		tone(240, 240, 0.12, "square", 0.05, 0.2);
@@ -252,6 +265,7 @@ export const createSfx = (): Sfx => {
 		pickup,
 		overdrive,
 		evolve,
+		badge,
 		slamWarn,
 		slam,
 		win,

@@ -1,0 +1,97 @@
+import { usePersistentState } from "../shared/hooks/usePersistentState";
+
+export type BadgeId =
+	| "first-blood"
+	| "crowd-50"
+	| "combo-25"
+	| "overdrive"
+	| "stage-5"
+	| "brute-hunter";
+
+export type BadgeDef = {
+	id: BadgeId;
+	label: string;
+	description: string;
+};
+
+export type BadgeUnlocked = Record<BadgeId, boolean>;
+
+export const BADGE_STORAGE_KEY = "crowd-runner:badges";
+
+const FIRST_BLOOD: BadgeDef = {
+	id: "first-blood",
+	label: "First Blood",
+	description: "Clear Stage 1",
+};
+
+const CROWD_50: BadgeDef = {
+	id: "crowd-50",
+	label: "Crowd 50",
+	description: "Reach 50 squad",
+};
+
+const COMBO_25: BadgeDef = {
+	id: "combo-25",
+	label: "Combo 25",
+	description: "Reach a 25 combo",
+};
+
+const OVERDRIVE: BadgeDef = {
+	id: "overdrive",
+	label: "Overdrive",
+	description: "Trigger Overdrive",
+};
+
+const STAGE_5: BadgeDef = {
+	id: "stage-5",
+	label: "Stage 5",
+	description: "Reach Stage 5",
+};
+
+const BRUTE_HUNTER: BadgeDef = {
+	id: "brute-hunter",
+	label: "Brute Hunter",
+	description: "Defeat a Brute",
+};
+
+export const BADGES: readonly BadgeDef[] = [
+	FIRST_BLOOD,
+	CROWD_50,
+	COMBO_25,
+	OVERDRIVE,
+	STAGE_5,
+	BRUTE_HUNTER,
+];
+
+export const BADGE_BY_ID: Record<BadgeId, BadgeDef> = {
+	"first-blood": FIRST_BLOOD,
+	"crowd-50": CROWD_50,
+	"combo-25": COMBO_25,
+	overdrive: OVERDRIVE,
+	"stage-5": STAGE_5,
+	"brute-hunter": BRUTE_HUNTER,
+};
+
+export const EMPTY_BADGES: BadgeUnlocked = {
+	"first-blood": false,
+	"crowd-50": false,
+	"combo-25": false,
+	overdrive: false,
+	"stage-5": false,
+	"brute-hunter": false,
+};
+
+export const useBadges = () =>
+	usePersistentState<BadgeUnlocked>(BADGE_STORAGE_KEY, EMPTY_BADGES);
+
+export const unlockedBadgeCount = (unlocked: BadgeUnlocked): number =>
+	BADGES.reduce((count, badge) => count + (unlocked[badge.id] ? 1 : 0), 0);
+
+export const unlockBadge = (
+	unlocked: BadgeUnlocked,
+	badge: BadgeId,
+): BadgeUnlocked =>
+	unlocked[badge] ? unlocked : { ...unlocked, [badge]: true };
+
+export const badgeAriaLabel = (badge: BadgeDef, unlocked: boolean): string =>
+	`${badge.label} badge: ${unlocked ? "unlocked" : "locked"} — ${badge.description}`;

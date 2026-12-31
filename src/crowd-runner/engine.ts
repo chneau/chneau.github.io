@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { prefersReducedMotion } from "../shared";
 import { createSfx } from "./audio";
+import type { BadgeId } from "./badges";
 import { biomeForStage } from "./biomes";
 import {
 	META_BASE_DAMAGE,
@@ -250,6 +251,12 @@ export const createCrowdRunner = (
 ): CrowdRunnerHandle => {
 	const sfx = createSfx();
 	const reducedMotion = prefersReducedMotion();
+	const badgeChecked = new Set<BadgeId>();
+	const awardBadge = (badge: BadgeId) => {
+		if (badgeChecked.has(badge)) return;
+		badgeChecked.add(badge);
+		if (options.onBadge(badge)) sfx.badge();
+	};
 	const geometries: THREE.BufferGeometry[] = [];
 	const materials: THREE.Material[] = [];
 	const ownedTextures: THREE.Texture[] = [];
@@ -1238,6 +1245,7 @@ export const createCrowdRunner = (
 		overdriveTimer = OVERDRIVE_DURATION;
 		fever = 0;
 		setOverdriveVisual(true);
+		awardBadge("overdrive");
 		sfx.overdrive();
 		showToast("Overdrive!");
 		spawnPopup("OVERDRIVE", playerX, 2.4, PLAYER_Z - 1.1, "#ffb000", 1.3);
@@ -1258,6 +1266,7 @@ export const createCrowdRunner = (
 		combo += amount;
 		comboTimer = COMBO_WINDOW;
 		if (combo > runPeakCombo) runPeakCombo = combo;
+		if (combo >= 25) awardBadge("combo-25");
 		if (overdriveTimer > 0) return;
 		fever = Math.min(1, fever + feverGain);
 		if (fever >= 1) startOverdrive();
@@ -1694,6 +1703,7 @@ export const createCrowdRunner = (
 	const collectPickup = (pickup: Pickup) => {
 		if (pickup.kind === "squad") {
 			squad = Math.min(SQUAD_CAP, squad + Math.round(pickup.amount));
+			if (squad >= 50) awardBadge("crowd-50");
 			showToast(`Squad +${Math.round(pickup.amount)}`);
 		} else if (pickup.kind === "fire") {
 			fireRate = Math.min(
@@ -1839,6 +1849,7 @@ export const createCrowdRunner = (
 				showToast(`Damage x${gate.value.toFixed(2)}`);
 			}
 		}
+		if (squad >= 50) awardBadge("crowd-50");
 		if (gate.value >= 1) {
 			const baseScore = gate.kind === "bonus" ? 40 + stage * 8 : 18 + stage * 4;
 			score += Math.round(baseScore * comboBoost());
@@ -1877,6 +1888,8 @@ export const createCrowdRunner = (
 			score += 250 + stage * 150;
 			sfx.win();
 			clearStageEntities();
+			if (stage >= 5) awardBadge("stage-5");
+			if (stage === 1) awardBadge("first-blood");
 		} else {
 			sfx.lose();
 		}
@@ -1965,6 +1978,7 @@ export const createCrowdRunner = (
 		stageBanner = `Stage ${stage} · ${biomeForStage(stage).name}`;
 		stageBannerId += 1;
 		stageBannerTimer = 1.8;
+		if (stage >= 5) awardBadge("stage-5");
 		phase = "playing";
 		emitHud();
 	};
@@ -2672,6 +2686,7 @@ export const createCrowdRunner = (
 									if (Math.random() < POWERUP_DROP_BRUTE_CHANCE) {
 										spawnPowerupDrop(enemy.x, enemy.z);
 									}
+									awardBadge("brute-hunter");
 								} else if (isScout) {
 									spawnParticles(
 										enemy.x,

@@ -1,3 +1,4 @@
+import type { BadgeId } from "./badges";
 import {
 	META_BASE_DAMAGE,
 	META_BASE_FIRE_RATE,
@@ -70,6 +71,7 @@ export type CrowdRunnerOptions = {
 	onHud: (hud: HudState) => void;
 	onStageEnd: (result: StageResult) => void;
 	onMuteToggle: () => void;
+	onBadge: (badge: BadgeId) => boolean;
 };
 
 export type CrowdRunnerHandle = {
