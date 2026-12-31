@@ -369,7 +369,7 @@ type BuffChipProps = {
 const BuffChip = ({ label, seconds, total, tone }: BuffChipProps) => {
 	const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
 	const percent = total > 0 ? toPercent(safeSeconds / total) : 0;
-	const ending = (tone === "rapid" || tone === "magnet") && safeSeconds <= 1.2;
+	const ending = safeSeconds <= 1.2;
 	return (
 		<span
 			className={
