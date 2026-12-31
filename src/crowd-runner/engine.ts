@@ -2877,9 +2877,12 @@ export const createCrowdRunner = (
 		dashMaterial.color.set(biome.dash);
 		chevronMaterial.color.set(biome.dash);
 		gatePostMaterial.color.set(biome.post);
-		sunLight.color.set(biome.sun);
-		hemiLight.color.set(biome.hemiSky);
-		hemiLight.groundColor.set(biome.hemiGround);
+		sunLight.color.set(biome.sun).lerp(sceneFog.color, 0.1);
+		hemiLight.color.set(biome.hemiSky).lerp(sceneSky, 0.14);
+		hemiLight.groundColor
+			.set(biome.hemiGround)
+			.lerp(tempColor.set(biome.grass), 0.18);
+		fillLight.color.set(biome.hemiSky).lerp(sceneSky, 0.4);
 		victoryBiomeColor
 			.set(biome.trees[0] ?? biome.curb)
 			.lerp(particleColors.white, 0.15);
