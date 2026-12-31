@@ -4622,6 +4622,19 @@ export const createCrowdRunner = (
 				const stepLength = Math.min(distance, pullSpeed * dt);
 				pickup.x += (dx / distance) * stepLength;
 				pickup.z += (dz / distance) * stepLength;
+				if (magnetTimer > 0 && !reducedMotion && Math.random() < dt * 10) {
+					spawnParticles(
+						pickup.x,
+						1,
+						pickup.z,
+						1,
+						pickupColors[pickup.kind],
+						0.8,
+						0.5,
+						0.45,
+						0.6,
+					);
+				}
 				if (stepLength >= distance) {
 					collectPickup(pickup);
 					pickups.splice(i, 1);
