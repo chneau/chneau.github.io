@@ -24,6 +24,7 @@ export const createSfx = (): Sfx => {
 	let master: GainNode | null = null;
 	let noise: AudioBuffer | null = null;
 	let muted = false;
+	let disposed = false;
 	let lastShoot = 0;
 	let lastHit = 0;
 	let lastPop = 0;
@@ -42,31 +43,50 @@ export const createSfx = (): Sfx => {
 	const BOSS_COOLDOWN_MS = 800;
 
 	const ensure = (): AudioContext | null => {
+		if (disposed) return null;
 		if (ctx) {
-			if (ctx.state === "suspended") void ctx.resume();
-			return ctx;
+			if (ctx.state === "closed") {
+				ctx = null;
+				master = null;
+				noise = null;
+			} else {
+				if (ctx.state === "suspended") {
+					void ctx.resume().catch(() => undefined);
+				}
+				return ctx;
+			}
 		}
 		try {
 			ctx = new AudioContext();
 		} catch {
+			ctx = null;
 			return null;
 		}
-		const compressor = ctx.createDynamicsCompressor();
-		compressor.threshold.value = -18;
-		compressor.knee.value = 18;
-		compressor.ratio.value = 6;
-		compressor.attack.value = 0.004;
-		compressor.release.value = 0.18;
-		compressor.connect(ctx.destination);
-		master = ctx.createGain();
-		master.gain.value = muted ? 0 : 0.32;
-		master.connect(compressor);
-		const length = Math.floor(ctx.sampleRate * 0.25);
-		noise = ctx.createBuffer(1, length, ctx.sampleRate);
-		const data = noise.getChannelData(0);
-		for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
-		if (ctx.state === "suspended") void ctx.resume();
-		return ctx;
+		try {
+			const compressor = ctx.createDynamicsCompressor();
+			compressor.threshold.value = -18;
+			compressor.knee.value = 18;
+			compressor.ratio.value = 6;
+			compressor.attack.value = 0.004;
+			compressor.release.value = 0.18;
+			compressor.connect(ctx.destination);
+			master = ctx.createGain();
+			master.gain.value = muted ? 0 : 0.32;
+			master.connect(compressor);
+			const length = Math.floor(ctx.sampleRate * 0.25);
+			noise = ctx.createBuffer(1, length, ctx.sampleRate);
+			const data = noise.getChannelData(0);
+			for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+			if (ctx.state === "suspended") {
+				void ctx.resume().catch(() => undefined);
+			}
+			return ctx;
+		} catch {
+			ctx = null;
+			master = null;
+			noise = null;
+			return null;
+		}
 	};
 
 	const tone = (
@@ -82,28 +102,32 @@ export const createSfx = (): Sfx => {
 		const audio = ensure();
 		if (!audio || !master) return;
 		activeVoices += 1;
-		const startAt = audio.currentTime + delay;
-		const oscillator = audio.createOscillator();
-		const gain = audio.createGain();
-		oscillator.onended = () => {
+		try {
+			const startAt = audio.currentTime + delay;
+			const oscillator = audio.createOscillator();
+			const gain = audio.createGain();
+			oscillator.onended = () => {
+				activeVoices = Math.max(0, activeVoices - 1);
+			};
+			oscillator.type = type;
+			oscillator.frequency.setValueAtTime(Math.max(20, frequency), startAt);
+			oscillator.frequency.exponentialRampToValueAtTime(
+				Math.max(20, endFrequency),
+				startAt + duration,
+			);
+			gain.gain.setValueAtTime(0.0001, startAt);
+			gain.gain.exponentialRampToValueAtTime(
+				Math.max(0.0002, volume),
+				startAt + 0.012,
+			);
+			gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+			oscillator.connect(gain);
+			gain.connect(master);
+			oscillator.start(startAt);
+			oscillator.stop(startAt + duration + 0.02);
+		} catch {
 			activeVoices = Math.max(0, activeVoices - 1);
-		};
-		oscillator.type = type;
-		oscillator.frequency.setValueAtTime(Math.max(20, frequency), startAt);
-		oscillator.frequency.exponentialRampToValueAtTime(
-			Math.max(20, endFrequency),
-			startAt + duration,
-		);
-		gain.gain.setValueAtTime(0.0001, startAt);
-		gain.gain.exponentialRampToValueAtTime(
-			Math.max(0.0002, volume),
-			startAt + 0.012,
-		);
-		gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-		oscillator.connect(gain);
-		gain.connect(master);
-		oscillator.start(startAt);
-		oscillator.stop(startAt + duration + 0.02);
+		}
 	};
 
 	const burst = (
@@ -116,24 +140,28 @@ export const createSfx = (): Sfx => {
 		const audio = ensure();
 		if (!audio || !master || !noise) return;
 		activeVoices += 1;
-		const startAt = audio.currentTime;
-		const source = audio.createBufferSource();
-		source.buffer = noise;
-		source.onended = () => {
+		try {
+			const startAt = audio.currentTime;
+			const source = audio.createBufferSource();
+			source.buffer = noise;
+			source.onended = () => {
+				activeVoices = Math.max(0, activeVoices - 1);
+			};
+			const filter = audio.createBiquadFilter();
+			filter.type = "bandpass";
+			filter.frequency.setValueAtTime(frequency, startAt);
+			filter.Q.value = 0.8;
+			const gain = audio.createGain();
+			gain.gain.setValueAtTime(volume, startAt);
+			gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+			source.connect(filter);
+			filter.connect(gain);
+			gain.connect(master);
+			source.start(startAt);
+			source.stop(startAt + duration + 0.02);
+		} catch {
 			activeVoices = Math.max(0, activeVoices - 1);
-		};
-		const filter = audio.createBiquadFilter();
-		filter.type = "bandpass";
-		filter.frequency.setValueAtTime(frequency, startAt);
-		filter.Q.value = 0.8;
-		const gain = audio.createGain();
-		gain.gain.setValueAtTime(volume, startAt);
-		gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-		source.connect(filter);
-		filter.connect(gain);
-		gain.connect(master);
-		source.start(startAt);
-		source.stop(startAt + duration + 0.02);
+		}
 	};
 
 	const setMuted = (value: boolean) => {
@@ -261,10 +289,12 @@ export const createSfx = (): Sfx => {
 	};
 
 	const resume = () => {
+		if (disposed) return;
 		ensure();
 	};
 
 	const dispose = () => {
+		disposed = true;
 		const audio = ctx;
 		ctx = null;
 		master = null;

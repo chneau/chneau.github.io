@@ -662,44 +662,54 @@ const PausedOverlay = ({
 	</>
 );
 
-const BadgeStrip = ({ unlocked }: { unlocked: BadgeUnlocked }) => (
-	<div className="crowd-badges">
-		<div className="crowd-badges__head">
-			<span>Milestones</span>
-			<span>
-				{unlockedBadgeCount(unlocked)}/{BADGES.length}
-			</span>
-		</div>
-		<ul className="crowd-badge-strip" aria-label="Milestone badges">
-			{BADGES.map((badge) => {
-				const unlockedBadge = unlocked[badge.id] === true;
-				const label = badgeAriaLabel(badge, unlockedBadge);
-				return (
-					<li
-						key={badge.id}
-						className={
-							unlockedBadge
-								? "crowd-badge crowd-badge--unlocked"
-								: "crowd-badge"
-						}
-					>
-						<span
-							className="crowd-badge__body"
-							role="img"
-							aria-label={label}
-							title={label}
+const BadgeStrip = ({ unlocked }: { unlocked: BadgeUnlocked }) => {
+	const unlockedCount = unlockedBadgeCount(unlocked);
+	const complete = unlockedCount === BADGES.length;
+	return (
+		<div className="crowd-badges">
+			<div className="crowd-badges__head">
+				<span>Milestones</span>
+				<span
+					className={
+						complete
+							? "crowd-badges__progress crowd-badges__progress--complete"
+							: "crowd-badges__progress"
+					}
+				>
+					{unlockedCount}/{BADGES.length}
+				</span>
+			</div>
+			<ul className="crowd-badge-strip" aria-label="Milestone badges">
+				{BADGES.map((badge) => {
+					const unlockedBadge = unlocked[badge.id] === true;
+					const label = badgeAriaLabel(badge, unlockedBadge);
+					return (
+						<li
+							key={badge.id}
+							className={
+								unlockedBadge
+									? "crowd-badge crowd-badge--unlocked"
+									: "crowd-badge"
+							}
 						>
-							<span className="crowd-badge__medal" aria-hidden="true">
-								{unlockedBadge ? "★" : "☆"}
+							<span
+								className="crowd-badge__body"
+								role="img"
+								aria-label={label}
+								title={label}
+							>
+								<span className="crowd-badge__medal" aria-hidden="true">
+									{unlockedBadge ? "★" : "☆"}
+								</span>
+								<span className="crowd-badge__label">{badge.label}</span>
 							</span>
-							<span className="crowd-badge__label">{badge.label}</span>
-						</span>
-					</li>
-				);
-			})}
-		</ul>
-	</div>
-);
+						</li>
+					);
+				})}
+			</ul>
+		</div>
+	);
+};
 
 const StreakBadge = ({
 	streak,

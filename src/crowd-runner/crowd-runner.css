@@ -1154,6 +1154,20 @@ body,
 	font-variant-numeric: tabular-nums;
 }
 
+.crowd-badges__progress {
+	color: #e7f1ff;
+}
+
+.crowd-badges__progress--complete {
+	padding: 1px 8px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 226, 122, 0.8);
+	background: rgba(255, 200, 60, 0.18);
+	color: #ffe27a;
+	text-shadow: 0 0 10px rgba(255, 210, 80, 0.8);
+	box-shadow: 0 0 16px rgba(255, 200, 60, 0.35);
+}
+
 .crowd-badge-strip {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
