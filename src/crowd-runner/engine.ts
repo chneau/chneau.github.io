@@ -59,6 +59,12 @@ const TRIPLE_POINTS = 9;
 const HEAVY_POINTS = 16;
 const BASE_FOV = 56;
 const OVERDRIVE_FOV_KICK = 5;
+const CAMERA_BASE_Y = 8.8;
+const CAMERA_BASE_Z = 13.2;
+const SQUAD_ZOOM_START = 40;
+const SQUAD_ZOOM_RANGE = 120;
+const SQUAD_ZOOM_Y = 0.8;
+const SQUAD_ZOOM_Z = 2.2;
 const HAZARD_CAP = 8;
 const SLAM_LANE_WIDTH = 1.8;
 const SLAM_LANE_LENGTH = 90;
@@ -488,8 +494,9 @@ export const createCrowdRunner = (
 	scene.fog = sceneFog;
 
 	const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 240);
-	camera.position.set(0, 8.8, 13.2);
+	camera.position.set(0, CAMERA_BASE_Y, CAMERA_BASE_Z);
 	camera.lookAt(0, 0.8, -7.5);
+	let squadZoom = 0;
 
 	const hemiLight = new THREE.HemisphereLight(0xffffff, 0x6a9a68, 1.55);
 	scene.add(hemiLight);
@@ -5028,10 +5035,23 @@ export const createCrowdRunner = (
 		const activeShake = reducedMotion ? 0 : shake;
 		const shakeX = Math.sin(elapsed * 53) * activeShake * 0.55;
 		const shakeY = Math.cos(elapsed * 47) * activeShake * 0.4;
+		if (reducedMotion) {
+			squadZoom = 0;
+		} else {
+			const zoomTarget = clamp(
+				(squad - SQUAD_ZOOM_START) / SQUAD_ZOOM_RANGE,
+				0,
+				1,
+			);
+			squadZoom += (zoomTarget - squadZoom) * (1 - Math.exp(-dt * 2.5));
+		}
 		camera.position.set(
 			playerX * 0.36 + Math.sin(elapsed * 0.55) * 0.14 * sway + shakeX,
-			8.8 + Math.sin(elapsed * 0.8) * 0.1 * sway + shakeY,
-			13.2,
+			CAMERA_BASE_Y +
+				squadZoom * SQUAD_ZOOM_Y +
+				Math.sin(elapsed * 0.8) * 0.1 * sway +
+				shakeY,
+			CAMERA_BASE_Z + squadZoom * SQUAD_ZOOM_Z,
 		);
 		camera.lookAt(playerX * 0.18, 0.8, -7.5);
 		const fovKick =
