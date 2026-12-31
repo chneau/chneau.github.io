@@ -95,6 +95,14 @@ export const App = () => {
 		engineRef.current?.restartRun();
 	}, []);
 
+	const togglePause = useCallback(() => {
+		engineRef.current?.togglePause();
+	}, []);
+
+	const resumeRun = useCallback(() => {
+		engineRef.current?.resume();
+	}, []);
+
 	const levels: MetaUpgradeLevels = {
 		squad: squadLevel,
 		fireRate: rateLevel,
@@ -159,6 +167,7 @@ export const App = () => {
 				coins={coins}
 				muted={muted}
 				onToggleMute={toggleMute}
+				onTogglePause={togglePause}
 			/>
 			<CrowdOverlay
 				hud={hud}
@@ -169,6 +178,7 @@ export const App = () => {
 				onStart={startRun}
 				onNextStage={nextStage}
 				onRestart={restartRun}
+				onResume={resumeRun}
 				onBuyUpgrade={buyUpgrade}
 			/>
 		</div>

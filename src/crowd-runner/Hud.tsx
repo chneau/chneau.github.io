@@ -1,5 +1,5 @@
 import { Button } from "@mantine/core";
-import { Home, Volume2, VolumeX } from "lucide-react";
+import { Home, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
 import { HeaderAction } from "../shared";
 import {
@@ -17,6 +17,7 @@ type CrowdHudProps = {
 	coins: number;
 	muted: boolean;
 	onToggleMute: () => void;
+	onTogglePause: () => void;
 };
 
 type CrowdOverlayProps = {
@@ -28,6 +29,7 @@ type CrowdOverlayProps = {
 	onStart: () => void;
 	onNextStage: () => void;
 	onRestart: () => void;
+	onResume: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 };
 
@@ -76,6 +78,7 @@ const HudTopBar = ({
 	coins,
 	muted,
 	onToggleMute,
+	onTogglePause,
 }: CrowdHudProps) => {
 	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
 	return (
@@ -124,6 +127,17 @@ const HudTopBar = ({
 					value={weaponName}
 					className="crowd-chip--weapon"
 				/>
+				{hud.phase === "playing" || hud.phase === "paused" ? (
+					<HeaderAction
+						iconOnly
+						label={hud.phase === "paused" ? "Resume game" : "Pause game"}
+						menuLabel={hud.phase === "paused" ? "Resume game" : "Pause game"}
+						icon={
+							hud.phase === "paused" ? <Play size={16} /> : <Pause size={16} />
+						}
+						onClick={onTogglePause}
+					/>
+				) : null}
 				<HeaderAction
 					iconOnly
 					label={muted ? "Unmute sound effects" : "Mute sound effects"}
@@ -137,7 +151,9 @@ const HudTopBar = ({
 };
 
 const HudStatus = ({ hud }: { hud: HudState }) => {
-	if (hud.phase !== "playing") return null;
+	if (hud.phase === "ready" || hud.phase === "won" || hud.phase === "lost") {
+		return null;
+	}
 	const feverPercent = Math.round(Math.max(0, Math.min(1, hud.fever)) * 100);
 	return (
 		<div className="crowd-status">
@@ -215,6 +231,7 @@ export const CrowdHud = ({
 	coins,
 	muted,
 	onToggleMute,
+	onTogglePause,
 }: CrowdHudProps) => (
 	<div className="crowd-hud">
 		<StageProgress
@@ -228,6 +245,7 @@ export const CrowdHud = ({
 			coins={coins}
 			muted={muted}
 			onToggleMute={onToggleMute}
+			onTogglePause={onTogglePause}
 		/>
 		<HudStatus hud={hud} />
 		<BossBar hud={hud} />
@@ -303,6 +321,69 @@ const OverlayAction = ({
 		</Button>
 		<p className="crowd-card__hint">{hint}</p>
 	</div>
+);
+
+const RunSummary = ({ hud }: { hud: HudState }) => (
+	<div className="crowd-summary">
+		<div className="crowd-summary__item">
+			<span className="crowd-summary__label">Enemies</span>
+			<span className="crowd-summary__value">{hud.enemiesDefeated}</span>
+		</div>
+		<div className="crowd-summary__item">
+			<span className="crowd-summary__label">Crates</span>
+			<span className="crowd-summary__value">{hud.cratesBroken}</span>
+		</div>
+		<div className="crowd-summary__item">
+			<span className="crowd-summary__label">Peak combo</span>
+			<span className="crowd-summary__value">
+				x{hud.peakComboMultiplier} <small>{hud.peakCombo}</small>
+			</span>
+		</div>
+		<div className="crowd-summary__item">
+			<span className="crowd-summary__label">Coins earned</span>
+			<span className="crowd-summary__value">+{hud.runCoinsEarned}</span>
+		</div>
+	</div>
+);
+
+const PausedOverlay = ({
+	onResume,
+	onRestart,
+}: {
+	onResume: () => void;
+	onRestart: () => void;
+}) => (
+	<>
+		<p className="crowd-card__eyebrow">Take a breather</p>
+		<h2 id="crowd-overlay-title">Paused</h2>
+		<p className="crowd-card__body">
+			The lane is frozen. Resume when ready or restart the run from Stage 1.
+		</p>
+		<div className="crowd-pause-actions">
+			<Button
+				className="crowd-cta"
+				size="lg"
+				radius="xl"
+				type="button"
+				onClick={onResume}
+			>
+				Resume
+			</Button>
+			<Button
+				className="crowd-cta crowd-cta--ghost"
+				size="lg"
+				radius="xl"
+				variant="default"
+				type="button"
+				onClick={onRestart}
+			>
+				Restart
+			</Button>
+		</div>
+		<p className="crowd-card__hint crowd-pause-hint">
+			Press <kbd>Esc</kbd> or <kbd>P</kbd> to resume · <kbd>R</kbd> restarts
+		</p>
+	</>
 );
 
 const ReadyOverlay = ({
@@ -432,6 +513,7 @@ const WonOverlay = ({
 			bestStage={bestStage}
 			highScore={highScore}
 		/>
+		<RunSummary hud={hud} />
 		<MetaUpgradePanel
 			coins={coins}
 			levels={levels}
@@ -473,6 +555,7 @@ const LostOverlay = ({
 			Strengthen the squad through gates and cores, then go again.
 		</p>
 		<ScoreStats score={hud.score} bestStage={bestStage} highScore={highScore} />
+		<RunSummary hud={hud} />
 		<MetaUpgradePanel
 			coins={coins}
 			levels={levels}
@@ -499,6 +582,7 @@ export const CrowdOverlay = ({
 	onStart,
 	onNextStage,
 	onRestart,
+	onResume,
 	onBuyUpgrade,
 }: CrowdOverlayProps) => {
 	if (hud.phase === "playing") return null;
@@ -509,6 +593,9 @@ export const CrowdOverlay = ({
 			aria-labelledby="crowd-overlay-title"
 		>
 			<div className="crowd-card">
+				{hud.phase === "paused" ? (
+					<PausedOverlay onResume={onResume} onRestart={onRestart} />
+				) : null}
 				{hud.phase === "ready" ? (
 					<ReadyOverlay
 						bestStage={bestStage}

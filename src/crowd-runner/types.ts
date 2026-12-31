@@ -5,7 +5,7 @@ import {
 	type MetaUpgradeLevels,
 } from "./meta";
 
-export type GamePhase = "ready" | "playing" | "won" | "lost";
+export type GamePhase = "ready" | "playing" | "paused" | "won" | "lost";
 
 export type WeaponTier = 0 | 1 | 2 | 3;
 
@@ -38,6 +38,11 @@ export type HudState = {
 	stageProgress: number;
 	biome: string;
 	pendingCoins: number;
+	enemiesDefeated: number;
+	cratesBroken: number;
+	peakCombo: number;
+	peakComboMultiplier: number;
+	runCoinsEarned: number;
 };
 
 export type StageResult = {
@@ -57,6 +62,9 @@ export type CrowdRunnerHandle = {
 	startRun: () => void;
 	nextStage: () => void;
 	restartRun: () => void;
+	pause: () => void;
+	resume: () => void;
+	togglePause: () => void;
 	setMuted: (muted: boolean) => void;
 	setUpgrades: (upgrades: MetaUpgradeLevels) => void;
 	dispose: () => void;
@@ -84,4 +92,9 @@ export const INITIAL_HUD: HudState = {
 	stageProgress: 0,
 	biome: "Sunny Meadow",
 	pendingCoins: 0,
+	enemiesDefeated: 0,
+	cratesBroken: 0,
+	peakCombo: 0,
+	peakComboMultiplier: 1,
+	runCoinsEarned: 0,
 };
