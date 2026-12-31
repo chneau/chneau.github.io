@@ -59,12 +59,31 @@ export const useCrowdRunner = (
 					setWinStreak(nextStreak);
 					const streakBonus =
 						result.outcome === "won" ? streakBonusFor(nextStreak) : 0;
-					const creditedCoins = result.coins + streakBonus;
-					coinsRef.current += creditedCoins;
+					const baseCoins =
+						Number.isFinite(result.coins) && result.coins > 0
+							? Math.floor(result.coins)
+							: 0;
+					const creditedCoins = Math.min(
+						Number.MAX_SAFE_INTEGER,
+						baseCoins + streakBonus,
+					);
+					const currentCoins = Number.isFinite(coinsRef.current)
+						? Math.max(0, coinsRef.current)
+						: 0;
+					coinsRef.current = Math.min(
+						Number.MAX_SAFE_INTEGER,
+						currentCoins + creditedCoins,
+					);
 					setNewBest({ stage: newBestStage, score: newHighScore });
 					setBestStage((previous) => Math.max(previous, reached));
 					setHighScore((previous) => Math.max(previous, result.score));
-					setCoins((previous) => previous + creditedCoins);
+					setCoins((previous) =>
+						Math.min(
+							Number.MAX_SAFE_INTEGER,
+							(Number.isFinite(previous) ? Math.max(0, previous) : 0) +
+								creditedCoins,
+						),
+					);
 				},
 			});
 			setEngineError(false);
