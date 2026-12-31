@@ -2326,12 +2326,23 @@ export const createCrowdRunner = (
 				popup.sprite.visible = false;
 				continue;
 			}
-			popup.sprite.position.y += popup.vy * dt;
+			if (!reducedMotion) {
+				popup.sprite.position.y += popup.vy * dt;
+			}
 			const ratio = popup.life / popup.maxLife;
 			popup.material.opacity = ratio > 0.55 ? 1 : ratio / 0.55;
 			const distance = Math.max(4, 13.2 - popup.sprite.position.z);
-			const factor = popup.baseScale * (distance / 14) * (1.12 - ratio * 0.12);
+			const factor = reducedMotion
+				? popup.baseScale * (distance / 14)
+				: popup.baseScale * (distance / 14) * (1.12 - ratio * 0.12);
 			popup.sprite.scale.set(2.4 * factor, 0.72 * factor, 1);
+		}
+	};
+
+	const resetPopups = () => {
+		for (const popup of popupPool) {
+			popup.active = false;
+			popup.sprite.visible = false;
 		}
 	};
 
@@ -3625,6 +3636,7 @@ export const createCrowdRunner = (
 		slamFlashTimer = 0;
 		slamLaneGroup.visible = false;
 		resetMuzzleFlashes();
+		resetPopups();
 		bossShadow.visible = false;
 		bossAuraInner.visible = false;
 		bossAuraOuter.visible = false;
@@ -3790,10 +3802,7 @@ export const createCrowdRunner = (
 		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
-		for (const popup of popupPool) {
-			popup.active = false;
-			popup.sprite.visible = false;
-		}
+		resetPopups();
 		resetMuzzleFlashes();
 		clearStageEntities();
 		applyBiome(stage);
@@ -4310,10 +4319,7 @@ export const createCrowdRunner = (
 		bossAuraOuter.position.set(boss.x, 0.075, boss.z);
 		triggerShockwave(boss.x, boss.z, "#ff3b4f");
 		raiseShake(0.65);
-		for (const popup of popupPool) {
-			popup.active = false;
-			popup.sprite.visible = false;
-		}
+		resetPopups();
 		spawnPopup("PHASE 2", boss.x, 4.2, boss.z, "#ff5c6c", 1.5);
 		spawnParticles(boss.x, 1.6, boss.z, 36, particleColors.red, 6.5, 4);
 		spawnParticles(boss.x, 1.2, boss.z, 22, particleColors.orange, 5.5, 3.4);
