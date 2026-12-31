@@ -4014,7 +4014,16 @@ export const createCrowdRunner = (
 		radius: number,
 		tier: WeaponTier,
 	) => {
-		if (bulletCount >= BULLET_CAP) return;
+		if (
+			bulletCount >= BULLET_CAP ||
+			!Number.isFinite(x) ||
+			!Number.isFinite(z) ||
+			!Number.isFinite(vx) ||
+			!Number.isFinite(shotDamage) ||
+			!Number.isFinite(radius)
+		) {
+			return;
+		}
 		const index = bulletCount;
 		bulletCount += 1;
 		bulletX[index] = x;
