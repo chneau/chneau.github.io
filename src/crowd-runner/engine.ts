@@ -3259,9 +3259,17 @@ export const createCrowdRunner = (
 		kind: PickupKind,
 		amount: number,
 	) => {
-		if (pickups.length >= PICKUP_CAP) return;
+		if (
+			pickups.length >= PICKUP_CAP ||
+			!Number.isFinite(x) ||
+			!Number.isFinite(z) ||
+			!Number.isFinite(amount) ||
+			amount <= 0
+		) {
+			return;
+		}
 		pickups.push({
-			x,
+			x: clamp(x, -3.4, 3.4),
 			z,
 			kind,
 			amount,
@@ -5522,7 +5530,7 @@ export const createCrowdRunner = (
 	};
 
 	const updatePickupMesh = () => {
-		const count = pickups.length;
+		const count = Math.min(pickups.length, PICKUP_CAP);
 		pickupMesh.count = count;
 		if (count === 0) return;
 		for (let i = 0; i < count; i += 1) {
