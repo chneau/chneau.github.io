@@ -3221,6 +3221,12 @@ export const createCrowdRunner = (
 				4,
 				2.8,
 			);
+			shockwaveTimer = SHOCKWAVE_DURATION;
+			shockwaveRing.position.set(barrel.x, 0.09, barrel.z);
+			shockwaveRing.scale.set(0.6, 1, 0.6);
+			shockwaveMaterial.color.set("#ffe27a");
+			shockwaveMaterial.opacity = 0.95;
+			shockwaveRing.visible = true;
 		}
 		sfx.barrel();
 		raiseShake(special ? 0.5 : 0.34);
@@ -3864,8 +3870,14 @@ export const createCrowdRunner = (
 			}
 			if (bulletCount >= BULLET_CAP) break;
 		}
-		const flashCount = boosting ? 4 : 2;
+		const rapidActive = rapidTimer > 0;
+		const buffed = boosting || rapidActive;
+		const flashCount = buffed && !reducedMotion ? 4 : 2;
 		const flashUnits = Math.max(1, Math.min(count, 32));
+		const flashScale =
+			buffed && !reducedMotion
+				? 0.9 + Math.random() * 0.3
+				: 0.55 + Math.random() * 0.25;
 		for (let f = 0; f < flashCount; f += 1) {
 			const unitIndex = Math.floor(Math.random() * flashUnits);
 			const column = unitIndex % SQUAD_COLS;
@@ -3874,7 +3886,7 @@ export const createCrowdRunner = (
 				playerX + (column - halfColumns) * SQUAD_GAP_X,
 				0.62,
 				SQUAD_FRONT_Z + row * SQUAD_GAP_Z - 0.45,
-				boosting ? 0.9 + Math.random() * 0.3 : 0.55 + Math.random() * 0.25,
+				flashScale,
 				boosting,
 			);
 		}
