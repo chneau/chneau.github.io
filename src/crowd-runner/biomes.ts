@@ -1,4 +1,4 @@
-export type StageBiome = {
+type StageBiome = {
 	name: string;
 	sky: string;
 	fog: string;
@@ -16,7 +16,7 @@ export type StageBiome = {
 	accent: string;
 };
 
-export const MEADOW_BIOME: StageBiome = {
+const MEADOW_BIOME: StageBiome = {
 	name: "Sunny Meadow",
 	sky: "#7fd4ff",
 	fog: "#a4e4ff",
@@ -34,7 +34,7 @@ export const MEADOW_BIOME: StageBiome = {
 	accent: "#3cb56f",
 };
 
-export const BIOMES: readonly StageBiome[] = [
+const BIOMES: readonly StageBiome[] = [
 	MEADOW_BIOME,
 	{
 		name: "Canyon Sunset",

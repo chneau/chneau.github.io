@@ -9,7 +9,7 @@ export type BadgeId =
 	| "stage-5"
 	| "brute-hunter";
 
-export type BadgeDef = {
+type BadgeDef = {
 	id: BadgeId;
 	label: string;
 	description: string;
@@ -17,7 +17,7 @@ export type BadgeDef = {
 
 export type BadgeUnlocked = Record<BadgeId, boolean>;
 
-export const BADGE_STORAGE_KEY = "crowd-runner:badges";
+const BADGE_STORAGE_KEY = "crowd-runner:badges";
 
 const FIRST_BLOOD: BadgeDef = {
 	id: "first-blood",
@@ -64,7 +64,7 @@ export const BADGES: readonly BadgeDef[] = [
 	BRUTE_HUNTER,
 ];
 
-export const BADGE_BY_ID: Record<BadgeId, BadgeDef> = {
+const BADGE_BY_ID: Record<BadgeId, BadgeDef> = {
 	"first-blood": FIRST_BLOOD,
 	"crowd-50": CROWD_50,
 	"combo-25": COMBO_25,
@@ -73,7 +73,7 @@ export const BADGE_BY_ID: Record<BadgeId, BadgeDef> = {
 	"brute-hunter": BRUTE_HUNTER,
 };
 
-export const EMPTY_BADGES: BadgeUnlocked = {
+const EMPTY_BADGES: BadgeUnlocked = {
 	"first-blood": false,
 	"crowd-50": false,
 	"combo-25": false,
@@ -82,22 +82,19 @@ export const EMPTY_BADGES: BadgeUnlocked = {
 	"brute-hunter": false,
 };
 
-export const useBadges = () =>
+const useBadges = () =>
 	usePersistentState<BadgeUnlocked>(BADGE_STORAGE_KEY, EMPTY_BADGES);
 
 export const unlockedBadgeCount = (unlocked: BadgeUnlocked): number =>
 	BADGES.reduce((count, badge) => count + (unlocked[badge.id] ? 1 : 0), 0);
 
-export const unlockBadge = (
-	unlocked: BadgeUnlocked,
-	badge: BadgeId,
-): BadgeUnlocked =>
+const unlockBadge = (unlocked: BadgeUnlocked, badge: BadgeId): BadgeUnlocked =>
 	unlocked[badge] ? unlocked : { ...unlocked, [badge]: true };
 
 export const badgeAriaLabel = (badge: BadgeDef, unlocked: boolean): string =>
 	`${badge.label} badge: ${unlocked ? "unlocked" : "locked"} — ${badge.description}`;
 
-export type BadgeToast = {
+type BadgeToast = {
 	id: number;
 	label: string;
 };

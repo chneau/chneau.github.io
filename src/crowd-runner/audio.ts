@@ -1,4 +1,4 @@
-export type Sfx = {
+type Sfx = {
 	resume: () => void;
 	setMuted: (muted: boolean) => void;
 	shoot: () => void;

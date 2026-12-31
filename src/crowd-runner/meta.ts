@@ -6,7 +6,7 @@ export type MetaUpgradeLevels = {
 	damage: number;
 };
 
-export type MetaUpgradeDef = {
+type MetaUpgradeDef = {
 	id: MetaUpgradeId;
 	label: string;
 	gain: string;
@@ -14,7 +14,7 @@ export type MetaUpgradeDef = {
 };
 
 export const META_MAX_LEVEL = 8;
-export const META_COST_GROWTH = 1.65;
+const META_COST_GROWTH = 1.65;
 export const META_BASE_SQUAD = 12;
 export const META_BASE_FIRE_RATE = 3.5;
 export const META_BASE_DAMAGE = 1;
