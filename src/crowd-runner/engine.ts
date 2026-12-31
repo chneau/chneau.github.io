@@ -406,6 +406,12 @@ const clamp = (value: number, min: number, max: number): number =>
 const bossTimeForStage = (stageNumber: number): number =>
 	30 + Math.min(stageNumber, 6) * 2;
 
+const displayPixelRatio = (): number => {
+	const ratio = window.devicePixelRatio;
+	if (!Number.isFinite(ratio) || ratio <= 0) return 1;
+	return Math.max(1, Math.min(ratio, 2));
+};
+
 const writeInstanceTransform = (
 	buffer: MatrixBuffer,
 	index: number,
@@ -516,7 +522,7 @@ export const createCrowdRunner = (
 		antialias: true,
 		powerPreference: "high-performance",
 	});
-	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+	renderer.setPixelRatio(displayPixelRatio());
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 	const scene = new THREE.Scene();
@@ -2453,6 +2459,7 @@ export const createCrowdRunner = (
 		shake = Math.min(MAX_SHAKE, Math.max(shake, amount));
 	};
 	const triggerShockwave = (x: number, z: number, color: string) => {
+		if (!Number.isFinite(x) || !Number.isFinite(z)) return;
 		shockwaveTimer = SHOCKWAVE_DURATION;
 		shockwaveRing.position.set(x, 0.09, z);
 		shockwaveRing.scale.set(0.6, 1, 0.6);
@@ -5642,8 +5649,12 @@ export const createCrowdRunner = (
 
 	const updateShockwave = (dt: number) => {
 		if (shockwaveTimer <= 0) return;
-		shockwaveTimer = Math.max(0, shockwaveTimer - dt);
-		const progress = 1 - shockwaveTimer / SHOCKWAVE_DURATION;
+		const safeDt = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+		shockwaveTimer = Math.max(0, shockwaveTimer - safeDt);
+		const progress = Math.max(
+			0,
+			Math.min(1, 1 - shockwaveTimer / SHOCKWAVE_DURATION),
+		);
 		if (reducedMotion) {
 			shockwaveRing.scale.set(2.3, 1, 2.3);
 		} else {
@@ -5808,7 +5819,7 @@ export const createCrowdRunner = (
 		const width = parent?.clientWidth ?? window.innerWidth;
 		const height = parent?.clientHeight ?? window.innerHeight;
 		if (width <= 0 || height <= 0) return;
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+		renderer.setPixelRatio(displayPixelRatio());
 		renderer.setSize(width, height, false);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
