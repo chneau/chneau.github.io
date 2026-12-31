@@ -5809,11 +5809,13 @@ export const createCrowdRunner = (
 			return;
 		}
 		if (event.code === "ArrowLeft" || event.code === "KeyA") {
+			if (phase !== "playing") return;
 			keys.left = true;
 			event.preventDefault();
 			return;
 		}
 		if (event.code === "ArrowRight" || event.code === "KeyD") {
+			if (phase !== "playing") return;
 			keys.right = true;
 			event.preventDefault();
 			return;
