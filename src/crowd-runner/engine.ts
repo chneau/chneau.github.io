@@ -3427,11 +3427,12 @@ export const createCrowdRunner = (
 				pickup.x,
 				0.9,
 				pickup.z,
-				16,
+				reducedMotion ? 8 : 16,
 				particleColors.cyan,
 				4.4,
 				2.8,
 			);
+			triggerShockwave(pickup.x, pickup.z, "#35e6ff");
 		} else if (pickup.kind === "rapid") {
 			rapidTimer = RAPID_FIRE_DURATION;
 			showToast("Rapid Fire active");
@@ -3440,11 +3441,12 @@ export const createCrowdRunner = (
 				pickup.x,
 				0.9,
 				pickup.z,
-				16,
+				reducedMotion ? 8 : 16,
 				particleColors.lime,
 				4.4,
 				2.8,
 			);
+			triggerShockwave(pickup.x, pickup.z, "#b6ff4a");
 		} else if (pickup.kind === "magnet") {
 			magnetTimer = MAGNET_DURATION;
 			showToast("Magnet active");
@@ -3453,11 +3455,12 @@ export const createCrowdRunner = (
 				pickup.x,
 				0.9,
 				pickup.z,
-				16,
+				reducedMotion ? 8 : 16,
 				particleColors.violet,
 				4.4,
 				2.8,
 			);
+			triggerShockwave(pickup.x, pickup.z, "#c084fc");
 		} else if (pickup.kind === "weapon") {
 			if (addWeaponPoints(Math.round(pickup.amount)) === null) {
 				showToast(`Weapon +${Math.round(pickup.amount)}`);
