@@ -265,6 +265,8 @@ type GeoPart = {
 
 const SQUAD_EVOLVE_DURATION = 0.55;
 const ACCENT_GOLD = "#ffd166";
+const ACCENT_WARM = "#ffe27a";
+const ACCENT_AMBER = "#ffb000";
 const ACCENT_GREEN = "#39e08a";
 const PURE_WHITE = "#ffffff";
 
@@ -311,7 +313,7 @@ const SOLDIER_PALETTES: readonly [
 		trim: ACCENT_GOLD,
 		trimEmissive: "#8a5a00",
 		trimEmissiveIntensity: 0.6,
-		visor: "#ffe27a",
+		visor: ACCENT_WARM,
 		weapon: "#1a1c3a",
 	},
 ];
@@ -394,7 +396,7 @@ const MAGNET_VIOLET = "#c084fc";
 const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
 const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
 const CURB_EMISSIVE_SHIELD = new THREE.Color(SHIELD_CYAN);
-const CURB_EMISSIVE_OVERDRIVE = new THREE.Color("#ffb000");
+const CURB_EMISSIVE_OVERDRIVE = new THREE.Color(ACCENT_AMBER);
 const CURB_EMISSIVE_OFF = new THREE.Color("#000000");
 const LANE_OVERDRIVE_TINT = new THREE.Color(ACCENT_GOLD);
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
@@ -2918,7 +2920,7 @@ export const createCrowdRunner = (
 		awardBadge("overdrive");
 		sfx.overdrive();
 		showToast("Overdrive!");
-		spawnPopup("OVERDRIVE", playerX, 2.4, PLAYER_Z - 1.1, "#ffb000", 1.3);
+		spawnPopup("OVERDRIVE", playerX, 2.4, PLAYER_Z - 1.1, ACCENT_AMBER, 1.3);
 		spawnParticles(
 			playerX,
 			1.2,
@@ -2943,7 +2945,7 @@ export const createCrowdRunner = (
 			2.4,
 			PLAYER_Z - 1.05,
 			milestone === 10
-				? "#ffe27a"
+				? ACCENT_WARM
 				: milestone === 25
 					? ACCENT_ORANGE
 					: DANGER_RED,
@@ -2954,7 +2956,7 @@ export const createCrowdRunner = (
 			playerX,
 			3,
 			PLAYER_Z - 1.15,
-			"#ffe27a",
+			ACCENT_WARM,
 			milestone === 10 ? 0.72 : 0.9,
 		);
 		spawnParticles(
@@ -2978,7 +2980,7 @@ export const createCrowdRunner = (
 		triggerShockwave(
 			playerX,
 			PLAYER_Z - 0.8,
-			milestone >= 50 ? "#ffe27a" : milestone >= 25 ? "#ffb347" : "#7dfcff",
+			milestone >= 50 ? ACCENT_WARM : milestone >= 25 ? "#ffb347" : "#7dfcff",
 		);
 		if (big) {
 			sfx.evolve();
@@ -3473,7 +3475,7 @@ export const createCrowdRunner = (
 				1.3,
 				1.15,
 			);
-			triggerShockwave(barrel.x, barrel.z, "#ffe27a");
+			triggerShockwave(barrel.x, barrel.z, ACCENT_WARM);
 		}
 		sfx.barrel();
 		if (special) sfx.evolve();
@@ -3964,7 +3966,7 @@ export const createCrowdRunner = (
 		clearStageEntities();
 		finaleTimer = FINALE_DURATION;
 		hitstopTimer = 0;
-		triggerShockwave(bossX, bossZ, "#ffe27a");
+		triggerShockwave(bossX, bossZ, ACCENT_WARM);
 		spawnParticles(
 			bossX,
 			1.8,
@@ -4519,11 +4521,11 @@ export const createCrowdRunner = (
 	const resolveBossSlam = () => {
 		slamTelegraphTimer = 0;
 		slamFlashTimer = SLAM_FLASH_DURATION;
-		slamLaneFillMaterial.color.set("#ffb000");
+		slamLaneFillMaterial.color.set(ACCENT_AMBER);
 		slamLaneFillMaterial.opacity = 0.9;
 		slamLaneEdgeMaterial.opacity = 1;
 		slamLeadMaterial.opacity = 0;
-		triggerShockwave(slamLaneX, PLAYER_Z - 1.0, "#ffb000");
+		triggerShockwave(slamLaneX, PLAYER_Z - 1.0, ACCENT_AMBER);
 		sfx.slam();
 		raiseShake(0.7);
 		spawnParticles(
