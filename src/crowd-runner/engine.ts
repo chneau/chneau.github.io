@@ -3415,7 +3415,21 @@ export const createCrowdRunner = (
 		raiseShake(0.3);
 		sfx.gate();
 		vibrate(14);
-		spawnParticles(x, 0.8, z, 18, particleColors.cyan, 4.4, 2.8);
+		spawnParticles(
+			x,
+			0.8,
+			z,
+			reducedMotion ? 8 : 18,
+			particleColors.cyan,
+			4.4,
+			2.8,
+		);
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(playerX, 0.09, PLAYER_Z - 0.7);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set("#35e6ff");
+		shockwaveMaterial.opacity = 0.9;
+		shockwaveRing.visible = true;
 		spawnPopup("SHIELD BLOCK", x, 2, z, "#35e6ff", 0.98);
 		emitHud();
 		return true;
@@ -3445,6 +3459,20 @@ export const createCrowdRunner = (
 				reducedMotion ? 5.5 : 9.5,
 				0.85,
 				0.9,
+			);
+		} else if (gate.value < 0) {
+			hurtId += 1;
+			raiseShake(0.22);
+			spawnParticles(
+				gate.x,
+				0.75,
+				gate.z,
+				reducedMotion ? 4 : 10,
+				particleColors.red,
+				2.4,
+				4.2,
+				0.7,
+				0.85,
 			);
 		}
 		let bigUpgrade = false;
@@ -4104,6 +4132,7 @@ export const createCrowdRunner = (
 		shockwaveTimer = SHOCKWAVE_DURATION;
 		shockwaveRing.position.set(slamLaneX, 0.09, PLAYER_Z - 1.0);
 		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set("#ffb000");
 		shockwaveMaterial.opacity = 0.95;
 		shockwaveRing.visible = true;
 		sfx.slam();
