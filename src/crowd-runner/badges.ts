@@ -82,13 +82,15 @@ const EMPTY_BADGES: BadgeUnlocked = {
 	"brute-hunter": false,
 };
 
+const emptyBadges = (): BadgeUnlocked => ({ ...EMPTY_BADGES });
+
 const parseBadges = (raw: string): BadgeUnlocked => {
 	const parsed: unknown = JSON.parse(raw);
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		return { ...EMPTY_BADGES };
+		return emptyBadges();
 	}
 	const record = parsed as Record<string, unknown>;
-	const next: BadgeUnlocked = { ...EMPTY_BADGES };
+	const next: BadgeUnlocked = emptyBadges();
 	for (const badge of BADGES) {
 		next[badge.id] = record[badge.id] === true;
 	}
@@ -161,8 +163,9 @@ export const useBadgeProgress = () => {
 	);
 
 	const reset = useCallback(() => {
-		unlockedRef.current = EMPTY_BADGES;
-		setUnlocked(EMPTY_BADGES);
+		const cleared = emptyBadges();
+		unlockedRef.current = cleared;
+		setUnlocked(cleared);
 		if (timerRef.current !== null) {
 			window.clearTimeout(timerRef.current);
 			timerRef.current = null;
