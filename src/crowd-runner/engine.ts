@@ -70,7 +70,7 @@ const DASH_SPAN = 96;
 const TREE_COUNT = 40;
 const TREE_SPAN = 100;
 
-type GateKind = "squad" | "fire" | "damage";
+type GateKind = "squad" | "fire" | "damage" | "bonus";
 type PickupKind = "squad" | "fire" | "damage" | "coins" | "weapon";
 type MatrixBuffer = { [index: number]: number };
 
@@ -188,6 +188,7 @@ const OTHER_REWARDS: readonly PickupKind[] = [
 	"coins",
 ];
 const GATE_KINDS: readonly GateKind[] = ["squad", "fire", "damage"];
+const RISKY_PAIR_CHANCE = 0.42;
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.max(min, Math.min(max, value));
@@ -1130,6 +1131,8 @@ export const createCrowdRunner = (
 		squadMaterial.color.set(active ? "#ffd166" : "#2f6fff");
 		squadMaterial.emissive.set(active ? "#b36b00" : "#0b2f8a");
 		squadMaterial.emissiveIntensity = active ? 0.75 : 0.5;
+		curbMaterial.emissive.set(active ? "#ffb000" : "#000000");
+		curbMaterial.emissiveIntensity = active ? 0.75 : 0;
 	};
 
 	const startOverdrive = () => {
@@ -1225,6 +1228,10 @@ export const createCrowdRunner = (
 			return value > 0 ? `+${value}` : `${value}`;
 		}
 		if (gate.kind === "fire") return `RATE x${gate.value.toFixed(2)}`;
+		if (gate.kind === "bonus") {
+			const value = Math.round(gate.value);
+			return value < 0 ? `LOCK ${value}` : `+${value}`;
+		}
 		return `DMG x${gate.value.toFixed(2)}`;
 	};
 
@@ -1233,6 +1240,11 @@ export const createCrowdRunner = (
 			return Math.round(gate.value) >= 0 ? "#39e08a" : "#ff5c6c";
 		}
 		if (gate.kind === "fire") return "#36c5ff";
+		if (gate.kind === "bonus") {
+			const value = Math.round(gate.value);
+			if (value < 0) return "#ff3b4f";
+			return value >= 10 ? "#ffd166" : "#39e08a";
+		}
 		return "#ff9f43";
 	};
 
@@ -1246,22 +1258,26 @@ export const createCrowdRunner = (
 		drawLabel(gate.label, text, accent);
 	};
 
-	const spawnGate = (kind: GateKind, x: number, z: number) => {
+	const spawnGate = (kind: GateKind, x: number, z: number, safe = false) => {
 		let value = 0;
 		let max = 0;
 		let step = 0;
 		if (kind === "squad") {
-			value = -(2 + Math.min(stage, 6));
+			value = safe ? 3 : -(2 + Math.min(stage, 6));
 			max = 10;
 			step = 0.25;
 		} else if (kind === "fire") {
-			value = 0.8;
+			value = safe ? 1.1 : 0.8;
 			max = 2.2;
 			step = 0.05;
-		} else {
-			value = 0.85;
+		} else if (kind === "damage") {
+			value = safe ? 1.1 : 0.85;
 			max = 2.4;
 			step = 0.05;
+		} else {
+			value = -(4 + Math.min(stage, 3));
+			max = 20;
+			step = 0.6;
 		}
 		const panelMaterial = new THREE.MeshStandardMaterial({
 			color: 0x39e08a,
@@ -1310,6 +1326,15 @@ export const createCrowdRunner = (
 	};
 
 	const spawnGatePair = () => {
+		const z = SPAWN_Z - Math.random() * 2;
+		if (Math.random() < RISKY_PAIR_CHANCE) {
+			const safeKind =
+				GATE_KINDS[Math.floor(Math.random() * GATE_KINDS.length)] ?? "squad";
+			const bonusOnLeft = Math.random() < 0.5;
+			spawnGate(safeKind, bonusOnLeft ? GATE_X : -GATE_X, z, true);
+			spawnGate("bonus", bonusOnLeft ? -GATE_X : GATE_X, z);
+			return;
+		}
 		const first =
 			GATE_KINDS[Math.floor(Math.random() * GATE_KINDS.length)] ?? "squad";
 		let second =
@@ -1318,7 +1343,6 @@ export const createCrowdRunner = (
 			const nextIndex = (GATE_KINDS.indexOf(first) + 1) % GATE_KINDS.length;
 			second = GATE_KINDS[nextIndex] ?? "damage";
 		}
-		const z = SPAWN_Z - Math.random() * 2;
 		spawnGate(first, -GATE_X, z);
 		spawnGate(second, GATE_X, z);
 	};
@@ -1601,6 +1625,23 @@ export const createCrowdRunner = (
 			if (addWeaponPoints(1) === null) {
 				showToast(`Fire rate x${gate.value.toFixed(2)}`);
 			}
+		} else if (gate.kind === "bonus") {
+			const delta = Math.round(gate.value);
+			squad = clamp(squad + delta, 1, SQUAD_CAP);
+			popupText = delta === 0 ? "LOCK 0" : delta > 0 ? `+${delta}` : `${delta}`;
+			popupAccent = delta >= 10 ? "#ffd166" : delta > 0 ? "#39e08a" : "#ff5c6c";
+			bigUpgrade = delta >= 5;
+			showToast(
+				delta === 0
+					? "Locked gate"
+					: delta > 0
+						? `Bonus squad +${delta}`
+						: `Squad ${delta}`,
+			);
+			if (delta >= 10) {
+				registerCombo(2, 0.05);
+				addWeaponPoints(1);
+			}
 		} else {
 			damage = clamp(damage * gate.value, MIN_DAMAGE, MAX_DAMAGE);
 			popupText = `+DMG x${gate.value.toFixed(2)}`;
@@ -1611,7 +1652,8 @@ export const createCrowdRunner = (
 			}
 		}
 		if (gate.value >= 1) {
-			score += Math.round((18 + stage * 4) * comboBoost());
+			const baseScore = gate.kind === "bonus" ? 40 + stage * 8 : 18 + stage * 4;
+			score += Math.round(baseScore * comboBoost());
 		}
 		spawnPopup(
 			popupText,
@@ -2269,7 +2311,9 @@ export const createCrowdRunner = (
 										? "MAX SQUAD"
 										: gate.kind === "fire"
 											? "MAX FIRE"
-											: "MAX DMG",
+											: gate.kind === "bonus"
+												? "MAX BONUS"
+												: "MAX DMG",
 									gate.x,
 									2.9,
 									gate.z,
@@ -2770,6 +2814,10 @@ export const createCrowdRunner = (
 				toast = "";
 				emitHud();
 			}
+		}
+		if (overdriveTimer > 0) {
+			curbMaterial.emissiveIntensity =
+				0.65 + (reducedMotion ? 0 : Math.sin(elapsed * 10) * 0.3);
 		}
 		updateParticles(dt);
 		updatePopups(dt);

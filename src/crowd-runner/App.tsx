@@ -8,8 +8,10 @@ import {
 	type MetaUpgradeId,
 	type MetaUpgradeLevels,
 	metaUpgradeCost,
+	streakBonusFor,
 } from "./meta";
 import {
+	type BestFlags,
 	type CrowdRunnerHandle,
 	type HudState,
 	INITIAL_HUD,
@@ -45,6 +47,17 @@ export const App = () => {
 		"crowd-runner:upgrade-damage",
 		0,
 	);
+	const [winStreak, setWinStreak] = usePersistentState<number>(
+		"crowd-runner:win-streak",
+		0,
+	);
+	const [newBest, setNewBest] = useState<BestFlags>({
+		stage: false,
+		score: false,
+	});
+	const winStreakRef = useRef(winStreak);
+	const bestStageRef = useRef(bestStage);
+	const highScoreRef = useRef(highScore);
 
 	const toggleMute = useCallback(() => {
 		setMuted((previous) => !previous);
@@ -58,9 +71,21 @@ export const App = () => {
 			onStageEnd: (result: StageResult) => {
 				const reached =
 					result.outcome === "won" ? result.stage + 1 : result.stage;
+				const newBestStage = reached > bestStageRef.current;
+				const newHighScore =
+					result.score > highScoreRef.current && result.score > 0;
+				if (newBestStage) bestStageRef.current = reached;
+				if (newHighScore) highScoreRef.current = result.score;
+				const nextStreak =
+					result.outcome === "won" ? winStreakRef.current + 1 : 0;
+				winStreakRef.current = nextStreak;
+				setWinStreak(nextStreak);
+				const streakBonus =
+					result.outcome === "won" ? streakBonusFor(nextStreak) : 0;
+				setNewBest({ stage: newBestStage, score: newHighScore });
 				setBestStage((previous) => Math.max(previous, reached));
 				setHighScore((previous) => Math.max(previous, result.score));
-				setCoins((previous) => previous + result.coins);
+				setCoins((previous) => previous + result.coins + streakBonus);
 			},
 			onMuteToggle: toggleMute,
 		});
@@ -69,11 +94,23 @@ export const App = () => {
 			engineRef.current = null;
 			handle.dispose();
 		};
-	}, [setBestStage, setHighScore, setCoins, toggleMute]);
+	}, [setBestStage, setHighScore, setCoins, setWinStreak, toggleMute]);
 
 	useEffect(() => {
 		engineRef.current?.setMuted(muted);
 	}, [muted]);
+
+	useEffect(() => {
+		winStreakRef.current = winStreak;
+	}, [winStreak]);
+
+	useEffect(() => {
+		bestStageRef.current = bestStage;
+	}, [bestStage]);
+
+	useEffect(() => {
+		highScoreRef.current = highScore;
+	}, [highScore]);
 
 	useEffect(() => {
 		engineRef.current?.setUpgrades({
@@ -158,6 +195,9 @@ export const App = () => {
 					aria-label="Crowd Runner arena. Steer with drag, A and D, or the arrow keys."
 				/>
 			</main>
+			{hud.overdrive ? (
+				<div className="crowd-speed-lines" aria-hidden="true" />
+			) : null}
 			{hud.hurtId > 0 ? (
 				<div className="crowd-hurt" key={hud.hurtId} aria-hidden="true" />
 			) : null}
@@ -175,6 +215,8 @@ export const App = () => {
 				highScore={highScore}
 				coins={coins}
 				levels={levels}
+				winStreak={winStreak}
+				newBest={newBest}
 				onStart={startRun}
 				onNextStage={nextStage}
 				onRestart={restartRun}

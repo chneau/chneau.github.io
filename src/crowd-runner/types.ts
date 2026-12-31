@@ -7,6 +7,11 @@ import {
 
 export type GamePhase = "ready" | "playing" | "paused" | "won" | "lost";
 
+export type BestFlags = {
+	stage: boolean;
+	score: boolean;
+};
+
 export type WeaponTier = 0 | 1 | 2 | 3;
 
 export const WEAPON_TIER_NAMES: readonly string[] = [

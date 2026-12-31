@@ -8,8 +8,9 @@ import {
 	type MetaUpgradeId,
 	type MetaUpgradeLevels,
 	metaUpgradeCost,
+	streakBonusFor,
 } from "./meta";
-import { type HudState, WEAPON_TIER_NAMES } from "./types";
+import { type BestFlags, type HudState, WEAPON_TIER_NAMES } from "./types";
 
 type CrowdHudProps = {
 	hud: HudState;
@@ -26,6 +27,8 @@ type CrowdOverlayProps = {
 	highScore: number;
 	coins: number;
 	levels: MetaUpgradeLevels;
+	winStreak: number;
+	newBest: BestFlags;
 	onStart: () => void;
 	onNextStage: () => void;
 	onRestart: () => void;
@@ -285,6 +288,9 @@ const MetaUpgradePanel = ({
 						type="button"
 						className="crowd-upgrade"
 						disabled={!affordable}
+						aria-label={`${upgrade.label}, level ${level}, ${
+							maxed ? "max level" : `${cost} coins`
+						}`}
 						onClick={() => onBuyUpgrade(upgrade.id)}
 					>
 						<span className="crowd-upgrade__label">{upgrade.label}</span>
@@ -315,6 +321,7 @@ const OverlayAction = ({
 			size="lg"
 			radius="xl"
 			type="button"
+			aria-label={label}
 			onClick={onClick}
 		>
 			{label}
@@ -365,6 +372,7 @@ const PausedOverlay = ({
 				size="lg"
 				radius="xl"
 				type="button"
+				aria-label="Resume run"
 				onClick={onResume}
 			>
 				Resume
@@ -375,6 +383,7 @@ const PausedOverlay = ({
 				radius="xl"
 				variant="default"
 				type="button"
+				aria-label="Restart run"
 				onClick={onRestart}
 			>
 				Restart
@@ -386,11 +395,45 @@ const PausedOverlay = ({
 	</>
 );
 
+const StreakBadge = ({
+	streak,
+	showBonus = false,
+}: {
+	streak: number;
+	showBonus?: boolean;
+}) => {
+	if (streak < 2) return null;
+	const bonus = streakBonusFor(streak);
+	return (
+		<div className="crowd-streak">
+			<span className="crowd-streak__label">Win streak x{streak}</span>
+			{showBonus && bonus > 0 ? (
+				<span className="crowd-streak__bonus">+{bonus} coins</span>
+			) : null}
+		</div>
+	);
+};
+
+const BestBadges = ({ newBest }: { newBest: BestFlags }) => {
+	if (!newBest.stage && !newBest.score) return null;
+	return (
+		<div className="crowd-best-badges">
+			{newBest.stage ? (
+				<span className="crowd-best-badge">NEW BEST STAGE</span>
+			) : null}
+			{newBest.score ? (
+				<span className="crowd-best-badge">NEW BEST SCORE</span>
+			) : null}
+		</div>
+	);
+};
+
 const ReadyOverlay = ({
 	bestStage,
 	highScore,
 	coins,
 	levels,
+	winStreak,
 	onStart,
 	onBuyUpgrade,
 }: {
@@ -398,6 +441,7 @@ const ReadyOverlay = ({
 	highScore: number;
 	coins: number;
 	levels: MetaUpgradeLevels;
+	winStreak: number;
 	onStart: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -408,6 +452,7 @@ const ReadyOverlay = ({
 			Steer a growing squad down the lane, shoot gates before you pass them and
 			topple the stage boss.
 		</p>
+		<StreakBadge streak={winStreak} />
 		<MetaUpgradePanel
 			coins={coins}
 			levels={levels}
@@ -489,6 +534,8 @@ const WonOverlay = ({
 	highScore,
 	coins,
 	levels,
+	winStreak,
+	newBest,
 	onNextStage,
 	onBuyUpgrade,
 }: {
@@ -497,6 +544,8 @@ const WonOverlay = ({
 	highScore: number;
 	coins: number;
 	levels: MetaUpgradeLevels;
+	winStreak: number;
+	newBest: BestFlags;
 	onNextStage: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -507,6 +556,8 @@ const WonOverlay = ({
 			The lane belongs to your squad. Keep your upgrades and push into the next
 			stage.
 		</p>
+		<BestBadges newBest={newBest} />
+		<StreakBadge streak={winStreak} showBonus />
 		<ScoreStats
 			score={hud.score}
 			squad={hud.squad}
@@ -537,6 +588,7 @@ const LostOverlay = ({
 	highScore,
 	coins,
 	levels,
+	newBest,
 	onRestart,
 	onBuyUpgrade,
 }: {
@@ -545,6 +597,7 @@ const LostOverlay = ({
 	highScore: number;
 	coins: number;
 	levels: MetaUpgradeLevels;
+	newBest: BestFlags;
 	onRestart: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -554,6 +607,7 @@ const LostOverlay = ({
 		<p className="crowd-card__body">
 			Strengthen the squad through gates and cores, then go again.
 		</p>
+		<BestBadges newBest={newBest} />
 		<ScoreStats score={hud.score} bestStage={bestStage} highScore={highScore} />
 		<RunSummary hud={hud} />
 		<MetaUpgradePanel
@@ -579,6 +633,8 @@ export const CrowdOverlay = ({
 	highScore,
 	coins,
 	levels,
+	winStreak,
+	newBest,
 	onStart,
 	onNextStage,
 	onRestart,
@@ -602,6 +658,7 @@ export const CrowdOverlay = ({
 						highScore={highScore}
 						coins={coins}
 						levels={levels}
+						winStreak={winStreak}
 						onStart={onStart}
 						onBuyUpgrade={onBuyUpgrade}
 					/>
@@ -613,6 +670,8 @@ export const CrowdOverlay = ({
 						highScore={highScore}
 						coins={coins}
 						levels={levels}
+						winStreak={winStreak}
+						newBest={newBest}
 						onNextStage={onNextStage}
 						onBuyUpgrade={onBuyUpgrade}
 					/>
@@ -624,6 +683,7 @@ export const CrowdOverlay = ({
 						highScore={highScore}
 						coins={coins}
 						levels={levels}
+						newBest={newBest}
 						onRestart={onRestart}
 						onBuyUpgrade={onBuyUpgrade}
 					/>
