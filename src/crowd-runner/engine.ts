@@ -3541,16 +3541,21 @@ export const createCrowdRunner = (
 	};
 
 	const applyGate = (gate: Gate) => {
-		sfx.gate();
+		const negative = gate.value < 0;
+		if (negative) {
+			sfx.hit();
+		} else {
+			sfx.gate();
+		}
 		vibrate(14);
 		registerCombo(2, 0.1);
 		spawnParticles(
 			gate.x,
 			1.2,
 			PLAYER_Z,
-			18,
-			gate.value >= 0 ? particleColors.green : particleColors.red,
-			4.4,
+			negative ? 8 : 18,
+			negative ? particleColors.red : particleColors.green,
+			negative ? 3.6 : 4.4,
 			2.8,
 		);
 		if (gate.value > 0) {
@@ -3565,16 +3570,17 @@ export const createCrowdRunner = (
 				0.85,
 				0.9,
 			);
-		} else if (gate.value < 0) {
+			triggerShockwave(gate.x, gate.z, gateAccent(gate));
+		} else if (negative) {
 			hurtId += 1;
-			raiseShake(0.22);
+			raiseShake(0.16);
 			spawnParticles(
 				gate.x,
 				0.75,
 				gate.z,
-				reducedMotion ? 4 : 10,
-				particleColors.red,
-				2.4,
+				reducedMotion ? 3 : 6,
+				particleColors.orange,
+				2.6,
 				4.2,
 				0.7,
 				0.85,
