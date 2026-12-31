@@ -2373,6 +2373,7 @@ export const createCrowdRunner = (
 		violet: new THREE.Color("#c084fc"),
 		white: new THREE.Color("#ffffff"),
 		gold: new THREE.Color("#ffd166"),
+		steel: new THREE.Color("#c9d6e6"),
 	};
 
 	let phase: GamePhase = "ready";
@@ -4056,10 +4057,21 @@ export const createCrowdRunner = (
 					hazard.x,
 					0.5,
 					hazard.z,
-					16,
+					reducedMotion ? 6 : 16,
 					particleColors.orange,
 					4.6,
 					2.8,
+				);
+				spawnParticles(
+					hazard.x,
+					0.55,
+					hazard.z,
+					reducedMotion ? 3 : 8,
+					particleColors.steel,
+					3.4,
+					3.8,
+					0.75,
+					0.8,
 				);
 				spawnPopup(
 					`-${loss} SQUAD`,
