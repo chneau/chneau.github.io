@@ -128,7 +128,9 @@ const StageProgress = ({
 			aria-valuemin={0}
 			aria-valuemax={100}
 			aria-valuenow={percent}
-			aria-valuetext={`${percent}% — ${biome}`}
+			aria-valuetext={
+				bossActive ? `Boss active · ${biome}` : `${percent}% to boss · ${biome}`
+			}
 		>
 			<div
 				className="crowd-progress__fill"

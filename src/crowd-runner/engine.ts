@@ -2853,6 +2853,7 @@ export const createCrowdRunner = (
 			4.2,
 			2.6,
 		);
+		triggerShockwave(playerX, PLAYER_Z - 0.7, accent);
 		raiseShake(0.3 + weaponTier * 0.05);
 		vibrate(weaponTier === 3 ? [18, 24, 18, 24, 36] : [14, 22, 14]);
 		emitHud();
