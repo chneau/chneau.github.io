@@ -32,6 +32,7 @@ export const createSfx = (): Sfx => {
 	let lastImpact = 0;
 	let lastBadge = 0;
 	let lastBoss = 0;
+	let lastEvolve = 0;
 	let lastPickup = 0;
 	let lastPickupSound = 0;
 	let lastGate = 0;
@@ -47,6 +48,7 @@ export const createSfx = (): Sfx => {
 	const HURT_COOLDOWN_MS = 150;
 	const BADGE_COOLDOWN_MS = 450;
 	const BOSS_COOLDOWN_MS = 800;
+	const EVOLVE_COOLDOWN_MS = 180;
 
 	const ensure = (): AudioContext | null => {
 		if (disposed) return null;
@@ -298,6 +300,9 @@ export const createSfx = (): Sfx => {
 	};
 
 	const evolve = () => {
+		const now = performance.now();
+		if (now - lastEvolve < EVOLVE_COOLDOWN_MS) return;
+		lastEvolve = now;
 		tone(523.25, 659.25, 0.1, "triangle", 0.09);
 		tone(659.25, 783.99, 0.1, "triangle", 0.09, 0.07);
 		tone(783.99, 1046.5, 0.16, "triangle", 0.1, 0.14);
