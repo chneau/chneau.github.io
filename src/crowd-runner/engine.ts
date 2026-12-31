@@ -5373,37 +5373,47 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const activeLaneBuff = (): number => {
+		if (overdriveTimer > 0) return 0;
+		if (rapidTimer > 0) return 1;
+		if (magnetTimer > 0) return 2;
+		if (shieldTimer > 0) return 3;
+		return -1;
+	};
+
 	const updateBuffVisuals = () => {
+		const activeBuff = activeLaneBuff();
 		const nextTint =
-			shieldTimer > 0
-				? 1
-				: rapidTimer > 0
+			activeBuff === 0
+				? 4
+				: activeBuff === 1
 					? 2
-					: magnetTimer > 0
+					: activeBuff === 2
 						? 3
-						: overdriveTimer > 0
-							? 4
+						: activeBuff === 3
+							? 1
 							: 0;
 		if (nextTint !== squadTintState || weaponTier !== squadPaletteTier) {
 			squadTintState = nextTint;
 			squadPaletteTier = weaponTier;
 			applySoldierPalette(weaponTier, nextTint);
 		}
-		const shieldActive = shieldTimer > 0;
-		const magnetActive = magnetTimer > 0;
-		if (shieldActive || magnetActive) {
+		const ringTone = magnetTimer > 0 ? 2 : shieldTimer > 0 ? 1 : 0;
+		if (ringTone > 0) {
 			buffRing.visible = true;
 			buffRing.position.set(playerX, 0.09, SQUAD_FRONT_Z + 0.4);
-			const nextRing = shieldActive ? 1 : 2;
-			if (nextRing !== ringTintState) {
-				ringTintState = nextRing;
-				buffRingMaterial.color.set(shieldActive ? SHIELD_CYAN : MAGNET_VIOLET);
+			if (ringTone !== ringTintState) {
+				ringTintState = ringTone;
+				buffRingMaterial.color.set(
+					ringTone === 1 ? SHIELD_CYAN : MAGNET_VIOLET,
+				);
 			}
+			const shieldRing = ringTone === 1;
 			const wave = reducedMotion
 				? 0
-				: Math.sin(elapsed * (shieldActive ? 5.5 : 3.5));
-			const pulse = 1 + wave * (shieldActive ? 0.05 : 0.12);
-			if (shieldActive) {
+				: Math.sin(elapsed * (shieldRing ? 5.5 : 3.5));
+			const pulse = 1 + wave * (shieldRing ? 0.05 : 0.12);
+			if (shieldRing) {
 				buffRing.scale.set(1.22 * pulse, 1, 0.8 * pulse);
 			} else {
 				buffRing.scale.set(1.7 * pulse, 1, 1.15 * (1 + wave * 0.08));
@@ -5688,14 +5698,6 @@ export const createCrowdRunner = (
 		}
 		shockwaveMaterial.opacity = Math.max(0, 1 - progress) * 0.95;
 		if (shockwaveTimer <= 0) shockwaveRing.visible = false;
-	};
-
-	const activeLaneBuff = (): number => {
-		if (overdriveTimer > 0) return 0;
-		if (rapidTimer > 0) return 1;
-		if (magnetTimer > 0) return 2;
-		if (shieldTimer > 0) return 3;
-		return -1;
 	};
 
 	const updateLaneBoost = () => {
