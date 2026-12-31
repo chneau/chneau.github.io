@@ -5399,43 +5399,41 @@ export const createCrowdRunner = (
 		if (shockwaveTimer <= 0) shockwaveRing.visible = false;
 	};
 
+	const activeLaneBuff = (): number => {
+		if (overdriveTimer > 0) return 0;
+		if (rapidTimer > 0) return 1;
+		if (magnetTimer > 0) return 2;
+		if (shieldTimer > 0) return 3;
+		return -1;
+	};
+
 	const updateLaneBoost = () => {
-		let tint: THREE.Color | null = null;
-		let frequency = 10;
-		let dashBlend = 0.48;
-		let chevronBlend = 0.58;
-		let baseOpacity = 0.24;
-		let opacityRange = 0.12;
-		if (overdriveTimer > 0) {
-			tint = LANE_OVERDRIVE_TINT;
-		} else if (rapidTimer > 0) {
-			tint = CURB_EMISSIVE_RAPID;
-			frequency = 8;
-			dashBlend = 0.24;
-			chevronBlend = 0.3;
-			baseOpacity = 0.2;
-			opacityRange = 0.06;
-		} else if (magnetTimer > 0) {
-			tint = CURB_EMISSIVE_MAGNET;
-			frequency = 6;
-			dashBlend = 0.24;
-			chevronBlend = 0.3;
-			baseOpacity = 0.2;
-			opacityRange = 0.06;
-		} else if (shieldTimer > 0) {
-			tint = CURB_EMISSIVE_SHIELD;
-			frequency = 7;
-			dashBlend = 0.24;
-			chevronBlend = 0.3;
-			baseOpacity = 0.2;
-			opacityRange = 0.06;
-		}
-		if (!tint) {
+		const activeBuff = activeLaneBuff();
+		if (activeBuff < 0) {
 			dashMaterial.color.copy(biomeDashColor);
 			chevronMaterial.color.copy(biomeDashColor);
 			chevronMaterial.opacity = 0.17;
 			return;
 		}
+		const isOverdrive = activeBuff === 0;
+		const tint = isOverdrive
+			? LANE_OVERDRIVE_TINT
+			: activeBuff === 1
+				? CURB_EMISSIVE_RAPID
+				: activeBuff === 2
+					? CURB_EMISSIVE_MAGNET
+					: CURB_EMISSIVE_SHIELD;
+		const frequency = isOverdrive
+			? 10
+			: activeBuff === 1
+				? 8
+				: activeBuff === 2
+					? 6
+					: 7;
+		const dashBlend = isOverdrive ? 0.48 : 0.24;
+		const chevronBlend = isOverdrive ? 0.58 : 0.3;
+		const baseOpacity = isOverdrive ? 0.24 : 0.2;
+		const opacityRange = isOverdrive ? 0.12 : 0.06;
 		const pulse = reducedMotion
 			? 0.5
 			: 0.5 + Math.sin(elapsed * frequency) * 0.5;
@@ -5449,21 +5447,22 @@ export const createCrowdRunner = (
 	};
 
 	const updateCurbEmissive = () => {
-		if (overdriveTimer > 0) {
+		const activeBuff = activeLaneBuff();
+		if (activeBuff === 0) {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_OVERDRIVE);
 			curbMaterial.emissiveIntensity =
 				0.65 + (reducedMotion ? 0 : Math.sin(elapsed * 10) * 0.3);
-		} else if (rapidTimer > 0) {
+		} else if (activeBuff === 1) {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_RAPID);
 			curbMaterial.emissiveIntensity = reducedMotion
 				? 0.5
 				: 0.42 + Math.sin(elapsed * 6) * 0.12;
-		} else if (magnetTimer > 0) {
+		} else if (activeBuff === 2) {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_MAGNET);
 			curbMaterial.emissiveIntensity = reducedMotion
 				? 0.5
 				: 0.42 + Math.sin(elapsed * 4.5) * 0.12;
-		} else if (shieldTimer > 0) {
+		} else if (activeBuff === 3) {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_SHIELD);
 			curbMaterial.emissiveIntensity = reducedMotion
 				? 0.5
