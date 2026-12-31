@@ -3762,6 +3762,8 @@ export const createCrowdRunner = (
 		resetMuzzleFlashes();
 		resetPopups();
 		resetParticles();
+		boss.active = false;
+		boss.enraged = false;
 		bossShadow.visible = false;
 		bossAuraInner.visible = false;
 		bossAuraOuter.visible = false;
