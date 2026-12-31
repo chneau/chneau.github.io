@@ -382,9 +382,10 @@ const SCOUT_HORN_EMISSIVE = new THREE.Color(0xb86b00);
 const BRUTE_ARMOR_EMISSIVE = new THREE.Color(0x240b19);
 const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
 const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
+const SHIELD_CYAN = "#35e6ff";
 const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
 const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
-const CURB_EMISSIVE_SHIELD = new THREE.Color("#35e6ff");
+const CURB_EMISSIVE_SHIELD = new THREE.Color(SHIELD_CYAN);
 const CURB_EMISSIVE_OVERDRIVE = new THREE.Color("#ffb000");
 const CURB_EMISSIVE_OFF = new THREE.Color("#000000");
 const LANE_OVERDRIVE_TINT = new THREE.Color("#ffd166");
@@ -1074,7 +1075,7 @@ export const createCrowdRunner = (
 		const palette = SOLDIER_PALETTES[tier];
 		const tint =
 			tintState === 1
-				? "#35e6ff"
+				? SHIELD_CYAN
 				: tintState === 2
 					? "#b6ff4a"
 					: tintState === 3
@@ -1578,7 +1579,7 @@ export const createCrowdRunner = (
 		damage: new THREE.Color("#ff5c6c"),
 		coins: new THREE.Color("#ffd166"),
 		weapon: new THREE.Color("#ff5fe0"),
-		shield: new THREE.Color("#35e6ff"),
+		shield: new THREE.Color(SHIELD_CYAN),
 		rapid: new THREE.Color("#b6ff4a"),
 		magnet: new THREE.Color("#c084fc"),
 	};
@@ -3494,7 +3495,7 @@ export const createCrowdRunner = (
 		} else if (pickup.kind === "shield") {
 			shieldTimer = SHIELD_DURATION;
 			showToast("Shield active");
-			spawnPopup("SHIELD", playerX, 2.05, PLAYER_Z - 1, "#35e6ff", 1);
+			spawnPopup("SHIELD", playerX, 2.05, PLAYER_Z - 1, SHIELD_CYAN, 1);
 			spawnParticles(
 				pickup.x,
 				0.9,
@@ -3504,7 +3505,7 @@ export const createCrowdRunner = (
 				4.4,
 				2.8,
 			);
-			triggerShockwave(pickup.x, pickup.z, "#35e6ff");
+			triggerShockwave(pickup.x, pickup.z, SHIELD_CYAN);
 		} else if (pickup.kind === "rapid") {
 			rapidTimer = RAPID_FIRE_DURATION;
 			showToast("Rapid Fire active");
@@ -3561,8 +3562,8 @@ export const createCrowdRunner = (
 			4.4,
 			2.8,
 		);
-		triggerShockwave(playerX, PLAYER_Z - 0.7, "#35e6ff");
-		spawnPopup("SHIELD BLOCK", x, 2, z, "#35e6ff", 0.98);
+		triggerShockwave(playerX, PLAYER_Z - 0.7, SHIELD_CYAN);
+		spawnPopup("SHIELD BLOCK", x, 2, z, SHIELD_CYAN, 0.98);
 		emitHud();
 		return true;
 	};
@@ -5077,7 +5078,7 @@ export const createCrowdRunner = (
 		if (shieldTimer > 0) {
 			shieldTimer = Math.max(0, shieldTimer - dt);
 			if (shieldTimer === 0) {
-				cuePowerupEnd("SHIELD END", "#35e6ff", particleColors.cyan);
+				cuePowerupEnd("SHIELD END", SHIELD_CYAN, particleColors.cyan);
 			}
 		}
 		if (rapidTimer > 0) {
@@ -5314,7 +5315,7 @@ export const createCrowdRunner = (
 			const nextRing = shieldActive ? 1 : 2;
 			if (nextRing !== ringTintState) {
 				ringTintState = nextRing;
-				buffRingMaterial.color.set(shieldActive ? "#35e6ff" : "#c084fc");
+				buffRingMaterial.color.set(shieldActive ? SHIELD_CYAN : "#c084fc");
 			}
 			const wave = reducedMotion
 				? 0
