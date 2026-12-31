@@ -59,6 +59,10 @@ const TRIPLE_POINTS = 9;
 const HEAVY_POINTS = 16;
 const BASE_FOV = 56;
 const OVERDRIVE_FOV_KICK = 5;
+const RAPID_FOV_KICK = 2.5;
+const MAX_FOV_KICK = 7;
+const MAX_SHAKE = 1.2;
+const BOSS_FINALE_SHAKE = 1.2;
 const CAMERA_BASE_Y = 8.8;
 const CAMERA_BASE_Z = 13.2;
 const SQUAD_ZOOM_START = 40;
@@ -2393,7 +2397,7 @@ export const createCrowdRunner = (
 	let fireAccum = 0;
 	let shake = 0;
 	const raiseShake = (amount: number) => {
-		shake = Math.min(1.2, Math.max(shake, amount));
+		shake = Math.min(MAX_SHAKE, Math.max(shake, amount));
 	};
 	let toast = "";
 	let toastId = 0;
@@ -3619,7 +3623,7 @@ export const createCrowdRunner = (
 		spawnVictoryFountain();
 		spawnPopup("BOSS DOWN", bossX, 3.4, bossZ, "#ffd166", 1.35);
 		sfx.barrel();
-		raiseShake(1.15);
+		shake = Math.max(shake, BOSS_FINALE_SHAKE);
 		vibrate([30, 40, 30, 40, 90]);
 		score += Math.round((400 * stage + 200) * comboBoost());
 		awardCoins(40 + stage * 10);
@@ -5054,8 +5058,10 @@ export const createCrowdRunner = (
 			CAMERA_BASE_Z + squadZoom * SQUAD_ZOOM_Z,
 		);
 		camera.lookAt(playerX * 0.18, 0.8, -7.5);
-		const fovKick =
+		const overdriveKick =
 			overdriveTimer > 0 ? (reducedMotion ? 2 : OVERDRIVE_FOV_KICK) : 0;
+		const rapidKick = rapidTimer > 0 && !reducedMotion ? RAPID_FOV_KICK : 0;
+		const fovKick = Math.min(MAX_FOV_KICK, overdriveKick + rapidKick);
 		const targetFov = BASE_FOV + fovKick;
 		if (Math.abs(camera.fov - targetFov) > 0.01) {
 			camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 6));
