@@ -2766,7 +2766,7 @@ export const createCrowdRunner = (
 		Math.min(COMBO_MAX, 1 + Math.floor(combo / COMBO_STEP));
 
 	const vibrate = (pattern: number | number[]) => {
-		if (muted || typeof navigator === "undefined") return;
+		if (reducedMotion || muted || typeof navigator === "undefined") return;
 		if (typeof navigator.vibrate !== "function") return;
 		try {
 			navigator.vibrate(pattern);
@@ -3645,6 +3645,8 @@ export const createCrowdRunner = (
 		finaleTimer = 0;
 		clearSteering();
 		releaseDrag();
+		shake = 0;
+		hurtId = 0;
 		vibrate(outcome === "won" ? [16, 36, 16, 36, 56] : [44, 48, 84]);
 		overdriveTimer = 0;
 		hitstopTimer = 0;
@@ -3798,6 +3800,7 @@ export const createCrowdRunner = (
 		toast = "";
 		toastTimer = 0;
 		shake = 0;
+		hurtId = 0;
 		combo = 0;
 		comboTimer = 0;
 		fever = 0;
@@ -5278,6 +5281,8 @@ export const createCrowdRunner = (
 		clearSteering();
 		releaseDrag();
 		clearReticle();
+		shake = 0;
+		hurtId = 0;
 		emitHud();
 	};
 
