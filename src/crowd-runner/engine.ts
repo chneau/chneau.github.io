@@ -4534,7 +4534,7 @@ export const createCrowdRunner = (
 			if (Math.abs(dx) <= homingRadius) {
 				const dz = PLAYER_Z - 0.4 - pickup.z;
 				const distance = Math.hypot(dx, dz);
-				if (distance < 0.55 || pickup.age > 2.6) {
+				if (distance < 0.55) {
 					collectPickup(pickup);
 					pickups.splice(i, 1);
 					continue;
@@ -4543,6 +4543,10 @@ export const createCrowdRunner = (
 				const stepLength = Math.min(distance, pullSpeed * dt);
 				pickup.x += (dx / distance) * stepLength;
 				pickup.z += (dz / distance) * stepLength;
+				if (stepLength >= distance) {
+					collectPickup(pickup);
+					pickups.splice(i, 1);
+				}
 			} else {
 				pickup.z += speed * dt;
 				if (pickup.z > DESPAWN_Z) pickups.splice(i, 1);
