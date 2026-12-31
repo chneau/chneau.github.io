@@ -4431,11 +4431,11 @@ export const createCrowdRunner = (
 						4.5,
 						3,
 					);
-					emitHud();
 					if (squad <= 0) {
 						endStage("lost");
 						return;
 					}
+					emitHud();
 				}
 			}
 		}
