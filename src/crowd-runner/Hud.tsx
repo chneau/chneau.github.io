@@ -1,5 +1,5 @@
 import { Button } from "@mantine/core";
-import { Home, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Home, Pause, Play, Skull, Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { HeaderAction } from "../shared";
@@ -112,6 +112,7 @@ const StageProgress = ({
 	accent: string;
 }) => {
 	const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+	const bossNear = bossActive || percent >= 80;
 	return (
 		<div
 			className={
@@ -141,6 +142,16 @@ const StageProgress = ({
 							}
 				}
 			/>
+			<span
+				className={
+					bossNear
+						? "crowd-progress__marker crowd-progress__marker--hot"
+						: "crowd-progress__marker"
+				}
+				aria-hidden="true"
+			>
+				<Skull size={11} strokeWidth={2.4} />
+			</span>
 		</div>
 	);
 };
@@ -473,7 +484,11 @@ const MetaUpgradePanel = ({
 					<button
 						key={upgrade.id}
 						type="button"
-						className="crowd-upgrade"
+						className={
+							affordable
+								? "crowd-upgrade crowd-upgrade--affordable"
+								: "crowd-upgrade"
+						}
 						disabled={!affordable}
 						aria-label={`${upgrade.label}, level ${level}, ${
 							maxed ? "max level" : `${cost} coins`

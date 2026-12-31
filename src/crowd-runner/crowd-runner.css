@@ -112,21 +112,44 @@ body,
 	left: 0;
 	right: 0;
 	height: 8px;
-	overflow: hidden;
+	overflow: visible;
 	background: rgba(5, 13, 30, 0.8);
 	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14);
 	pointer-events: none;
 }
 
-.crowd-progress::after {
-	content: "";
+.crowd-progress__marker {
 	position: absolute;
-	top: 0;
-	right: 0;
-	width: 4px;
-	height: 100%;
-	background: #ffd166;
-	opacity: 0.9;
+	top: 50%;
+	right: 2px;
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	transform: translateY(-50%);
+	border: 1px solid rgba(255, 209, 102, 0.85);
+	background: rgba(18, 22, 42, 0.92);
+	color: #ffd166;
+	box-shadow: 0 0 8px rgba(255, 180, 60, 0.35);
+}
+
+.crowd-progress--boss .crowd-progress__marker {
+	border-color: rgba(255, 92, 108, 0.9);
+	color: #ff8a9a;
+}
+
+.crowd-progress__marker--hot {
+	animation: crowd-progress-marker 0.78s ease-in-out infinite alternate;
+}
+
+@keyframes crowd-progress-marker {
+	from {
+		box-shadow: 0 0 6px rgba(255, 180, 60, 0.35);
+	}
+	to {
+		box-shadow: 0 0 18px rgba(255, 92, 108, 0.85);
+	}
 }
 
 .crowd-progress__fill {
@@ -1086,6 +1109,32 @@ body,
 		background-color 0.18s var(--app-ease);
 }
 
+.crowd-upgrade--affordable {
+	border-color: rgba(255, 226, 122, 0.85);
+	background: linear-gradient(
+		160deg,
+		rgba(255, 200, 60, 0.22),
+		rgba(255, 255, 255, 0.05)
+	);
+	box-shadow:
+		0 0 0 1px rgba(255, 226, 122, 0.22),
+		0 0 16px rgba(255, 200, 60, 0.22);
+	animation: crowd-upgrade-ready 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes crowd-upgrade-ready {
+	from {
+		box-shadow:
+			0 0 0 1px rgba(255, 226, 122, 0.18),
+			0 0 10px rgba(255, 200, 60, 0.16);
+	}
+	to {
+		box-shadow:
+			0 0 0 1px rgba(255, 226, 122, 0.4),
+			0 0 20px rgba(255, 200, 60, 0.38);
+	}
+}
+
 .crowd-upgrade:hover:not(:disabled) {
 	border-color: rgba(127, 227, 255, 0.7);
 	background: linear-gradient(
@@ -1634,7 +1683,9 @@ body,
 	}
 
 	.crowd-chip--pulse,
-	.crowd-chip--danger {
+	.crowd-chip--danger,
+	.crowd-progress__marker--hot,
+	.crowd-upgrade--affordable {
 		animation: none;
 	}
 
