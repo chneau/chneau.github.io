@@ -77,6 +77,8 @@ const GATE_PASS_RANGE = 1.25;
 const BOSS_TARGET_Z = PLAYER_Z - 3.4;
 const DASH_COUNT = 30;
 const DASH_SPAN = 96;
+const CHEVRON_COUNT = 16;
+const CHEVRON_SPAN = 96;
 const TREE_COUNT = 40;
 const TREE_SPAN = 100;
 
@@ -128,6 +130,8 @@ type Gate = {
 	maxed: boolean;
 	group: THREE.Group;
 	panelMaterial: THREE.MeshStandardMaterial;
+	trimMaterial: THREE.MeshStandardMaterial;
+	fieldMaterial: THREE.MeshBasicMaterial;
 	label: Label;
 };
 
@@ -139,6 +143,7 @@ type Barrel = {
 	displayedHp: number;
 	special: boolean;
 	group: THREE.Group;
+	beacon: THREE.Mesh | null;
 	label: Label;
 };
 
@@ -525,6 +530,46 @@ export const createCrowdRunner = (
 	}
 	dashMesh.instanceMatrix.needsUpdate = true;
 	scene.add(dashMesh);
+
+	const chevronGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.09, h: 0.025, d: 0.44, x: -0.14, y: 0, z: 0, ry: -0.6 },
+			{ w: 0.09, h: 0.025, d: 0.44, x: 0.14, y: 0, z: 0, ry: 0.6 },
+		]),
+	);
+	const chevronMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xffffff,
+			transparent: true,
+			opacity: 0.17,
+			depthWrite: false,
+			toneMapped: false,
+		}),
+	);
+	const chevronMesh = new THREE.InstancedMesh(
+		chevronGeometry,
+		chevronMaterial,
+		CHEVRON_COUNT,
+	);
+	chevronMesh.frustumCulled = false;
+	const chevronMatrixArray = chevronMesh.instanceMatrix.array;
+	const chevronZ = new Float32Array(CHEVRON_COUNT);
+	for (let i = 0; i < CHEVRON_COUNT; i += 1) {
+		const lane = i % 2;
+		const z = 10 - Math.floor(i / 2) * 12;
+		chevronZ[i] = z;
+		writeInstanceTransform(
+			chevronMatrixArray,
+			i,
+			lane === 0 ? -2.1 : 2.1,
+			0.032,
+			z,
+			1,
+			0,
+		);
+	}
+	chevronMesh.instanceMatrix.needsUpdate = true;
+	scene.add(chevronMesh);
 
 	const treeGeometry = makeGeometry(new THREE.ConeGeometry(0.9, 2.5, 6));
 	const treeMaterial = makeMaterial(
@@ -1360,23 +1405,183 @@ export const createCrowdRunner = (
 	const gatePanelGeometry = makeGeometry(
 		new THREE.BoxGeometry(GATE_HALF_WIDTH * 2, 2.0, 0.22),
 	);
-	const gatePostGeometry = makeGeometry(
-		new THREE.BoxGeometry(0.16, 2.35, 0.16),
+	const gatePillarGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.22, h: 2.5, d: 0.22, x: 0, y: 0, z: 0 },
+			{ w: 0.32, h: 0.18, d: 0.32, x: 0, y: -1.16, z: 0 },
+		]),
+	);
+	const gateTrimGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.32, h: 0.14, d: 0.32, x: -1.07, y: 2.55, z: 0 },
+			{ w: 0.32, h: 0.14, d: 0.32, x: 1.07, y: 2.55, z: 0 },
+			{ w: 0.34, h: 0.1, d: 0.34, x: -1.07, y: 0.16, z: 0 },
+			{ w: 0.34, h: 0.1, d: 0.34, x: 1.07, y: 0.16, z: 0 },
+			{ w: 0.045, h: 2.1, d: 0.26, x: -0.94, y: 1.35, z: 0 },
+			{ w: 0.045, h: 2.1, d: 0.26, x: 0.94, y: 1.35, z: 0 },
+		]),
+	);
+	const gateEnergyGeometry = makeGeometry(
+		new THREE.BoxGeometry(GATE_HALF_WIDTH * 2 - 0.08, 1.82, 0.03),
 	);
 	const gatePostMaterial = makeMaterial(
-		new THREE.MeshStandardMaterial({ color: 0x1c2c4a, roughness: 0.5 }),
+		new THREE.MeshStandardMaterial({
+			color: 0x1c2c4a,
+			metalness: 0.25,
+			roughness: 0.45,
+		}),
 	);
 
-	const barrelGeometry = makeGeometry(new THREE.BoxGeometry(0.92, 0.92, 0.92));
+	const barrelBodyGeometry = makeGeometry(
+		new THREE.CylinderGeometry(0.4, 0.45, 0.88, 8),
+	);
+	const barrelHoopGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.TorusGeometry(0.43, 0.05, 4, 8),
+				x: 0,
+				y: -0.25,
+				z: 0,
+				rx: Math.PI / 2,
+			},
+			{
+				geometry: new THREE.TorusGeometry(0.43, 0.05, 4, 8),
+				x: 0,
+				y: 0,
+				z: 0,
+				rx: Math.PI / 2,
+			},
+			{
+				geometry: new THREE.TorusGeometry(0.41, 0.05, 4, 8),
+				x: 0,
+				y: 0.25,
+				z: 0,
+				rx: Math.PI / 2,
+			},
+			{
+				geometry: new THREE.TorusGeometry(0.34, 0.045, 4, 8),
+				x: 0,
+				y: 0.43,
+				z: 0,
+				rx: Math.PI / 2,
+			},
+		]),
+	);
+	const coreCrateGeometry = makeGeometry(
+		new THREE.BoxGeometry(0.82, 0.74, 0.82),
+	);
+	const coreBracketGeometry = makeGeometry(
+		boxGeometry([
+			{
+				w: 0.16,
+				h: 0.15,
+				d: 0.16,
+				x: -0.36,
+				y: -0.3,
+				z: -0.36,
+				ry: Math.PI / 4,
+			},
+			{
+				w: 0.16,
+				h: 0.15,
+				d: 0.16,
+				x: 0.36,
+				y: -0.3,
+				z: -0.36,
+				ry: Math.PI / 4,
+			},
+			{
+				w: 0.16,
+				h: 0.15,
+				d: 0.16,
+				x: -0.36,
+				y: -0.3,
+				z: 0.36,
+				ry: Math.PI / 4,
+			},
+			{ w: 0.16, h: 0.15, d: 0.16, x: 0.36, y: -0.3, z: 0.36, ry: Math.PI / 4 },
+			{
+				w: 0.16,
+				h: 0.15,
+				d: 0.16,
+				x: -0.36,
+				y: 0.3,
+				z: -0.36,
+				ry: Math.PI / 4,
+			},
+			{ w: 0.16, h: 0.15, d: 0.16, x: 0.36, y: 0.3, z: -0.36, ry: Math.PI / 4 },
+			{ w: 0.16, h: 0.15, d: 0.16, x: -0.36, y: 0.3, z: 0.36, ry: Math.PI / 4 },
+			{ w: 0.16, h: 0.15, d: 0.16, x: 0.36, y: 0.3, z: 0.36, ry: Math.PI / 4 },
+			{ w: 0.78, h: 0.06, d: 0.08, x: 0, y: 0.36, z: -0.36 },
+			{ w: 0.78, h: 0.06, d: 0.08, x: 0, y: 0.36, z: 0.36 },
+			{ w: 0.08, h: 0.06, d: 0.78, x: -0.36, y: 0.36, z: 0 },
+			{ w: 0.08, h: 0.06, d: 0.78, x: 0.36, y: 0.36, z: 0 },
+		]),
+	);
+	const coreBeaconGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.TorusGeometry(0.25, 0.045, 5, 10),
+				x: 0,
+				y: 0,
+				z: 0,
+				rx: Math.PI / 2,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.06, 0.1, 0.06),
+				x: 0,
+				y: -0.05,
+				z: 0,
+			},
+			{
+				geometry: new THREE.OctahedronGeometry(0.12, 0),
+				x: 0,
+				y: 0.08,
+				z: 0,
+			},
+		]),
+	);
 	const barrelMaterial = makeMaterial(
-		new THREE.MeshStandardMaterial({ color: 0xb9793c, roughness: 0.75 }),
+		new THREE.MeshStandardMaterial({
+			color: 0xb9793c,
+			metalness: 0.1,
+			roughness: 0.75,
+		}),
+	);
+	const barrelHoopMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x2b3140,
+			emissive: 0x0a0e18,
+			emissiveIntensity: 0.25,
+			metalness: 0.65,
+			roughness: 0.38,
+		}),
 	);
 	const barrelCoreMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
-			color: 0xffc93c,
-			emissive: 0x7a4d00,
-			emissiveIntensity: 0.55,
+			color: 0xd9a11b,
+			emissive: 0x5a3500,
+			emissiveIntensity: 0.45,
+			metalness: 0.25,
 			roughness: 0.4,
+		}),
+	);
+	const coreBracketMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffe08a,
+			emissive: 0x9a6500,
+			emissiveIntensity: 0.8,
+			metalness: 0.55,
+			roughness: 0.3,
+		}),
+	);
+	const coreBeaconMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xffe680,
+			transparent: true,
+			opacity: 0.85,
+			depthWrite: false,
+			toneMapped: false,
 		}),
 	);
 
@@ -2116,6 +2321,7 @@ export const createCrowdRunner = (
 		roadMaterial.color.set(biome.road);
 		curbMaterial.color.set(biome.curb);
 		dashMaterial.color.set(biome.dash);
+		chevronMaterial.color.set(biome.dash);
 		gatePostMaterial.color.set(biome.post);
 		sunLight.color.set(biome.sun);
 		hemiLight.color.set(biome.hemiSky);
@@ -2160,6 +2366,9 @@ export const createCrowdRunner = (
 		gate.displayed = text;
 		gate.panelMaterial.color.set(accent);
 		gate.panelMaterial.emissive.set(accent);
+		gate.trimMaterial.color.set(accent);
+		gate.trimMaterial.emissive.set(accent);
+		gate.fieldMaterial.color.set(accent);
 		drawLabel(gate.label, text, accent);
 	};
 
@@ -2192,16 +2401,36 @@ export const createCrowdRunner = (
 			opacity: 0.62,
 			roughness: 0.35,
 		});
+		const trimMaterial = new THREE.MeshStandardMaterial({
+			color: 0x39e08a,
+			emissive: 0x0c3a22,
+			emissiveIntensity: 0.8,
+			metalness: 0.35,
+			roughness: 0.35,
+		});
+		const fieldMaterial = new THREE.MeshBasicMaterial({
+			color: 0x39e08a,
+			transparent: true,
+			opacity: 0.2,
+			depthWrite: false,
+			toneMapped: false,
+			blending: THREE.AdditiveBlending,
+		});
 		const group = new THREE.Group();
 		group.position.set(x, 0, z);
 		const panel = new THREE.Mesh(gatePanelGeometry, panelMaterial);
 		panel.position.y = 1.15;
 		group.add(panel);
-		const postLeft = new THREE.Mesh(gatePostGeometry, gatePostMaterial);
-		postLeft.position.set(-GATE_HALF_WIDTH - 0.08, 1.2, 0);
+		const field = new THREE.Mesh(gateEnergyGeometry, fieldMaterial);
+		field.position.set(0, 1.15, 0.135);
+		group.add(field);
+		const trim = new THREE.Mesh(gateTrimGeometry, trimMaterial);
+		group.add(trim);
+		const postLeft = new THREE.Mesh(gatePillarGeometry, gatePostMaterial);
+		postLeft.position.set(-GATE_HALF_WIDTH - 0.12, 1.25, 0);
 		group.add(postLeft);
-		const postRight = new THREE.Mesh(gatePostGeometry, gatePostMaterial);
-		postRight.position.set(GATE_HALF_WIDTH + 0.08, 1.2, 0);
+		const postRight = new THREE.Mesh(gatePillarGeometry, gatePostMaterial);
+		postRight.position.set(GATE_HALF_WIDTH + 0.12, 1.25, 0);
 		group.add(postRight);
 		const label = makeLabel();
 		label.sprite.position.set(0, 2.95, 0);
@@ -2223,6 +2452,8 @@ export const createCrowdRunner = (
 			maxed: false,
 			group,
 			panelMaterial,
+			trimMaterial,
+			fieldMaterial,
 			label,
 		};
 		refreshGateLabel(gate, true);
@@ -2257,6 +2488,8 @@ export const createCrowdRunner = (
 		if (!gate) return;
 		scene.remove(gate.group);
 		gate.panelMaterial.dispose();
+		gate.trimMaterial.dispose();
+		gate.fieldMaterial.dispose();
 		disposeLabel(gate.label);
 		gates.splice(index, 1);
 	};
@@ -2281,13 +2514,25 @@ export const createCrowdRunner = (
 		const hp = Math.round((8 + stage * 5) * (special ? 1.4 : 1));
 		const group = new THREE.Group();
 		group.position.set(x, 0, z);
-		const mesh = new THREE.Mesh(
-			barrelGeometry,
-			special ? barrelCoreMaterial : barrelMaterial,
-		);
-		mesh.position.y = 0.48;
-		if (special) mesh.rotation.y = Math.PI / 4;
-		group.add(mesh);
+		let beacon: THREE.Mesh | null = null;
+		if (special) {
+			const crate = new THREE.Mesh(coreCrateGeometry, barrelCoreMaterial);
+			crate.position.y = 0.44;
+			group.add(crate);
+			const brackets = new THREE.Mesh(coreBracketGeometry, coreBracketMaterial);
+			brackets.position.y = 0.44;
+			group.add(brackets);
+			beacon = new THREE.Mesh(coreBeaconGeometry, coreBeaconMaterial);
+			beacon.position.y = 0.84;
+			group.add(beacon);
+		} else {
+			const body = new THREE.Mesh(barrelBodyGeometry, barrelMaterial);
+			body.position.y = 0.46;
+			group.add(body);
+			const hoops = new THREE.Mesh(barrelHoopGeometry, barrelHoopMaterial);
+			hoops.position.y = 0.46;
+			group.add(hoops);
+		}
 		const label = makeLabel();
 		label.sprite.position.set(0, 1.55, 0);
 		label.sprite.scale.set(1.6, 0.64, 1);
@@ -2300,6 +2545,7 @@ export const createCrowdRunner = (
 			displayedHp: -1,
 			special,
 			group,
+			beacon,
 			label,
 		};
 		refreshBarrelLabel(barrel, true);
@@ -2934,6 +3180,11 @@ export const createCrowdRunner = (
 			gate.group.position.z = gate.z;
 			const pulse = 1 + gate.flash * 0.09;
 			gate.group.scale.set(pulse, pulse, 1);
+			gate.fieldMaterial.opacity = reducedMotion
+				? 0.2
+				: 0.15 +
+					Math.sin(elapsed * 4.5 + gate.z * 0.35) * 0.09 +
+					gate.flash * 0.12;
 			if (!gate.resolved && gate.z >= PLAYER_Z - 0.35) {
 				gate.resolved = true;
 				if (Math.abs(gate.x - playerX) < GATE_PASS_RANGE) applyGate(gate);
@@ -2943,6 +3194,9 @@ export const createCrowdRunner = (
 	};
 
 	const updateBarrels = (speed: number, dt: number) => {
+		coreBeaconMaterial.opacity = reducedMotion
+			? 0.85
+			: 0.62 + Math.sin(elapsed * 4) * 0.22;
 		for (let i = barrels.length - 1; i >= 0; i -= 1) {
 			const barrel = barrels[i];
 			if (!barrel) continue;
@@ -2951,6 +3205,14 @@ export const createCrowdRunner = (
 			barrel.group.position.z = barrel.z;
 			const pulse = 1 + barrel.flash * 0.16;
 			barrel.group.scale.setScalar(pulse);
+			if (barrel.beacon) {
+				barrel.beacon.rotation.y = elapsed * 1.8;
+				barrel.beacon.scale.setScalar(
+					reducedMotion
+						? 1
+						: 1 + Math.sin(elapsed * 4 + barrel.z * 0.25) * 0.12,
+				);
+			}
 			if (barrel.z > DESPAWN_Z) {
 				scene.remove(barrel.group);
 				disposeLabel(barrel.label);
@@ -3638,6 +3900,21 @@ export const createCrowdRunner = (
 			writeInstanceTransform(dashMatrixArray, i, 0, 0.03, z, 1, 0);
 		}
 		dashMesh.instanceMatrix.needsUpdate = true;
+		for (let i = 0; i < CHEVRON_COUNT; i += 1) {
+			let z = (chevronZ[i] ?? 0) + speed * dt;
+			if (z > 12) z -= CHEVRON_SPAN;
+			chevronZ[i] = z;
+			writeInstanceTransform(
+				chevronMatrixArray,
+				i,
+				i % 2 === 0 ? -2.1 : 2.1,
+				0.032,
+				z,
+				1,
+				0,
+			);
+		}
+		chevronMesh.instanceMatrix.needsUpdate = true;
 		for (let i = 0; i < TREE_COUNT; i += 1) {
 			let z = (treeZ[i] ?? 0) + speed * dt;
 			if (z > 14) z -= TREE_SPAN;
