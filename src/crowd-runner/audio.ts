@@ -59,7 +59,7 @@ export const createSfx = (): Sfx => {
 				pickupLift = 0;
 				lastPickup = 0;
 			} else {
-				if (ctx.state === "suspended") {
+				if (ctx.state !== "running") {
 					void ctx.resume().catch(() => undefined);
 				}
 				return ctx;
@@ -86,7 +86,7 @@ export const createSfx = (): Sfx => {
 			noise = ctx.createBuffer(1, length, ctx.sampleRate);
 			const data = noise.getChannelData(0);
 			for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
-			if (ctx.state === "suspended") {
+			if (ctx.state !== "running") {
 				void ctx.resume().catch(() => undefined);
 			}
 			return ctx;
@@ -180,7 +180,7 @@ export const createSfx = (): Sfx => {
 
 	const setMuted = (value: boolean) => {
 		muted = value;
-		if (!value && ctx && ctx.state === "suspended") {
+		if (!value && ctx && ctx.state !== "running") {
 			void ctx.resume().catch(() => undefined);
 		}
 		if (ctx && master) {
