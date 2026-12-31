@@ -502,7 +502,23 @@ export const createCrowdRunner = (
 	options: CrowdRunnerOptions,
 ): CrowdRunnerHandle => {
 	const sfx = createSfx();
-	const reducedMotion = prefersReducedMotion();
+	const motionQuery =
+		typeof window !== "undefined" && typeof window.matchMedia === "function"
+			? window.matchMedia("(prefers-reduced-motion: reduce)")
+			: null;
+	let reducedMotion = motionQuery
+		? motionQuery.matches
+		: prefersReducedMotion();
+	const onMotionPreferenceChange = () => {
+		reducedMotion = motionQuery ? motionQuery.matches : prefersReducedMotion();
+		if (!reducedMotion) return;
+		shake = 0;
+		evolveFovKick = 0;
+		hitstopTimer = 0;
+		bossEnragePulse = 0;
+		squadRecoil = 0;
+	};
+	motionQuery?.addEventListener("change", onMotionPreferenceChange);
 	const badgeChecked = new Set<BadgeId>();
 	const awardBadge = (badge: BadgeId) => {
 		if (badgeChecked.has(badge)) return;
@@ -6080,6 +6096,7 @@ export const createCrowdRunner = (
 		window.removeEventListener("blur", onBlur);
 		window.removeEventListener("resize", resize);
 		document.removeEventListener("visibilitychange", onVisibilityChange);
+		motionQuery?.removeEventListener("change", onMotionPreferenceChange);
 		canvas.removeEventListener("pointerdown", onPointerDown);
 		canvas.removeEventListener("pointermove", onPointerMove);
 		canvas.removeEventListener("pointerup", onPointerUp);
