@@ -999,6 +999,20 @@ body,
 	font-variant-numeric: tabular-nums;
 }
 
+.crowd-card__stat--best {
+	background: rgba(255, 255, 255, 0.045);
+	border-color: rgba(255, 255, 255, 0.08);
+	color: #b9cdea;
+}
+
+.crowd-card__stat--best b {
+	color: #dce9ff;
+}
+
+.crowd-card__stat--best-beaten {
+	opacity: 0.78;
+}
+
 .crowd-summary {
 	margin-top: 12px;
 	display: grid;

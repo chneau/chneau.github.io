@@ -2735,11 +2735,17 @@ export const createCrowdRunner = (
 			playerX,
 			1.2,
 			PLAYER_Z - 0.6,
-			24,
+			reducedMotion ? 10 : 24,
 			particleColors.yellow,
 			5.5,
 			3.4,
 		);
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(playerX, 0.09, PLAYER_Z - 0.7);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set("#ffd166");
+		shockwaveMaterial.opacity = 0.95;
+		shockwaveRing.visible = true;
 		raiseShake(0.32);
 		emitHud();
 	};

@@ -907,11 +907,13 @@ const ScoreStats = ({
 	highScore,
 	score,
 	squad,
+	newBestScore = false,
 }: {
 	bestStage: number;
 	highScore: number;
 	score?: number;
 	squad?: number;
+	newBestScore?: boolean;
 }) => (
 	<div className="crowd-card__score">
 		{score !== undefined ? (
@@ -927,7 +929,13 @@ const ScoreStats = ({
 		<span className="crowd-card__stat">
 			Best stage <b>{bestStage}</b>
 		</span>
-		<span className="crowd-card__stat">
+		<span
+			className={
+				newBestScore
+					? "crowd-card__stat crowd-card__stat--best crowd-card__stat--best-beaten"
+					: "crowd-card__stat crowd-card__stat--best"
+			}
+		>
 			High score <b>{highScore}</b>
 		</span>
 	</div>
@@ -970,6 +978,7 @@ const WonOverlay = ({
 			squad={hud.squad}
 			bestStage={bestStage}
 			highScore={highScore}
+			newBestScore={newBest.score}
 		/>
 		<RunSummary hud={hud} />
 		<OverlayAction
@@ -1017,7 +1026,12 @@ const LostOverlay = ({
 			Strengthen the squad through gates and cores, then go again.
 		</p>
 		<BestBadges newBest={newBest} />
-		<ScoreStats score={hud.score} bestStage={bestStage} highScore={highScore} />
+		<ScoreStats
+			score={hud.score}
+			bestStage={bestStage}
+			highScore={highScore}
+			newBestScore={newBest.score}
+		/>
 		<RunSummary hud={hud} />
 		<OverlayAction
 			label="Retry"
