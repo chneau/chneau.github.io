@@ -3435,6 +3435,7 @@ export const createCrowdRunner = (
 		spawnParticles(boss.x, 1.6, boss.z, 16, particleColors.orange, 5, 3.2);
 		triggerShockwave(boss.x, boss.z, "#ff8f4a");
 		raiseShake(0.55);
+		if (!reducedMotion) hitstopTimer = Math.max(hitstopTimer, 0.07);
 		vibrate([26, 32, 26, 32, 60]);
 		sfx.boss();
 		emitHud();
