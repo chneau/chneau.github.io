@@ -5685,6 +5685,7 @@ export const createCrowdRunner = (
 		clearSteering();
 		releaseDrag();
 		clearReticle();
+		if (phase === "playing") pauseGame();
 	};
 
 	const onVisibilityChange = () => {
