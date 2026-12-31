@@ -2917,11 +2917,17 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const addScore = (amount: number) => {
+		if (!Number.isFinite(amount) || amount <= 0) return;
+		const base = Number.isFinite(score) ? Math.max(0, score) : 0;
+		score = Math.min(Number.MAX_SAFE_INTEGER, base + amount);
+	};
+
 	const awardCoins = (amount: number) => {
 		if (!Number.isFinite(amount) || amount <= 0) return;
 		const coins = Math.round(amount);
-		pendingCoins += coins;
-		runCoinsEarned += coins;
+		pendingCoins = Math.min(Number.MAX_SAFE_INTEGER, pendingCoins + coins);
+		runCoinsEarned = Math.min(Number.MAX_SAFE_INTEGER, runCoinsEarned + coins);
 	};
 
 	const setOverdriveVisual = (active: boolean) => {
@@ -2954,7 +2960,7 @@ export const createCrowdRunner = (
 
 	const triggerComboMilestone = (milestone: number) => {
 		const bonus = milestone >= 50 ? 300 : milestone >= 25 ? 150 : 50;
-		score += bonus;
+		addScore(bonus);
 		const big = milestone >= 50;
 		spawnPopup(
 			`COMBO ${milestone}!`,
@@ -3461,7 +3467,7 @@ export const createCrowdRunner = (
 		const gained = Math.round(
 			(12 + stage * 3) * (special ? 2 : 1) * comboBoost(),
 		);
-		score += gained;
+		addScore(gained);
 		awardCoins(special ? 10 : 4);
 		spawnPopup(
 			special ? "CORE OPEN" : `+${gained}`,
@@ -3732,7 +3738,7 @@ export const createCrowdRunner = (
 			}
 		} else {
 			const boosted = Math.round(pickup.amount * comboBoost());
-			score += boosted;
+			addScore(boosted);
 			showToast(`+${boosted} score`);
 		}
 		sfx.pickup();
@@ -3863,7 +3869,7 @@ export const createCrowdRunner = (
 		if (squad >= 50) awardBadge("crowd-50");
 		if (gateValue >= 1) {
 			const baseScore = gate.kind === "bonus" ? 40 + stage * 8 : 18 + stage * 4;
-			score += Math.round(baseScore * comboBoost());
+			addScore(Math.round(baseScore * comboBoost()));
 		}
 		spawnPopup(
 			popupText,
@@ -3921,7 +3927,7 @@ export const createCrowdRunner = (
 		shockwaveRing.visible = false;
 		resetHazardGlow();
 		if (outcome === "won") {
-			score += 250 + stage * 150;
+			addScore(250 + stage * 150);
 			sfx.win();
 			clearStageEntities();
 			if (stage >= 5) awardBadge("stage-5");
@@ -4029,7 +4035,7 @@ export const createCrowdRunner = (
 		sfx.barrel();
 		shake = Math.max(shake, BOSS_FINALE_SHAKE);
 		vibrate([30, 40, 30, 40, 90]);
-		score += Math.round((400 * stage + 200) * comboBoost());
+		addScore(Math.round((400 * stage + 200) * comboBoost()));
 		awardCoins(40 + stage * 10);
 		emitHud();
 	};
@@ -5027,8 +5033,10 @@ export const createCrowdRunner = (
 									isBrute ? 0.09 : isScout ? 0.045 : 0.03,
 								);
 								runEnemiesDefeated += 1;
-								score += Math.round(
-									(8 + stage * 2) * (isBrute ? 3 : 1) * comboBoost(),
+								addScore(
+									Math.round(
+										(8 + stage * 2) * (isBrute ? 3 : 1) * comboBoost(),
+									),
 								);
 								awardCoins(isBrute ? 4 : 1);
 								if (isBrute) {
