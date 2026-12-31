@@ -54,6 +54,8 @@ const COMBO_STEP = 5;
 const COMBO_MAX = 9;
 const OVERDRIVE_FIRE_MULT = 1.6;
 const OVERDRIVE_DAMAGE_MULT = 1.15;
+const BOSS_HP_STAGE_CAP = 12;
+const HAZARD_DAMAGE_CAP = 8;
 const TWIN_POINTS = 4;
 const TRIPLE_POINTS = 9;
 const HEAVY_POINTS = 16;
@@ -3607,7 +3609,10 @@ export const createCrowdRunner = (
 		boss.active = true;
 		boss.enraged = false;
 		bossEnragePulse = 0;
-		boss.maxHp = Math.round(700 * 1.55 ** (stage - 1) + stage * 120);
+		const bossHpStage = Math.min(stage, BOSS_HP_STAGE_CAP);
+		boss.maxHp = Math.round(
+			700 * 1.55 ** (bossHpStage - 1) + bossHpStage * 120,
+		);
 		boss.hp = boss.maxHp;
 		boss.x = 0;
 		boss.z = BOSS_TARGET_Z;
@@ -4441,7 +4446,10 @@ export const createCrowdRunner = (
 					sawDirty = true;
 					continue;
 				}
-				const loss = Math.min(squad, 1 + Math.floor(stage / 2));
+				const loss = Math.min(
+					squad,
+					Math.min(HAZARD_DAMAGE_CAP, 1 + Math.floor(stage / 2)),
+				);
 				squad = Math.max(0, squad - loss);
 				hurtId += 1;
 				raiseShake(0.55);
