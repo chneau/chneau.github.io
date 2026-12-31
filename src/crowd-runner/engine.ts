@@ -2895,25 +2895,31 @@ export const createCrowdRunner = (
 	};
 
 	const gateText = (gate: Gate): string => {
+		const safeValue = Number.isFinite(gate.value) ? gate.value : 0;
 		if (gate.kind === "squad") {
-			const value = Math.round(gate.value);
+			const value = Math.round(safeValue);
 			return value > 0 ? `+${value}` : `${value}`;
 		}
-		if (gate.kind === "fire") return `RATE x${gate.value.toFixed(2)}`;
+		if (gate.kind === "fire") {
+			const rounded = Math.round(safeValue * 100) / 100;
+			return `RATE x${(Object.is(rounded, -0) ? 0 : rounded).toFixed(2)}`;
+		}
 		if (gate.kind === "bonus") {
-			const value = Math.round(gate.value);
+			const value = Math.round(safeValue);
 			return value < 0 ? `LOCK ${value}` : `+${value}`;
 		}
-		return `DMG x${gate.value.toFixed(2)}`;
+		const rounded = Math.round(safeValue * 100) / 100;
+		return `DMG x${(Object.is(rounded, -0) ? 0 : rounded).toFixed(2)}`;
 	};
 
 	const gateAccent = (gate: Gate): string => {
+		const safeValue = Number.isFinite(gate.value) ? gate.value : 0;
 		if (gate.kind === "squad") {
-			return Math.round(gate.value) >= 0 ? "#39e08a" : "#ff5c6c";
+			return Math.round(safeValue) >= 0 ? "#39e08a" : "#ff5c6c";
 		}
 		if (gate.kind === "fire") return "#36c5ff";
 		if (gate.kind === "bonus") {
-			const value = Math.round(gate.value);
+			const value = Math.round(safeValue);
 			if (value < 0) return "#ff3b4f";
 			return value >= 10 ? "#ffd166" : "#39e08a";
 		}
@@ -4344,9 +4350,15 @@ export const createCrowdRunner = (
 		bossAuraOuter.scale.set(auraPulse, 1, auraPulse);
 		bossAuraInnerMaterial.opacity = boss.enraged ? auraAlpha * 0.8 : 0;
 		bossAuraOuterMaterial.opacity = boss.enraged ? auraAlpha : 0;
+		const corePulse = reducedMotion
+			? 0
+			: Math.sin(elapsed * (boss.enraged ? 13 : 6));
 		bossCore.scale.setScalar(
-			1 + Math.sin(elapsed * (boss.enraged ? 13 : 6)) * 0.16,
+			boss.enraged ? 1 + corePulse * 0.24 : 1 + corePulse * 0.16,
 		);
+		if (boss.enraged && !reducedMotion) {
+			bossCoreMaterial.color.multiplyScalar(1 + Math.max(0, corePulse) * 0.35);
+		}
 		bossCore.rotation.y = elapsed * 1.8;
 	};
 
@@ -4407,10 +4419,11 @@ export const createCrowdRunner = (
 						prevZ + 0.9 >= gate.z
 					) {
 						if (gate.value < gate.max) {
-							gate.value = Math.min(
-								gate.max,
-								Math.round((gate.value + gate.step) * 100) / 100,
-							);
+							const nextValue =
+								Math.round((gate.value + gate.step) * 100) / 100;
+							if (Number.isFinite(nextValue)) {
+								gate.value = Math.min(gate.max, nextValue);
+							}
 							gate.dirty = true;
 							gate.comboCharge += gate.step;
 							if (gate.comboCharge >= 1) {
