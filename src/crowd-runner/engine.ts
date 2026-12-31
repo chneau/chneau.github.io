@@ -28,7 +28,7 @@ import {
 	type WeaponTier,
 } from "./types";
 
-const PLAYER_LIMIT = 2.8;
+const PLAYER_LIMIT = 2.55;
 const PLAYER_Z = 0;
 const SQUAD_COLS = 8;
 const SQUAD_CAP = 160;
