@@ -4809,6 +4809,9 @@ export const createCrowdRunner = (
 									triggerShockwave(enemy.x, enemy.z, "#ff6b4a");
 									sfx.barrel();
 									raiseShake(0.32);
+									if (!reducedMotion) {
+										hitstopTimer = Math.max(hitstopTimer, 0.04);
+									}
 									vibrate([18, 24, 30]);
 									if (Math.random() < POWERUP_DROP_BRUTE_CHANCE) {
 										spawnPowerupDrop(enemy.x, enemy.z);
