@@ -2455,6 +2455,7 @@ export const createCrowdRunner = (
 	let magnetTimer = 0;
 	let squadLean = 0;
 	let squadRecoil = 0;
+	let evolveFovKick = 0;
 	let squadEvolveTimer = 0;
 	let squadTintState = 0;
 	let squadPaletteTier: WeaponTier | -1 = -1;
@@ -2873,6 +2874,9 @@ export const createCrowdRunner = (
 			2.6,
 		);
 		triggerShockwave(playerX, PLAYER_Z - 0.7, accent);
+		if (!reducedMotion) {
+			evolveFovKick = 2.2 + weaponTier * 0.45;
+		}
 		raiseShake(0.3 + weaponTier * 0.05);
 		vibrate(weaponTier === 3 ? [18, 24, 18, 24, 36] : [14, 22, 14]);
 		emitHud();
@@ -3615,6 +3619,7 @@ export const createCrowdRunner = (
 		magnetTimer = 0;
 		squadLean = 0;
 		squadRecoil = 0;
+		evolveFovKick = 0;
 		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
@@ -3765,6 +3770,7 @@ export const createCrowdRunner = (
 		magnetTimer = 0;
 		squadLean = 0;
 		squadRecoil = 0;
+		evolveFovKick = 0;
 		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
@@ -5261,7 +5267,15 @@ export const createCrowdRunner = (
 		const overdriveKick =
 			overdriveTimer > 0 ? (reducedMotion ? 2 : OVERDRIVE_FOV_KICK) : 0;
 		const rapidKick = rapidTimer > 0 && !reducedMotion ? RAPID_FOV_KICK : 0;
-		const fovKick = Math.min(MAX_FOV_KICK, overdriveKick + rapidKick);
+		if (reducedMotion) {
+			evolveFovKick = 0;
+		} else {
+			evolveFovKick *= Math.exp(-dt * 6);
+		}
+		const fovKick = Math.min(
+			MAX_FOV_KICK,
+			overdriveKick + rapidKick + evolveFovKick,
+		);
 		const targetFov = BASE_FOV + fovKick;
 		if (Math.abs(camera.fov - targetFov) > 0.01) {
 			camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 6));
