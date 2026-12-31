@@ -5596,11 +5596,12 @@ export const createCrowdRunner = (
 
 	const resize = () => {
 		const parent = canvas.parentElement;
-		const width = parent?.clientWidth || window.innerWidth;
-		const height = parent?.clientHeight || window.innerHeight;
+		const width = parent?.clientWidth ?? window.innerWidth;
+		const height = parent?.clientHeight ?? window.innerHeight;
+		if (width <= 0 || height <= 0) return;
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.setSize(width, height, false);
-		camera.aspect = width / Math.max(1, height);
+		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
 		dragSpan = Math.max(140, width * 0.55);
 	};
