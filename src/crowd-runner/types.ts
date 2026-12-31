@@ -79,7 +79,6 @@ export type CrowdRunnerHandle = {
 	startRun: (startStage?: number) => void;
 	nextStage: () => void;
 	restartRun: () => void;
-	pause: () => void;
 	resume: () => void;
 	togglePause: () => void;
 	setMuted: (muted: boolean) => void;

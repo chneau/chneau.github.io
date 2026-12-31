@@ -5670,7 +5670,6 @@ export const createCrowdRunner = (
 		startRun,
 		nextStage,
 		restartRun: () => startRun(),
-		pause: pauseGame,
 		resume: resumeGame,
 		togglePause,
 		setMuted,
