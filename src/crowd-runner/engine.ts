@@ -3326,6 +3326,12 @@ export const createCrowdRunner = (
 		spawnPopup("BOSS!", boss.x, 2.4, PLAYER_Z - 14, "#ff5c6c", 1.95);
 		spawnParticles(boss.x, 2.2, boss.z, 26, particleColors.red, 6, 3.8);
 		spawnParticles(boss.x, 1.6, boss.z, 16, particleColors.orange, 5, 3.2);
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(boss.x, 0.09, boss.z);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set("#ff8f4a");
+		shockwaveMaterial.opacity = 0.95;
+		shockwaveRing.visible = true;
 		raiseShake(0.55);
 		vibrate([26, 32, 26, 32, 60]);
 		sfx.boss();
@@ -4963,11 +4969,16 @@ export const createCrowdRunner = (
 				ringTintState = nextRing;
 				buffRingMaterial.color.set(shieldActive ? "#35e6ff" : "#c084fc");
 			}
-			const pulse = 1 + Math.sin(elapsed * (shieldActive ? 5.5 : 3.5)) * 0.05;
-			if (shieldActive) buffRing.scale.set(1.22 * pulse, 1, 0.8 * pulse);
-			else buffRing.scale.set(1.7 * pulse, 1, 1.15 * pulse);
-			buffRingMaterial.opacity =
-				0.5 + Math.sin(elapsed * (shieldActive ? 5.5 : 3.5)) * 0.16;
+			const wave = reducedMotion
+				? 0
+				: Math.sin(elapsed * (shieldActive ? 5.5 : 3.5));
+			const pulse = 1 + wave * (shieldActive ? 0.05 : 0.12);
+			if (shieldActive) {
+				buffRing.scale.set(1.22 * pulse, 1, 0.8 * pulse);
+			} else {
+				buffRing.scale.set(1.7 * pulse, 1, 1.15 * (1 + wave * 0.08));
+			}
+			buffRingMaterial.opacity = reducedMotion ? 0.62 : 0.5 + wave * 0.16;
 		} else {
 			buffRing.visible = false;
 		}
