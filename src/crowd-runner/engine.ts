@@ -4638,6 +4638,7 @@ export const createCrowdRunner = (
 			basePulse * (1 + hitStretch),
 			basePulse * (1 - hitSquash),
 		);
+		bossShadow.scale.setScalar(2.4 * basePulse);
 		boss.bodyMaterial.emissive
 			.copy(boss.enraged ? BOSS_PHASE_TWO_EMISSIVE : BOSS_BASE_EMISSIVE)
 			.lerp(BOSS_HIT_FLASH_EMISSIVE, boss.flash);
