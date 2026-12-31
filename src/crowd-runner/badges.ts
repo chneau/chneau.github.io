@@ -85,7 +85,7 @@ const EMPTY_BADGES: BadgeUnlocked = {
 const parseBadges = (raw: string): BadgeUnlocked => {
 	const parsed: unknown = JSON.parse(raw);
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		return EMPTY_BADGES;
+		return { ...EMPTY_BADGES };
 	}
 	const record = parsed as Record<string, unknown>;
 	const next: BadgeUnlocked = { ...EMPTY_BADGES };
@@ -168,6 +168,7 @@ export const useBadgeProgress = () => {
 			timerRef.current = null;
 		}
 		queueRef.current = [];
+		idRef.current = 0;
 		setToast(null);
 	}, [setUnlocked]);
 
