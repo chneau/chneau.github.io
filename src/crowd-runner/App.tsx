@@ -1,5 +1,5 @@
 import { Medal } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkipLink } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { useBadgeProgress } from "./badges";
@@ -234,11 +234,14 @@ export const App = () => {
 		engineRef.current?.resume();
 	}, []);
 
-	const levels: MetaUpgradeLevels = {
-		squad: squadLevel,
-		fireRate: rateLevel,
-		damage: damageLevel,
-	};
+	const levels: MetaUpgradeLevels = useMemo(
+		() => ({
+			squad: squadLevel,
+			fireRate: rateLevel,
+			damage: damageLevel,
+		}),
+		[squadLevel, rateLevel, damageLevel],
+	);
 
 	const buyUpgrade = useCallback(
 		(id: MetaUpgradeId) => {
