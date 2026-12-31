@@ -33,12 +33,16 @@ export const createSfx = (): Sfx => {
 	let lastBadge = 0;
 	let lastBoss = 0;
 	let lastPickup = 0;
+	let lastPickupSound = 0;
+	let lastGate = 0;
 	let pickupLift = 0;
 	let activeVoices = 0;
 	const MAX_VOICES = 28;
 	const SHOOT_COOLDOWN_MS = 65;
 	const HIT_COOLDOWN_MS = 55;
 	const POP_COOLDOWN_MS = 80;
+	const PICKUP_COOLDOWN_MS = 45;
+	const GATE_COOLDOWN_MS = 70;
 	const IMPACT_COOLDOWN_MS = 30;
 	const HURT_COOLDOWN_MS = 150;
 	const BADGE_COOLDOWN_MS = 450;
@@ -228,6 +232,9 @@ export const createSfx = (): Sfx => {
 	};
 
 	const gate = () => {
+		const now = performance.now();
+		if (now - lastGate < GATE_COOLDOWN_MS) return;
+		lastGate = now;
 		tone(520, 780, 0.12, "triangle", 0.11);
 		tone(780, 1040, 0.18, "triangle", 0.09, 0.08);
 	};
@@ -239,6 +246,8 @@ export const createSfx = (): Sfx => {
 
 	const pickup = () => {
 		const now = performance.now();
+		if (now - lastPickupSound < PICKUP_COOLDOWN_MS) return;
+		lastPickupSound = now;
 		const gap = Math.min(2000, Math.max(0, now - lastPickup));
 		lastPickup = now;
 		pickupLift = Math.max(0, pickupLift - gap / 1600);
