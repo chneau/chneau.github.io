@@ -2427,6 +2427,11 @@ export const createCrowdRunner = (
 		shockwaveMaterial.opacity = 0.95;
 		shockwaveRing.visible = true;
 	};
+	const resetHazardGlow = () => {
+		sawTeethMaterial.emissiveIntensity = 0.95;
+		sawBodyMaterial.emissiveIntensity = 0.5;
+		hazardMaterial.emissiveIntensity = 0.55;
+	};
 	let toast = "";
 	let toastId = 0;
 	let toastTimer = 0;
@@ -3613,6 +3618,10 @@ export const createCrowdRunner = (
 		squadEvolveTimer = 0;
 		buffRing.visible = false;
 		setOverdriveVisual(false);
+		shockwaveTimer = 0;
+		shockwaveMaterial.opacity = 0;
+		shockwaveRing.visible = false;
+		resetHazardGlow();
 		if (outcome === "won") {
 			score += 250 + stage * 150;
 			sfx.win();
@@ -3750,6 +3759,7 @@ export const createCrowdRunner = (
 		shockwaveTimer = 0;
 		shockwaveMaterial.opacity = 0;
 		shockwaveRing.visible = false;
+		resetHazardGlow();
 		shieldTimer = 0;
 		rapidTimer = 0;
 		magnetTimer = 0;
