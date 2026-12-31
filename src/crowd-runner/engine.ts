@@ -72,17 +72,19 @@ const TREE_SPAN = 100;
 
 type GateKind = "squad" | "fire" | "damage" | "bonus";
 type PickupKind = "squad" | "fire" | "damage" | "coins" | "weapon";
+type EnemyKind = "runner" | "scout" | "brute";
 type MatrixBuffer = { [index: number]: number };
 
 type Enemy = {
 	x: number;
 	z: number;
 	hp: number;
-	maxHp: number;
 	speed: number;
 	damage: number;
 	scale: number;
 	flash: number;
+	kind: EnemyKind;
+	radius: number;
 };
 
 type Label = {
@@ -116,7 +118,6 @@ type Barrel = {
 	x: number;
 	z: number;
 	hp: number;
-	maxHp: number;
 	flash: number;
 	displayedHp: number;
 	special: boolean;
@@ -384,8 +385,8 @@ export const createCrowdRunner = (
 	const squadMatrixArray = squadMesh.instanceMatrix.array;
 	scene.add(squadMesh);
 
-	const enemyGeometry = makeGeometry(new THREE.DodecahedronGeometry(0.38, 0));
-	const enemyMaterial = makeMaterial(
+	const runnerGeometry = makeGeometry(new THREE.DodecahedronGeometry(0.38, 0));
+	const runnerMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
 			color: 0xd62839,
 			emissive: 0x3d0710,
@@ -393,15 +394,54 @@ export const createCrowdRunner = (
 			roughness: 0.55,
 		}),
 	);
-	const enemyMesh = new THREE.InstancedMesh(
-		enemyGeometry,
-		enemyMaterial,
+	const runnerMesh = new THREE.InstancedMesh(
+		runnerGeometry,
+		runnerMaterial,
 		ENEMY_CAP,
 	);
-	enemyMesh.frustumCulled = false;
-	enemyMesh.count = 0;
-	const enemyMatrixArray = enemyMesh.instanceMatrix.array;
-	scene.add(enemyMesh);
+	runnerMesh.frustumCulled = false;
+	runnerMesh.count = 0;
+	const runnerMatrixArray = runnerMesh.instanceMatrix.array;
+	scene.add(runnerMesh);
+
+	const scoutGeometry = makeGeometry(new THREE.OctahedronGeometry(0.32, 0));
+	const scoutMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0xffb703,
+			emissive: 0x6b3f00,
+			emissiveIntensity: 0.5,
+			roughness: 0.4,
+		}),
+	);
+	const scoutMesh = new THREE.InstancedMesh(
+		scoutGeometry,
+		scoutMaterial,
+		ENEMY_CAP,
+	);
+	scoutMesh.frustumCulled = false;
+	scoutMesh.count = 0;
+	const scoutMatrixArray = scoutMesh.instanceMatrix.array;
+	scene.add(scoutMesh);
+
+	const bruteGeometry = makeGeometry(new THREE.IcosahedronGeometry(0.46, 0));
+	const bruteMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x6b2747,
+			emissive: 0x240b19,
+			emissiveIntensity: 0.45,
+			metalness: 0.15,
+			roughness: 0.45,
+		}),
+	);
+	const bruteMesh = new THREE.InstancedMesh(
+		bruteGeometry,
+		bruteMaterial,
+		ENEMY_CAP,
+	);
+	bruteMesh.frustumCulled = false;
+	bruteMesh.count = 0;
+	const bruteMatrixArray = bruteMesh.instanceMatrix.array;
+	scene.add(bruteMesh);
 
 	const bulletGeometry = makeGeometry(new THREE.BoxGeometry(0.12, 0.12, 1.2));
 	const bulletMaterial = makeMaterial(
@@ -845,8 +885,9 @@ export const createCrowdRunner = (
 	};
 
 	const updatePopups = (dt: number) => {
-		for (const popup of popupPool) {
-			if (!popup.active) continue;
+		for (let i = 0; i < popupPool.length; i += 1) {
+			const popup = popupPool[i];
+			if (!popup?.active) continue;
 			popup.life -= dt;
 			if (popup.life <= 0) {
 				popup.active = false;
@@ -884,8 +925,9 @@ export const createCrowdRunner = (
 	};
 
 	const updateMuzzleFlashes = (dt: number) => {
-		for (const flash of muzzleFlashes) {
-			if (!flash.active) continue;
+		for (let i = 0; i < muzzleFlashes.length; i += 1) {
+			const flash = muzzleFlashes[i];
+			if (!flash?.active) continue;
 			flash.life -= dt;
 			if (flash.life <= 0) {
 				flash.active = false;
@@ -1391,7 +1433,6 @@ export const createCrowdRunner = (
 			x,
 			z,
 			hp,
-			maxHp: hp,
 			flash: 0,
 			displayedHp: -1,
 			special,
@@ -1477,50 +1518,63 @@ export const createCrowdRunner = (
 		emitHud();
 	};
 
-	const spawnEnemy = (
-		x: number,
-		z: number,
-		hp: number,
-		speed: number,
-		enemyDamage: number,
-		scale: number,
-	) => {
+	const spawnEnemy = (kind: EnemyKind, x: number, z: number) => {
 		if (enemies.length >= ENEMY_CAP) return;
+		const baseHp = 3 + stage * 1.7;
+		const baseSpeed = 3.4 + Math.min(stage, 8) * 0.28;
+		let hp = Math.round(baseHp * (0.9 + Math.random() * 0.25));
+		let speed = baseSpeed + Math.random() * 0.7;
+		let enemyDamage = 1;
+		let scale = 1;
+		let radius = 0.38;
+		if (kind === "scout") {
+			hp = Math.max(1, Math.round(baseHp * 0.52 * (0.9 + Math.random() * 0.2)));
+			speed = baseSpeed * 1.5 + 1.3;
+			scale = 0.78;
+			radius = 0.32;
+		} else if (kind === "brute") {
+			hp = Math.round(baseHp * 3.2 * (0.95 + Math.random() * 0.12));
+			speed = baseSpeed * 0.52;
+			enemyDamage = 2;
+			scale = 1.5;
+			radius = 0.46;
+		}
 		enemies.push({
 			x,
 			z,
 			hp,
-			maxHp: hp,
 			speed,
 			damage: enemyDamage,
 			scale,
 			flash: 0,
+			kind,
+			radius,
 		});
 	};
 
 	const spawnEnemyWave = () => {
 		const count = Math.min(9, 2 + Math.floor(stage * 0.8));
-		const hasElite = Math.random() < 0.22 + Math.min(0.3, stage * 0.03);
-		const baseHp = 3 + stage * 1.7;
-		const baseSpeed = 3.4 + Math.min(stage, 8) * 0.28;
+		const scoutChance =
+			stage < 2 ? 0.06 : Math.min(0.34, 0.1 + (stage - 2) * 0.045);
+		const bruteChance =
+			stage < 2 ? 0 : Math.min(0.24, 0.06 + (stage - 2) * 0.035);
 		const baseX = (Math.random() * 2 - 1) * 2.4;
 		const formation = Math.random();
 		const startZ = SPAWN_Z - Math.random() * 3;
 		for (let i = 0; i < count; i += 1) {
-			const isElite = hasElite && i === 0;
 			let x =
 				formation < 0.45
 					? baseX + (i - (count - 1) / 2) * 0.9
 					: (Math.random() * 2 - 1) * 3.2;
 			x = clamp(x, -3.4, 3.4);
-			spawnEnemy(
-				x,
-				startZ - i * 0.8 - Math.random() * 1.2,
-				Math.round(baseHp * (isElite ? 2.4 : 1) * (0.9 + Math.random() * 0.25)),
-				baseSpeed + Math.random() * 0.7,
-				isElite ? 2 : 1,
-				isElite ? 1.35 : 1,
-			);
+			const roll = Math.random();
+			const kind: EnemyKind =
+				roll < bruteChance
+					? "brute"
+					: roll < bruteChance + scoutChance
+						? "scout"
+						: "runner";
+			spawnEnemy(kind, x, startZ - i * 0.8 - Math.random() * 1.2);
 		}
 	};
 
@@ -1947,7 +2001,11 @@ export const createCrowdRunner = (
 			if (!enemy) continue;
 			enemy.z += (speed + enemy.speed) * dt;
 			enemy.flash = Math.max(0, enemy.flash - dt * 7);
-			if (enemy.z >= PLAYER_Z - 0.9 && Math.abs(enemy.x - playerX) < 1.5) {
+			const contactRadius = 1.0 + enemy.scale * 0.5;
+			if (
+				enemy.z >= PLAYER_Z - 0.9 &&
+				Math.abs(enemy.x - playerX) < contactRadius
+			) {
 				squad = Math.max(0, squad - enemy.damage);
 				hurtId += 1;
 				shake = Math.max(shake, 0.55);
@@ -2204,12 +2262,12 @@ export const createCrowdRunner = (
 			boss.minionTimer = boss.enraged
 				? Math.max(1.4, 2.4 - stage * 0.07)
 				: Math.max(1.8, 3.0 - stage * 0.08);
-			const baseHp = Math.round(3 + stage * 1.7);
-			const baseSpeed = 3.6 + Math.min(stage, 8) * 0.25;
 			const firstX = clamp(boss.x + (Math.random() * 2 - 1) * 2, -3.2, 3.2);
-			spawnEnemy(firstX, boss.z - 5, baseHp, baseSpeed, 1, 1);
+			const firstKind: EnemyKind =
+				boss.enraged && Math.random() < 0.35 ? "scout" : "runner";
+			spawnEnemy(firstKind, firstX, boss.z - 5);
 			const secondX = clamp(firstX + (Math.random() - 0.5) * 2, -3.2, 3.2);
-			spawnEnemy(secondX, boss.z - 7, baseHp, baseSpeed, 1, 1);
+			spawnEnemy("runner", secondX, boss.z - 7);
 			sfx.hit();
 		}
 		if (slamTelegraphTimer > 0) {
@@ -2373,10 +2431,11 @@ export const createCrowdRunner = (
 					for (let e = 0; e < enemies.length; e += 1) {
 						const enemy = enemies[e];
 						if (!enemy) continue;
+						const hitHalfZ = 0.45 * enemy.scale;
 						if (
 							Math.abs(nx - enemy.x) < 0.62 * enemy.scale + 0.15 + radius &&
-							nextZ - 0.45 <= enemy.z &&
-							prevZ + 0.45 >= enemy.z
+							nextZ - hitHalfZ <= enemy.z &&
+							prevZ + hitHalfZ >= enemy.z
 						) {
 							enemy.hp -= bdmg;
 							enemy.flash = 0.16;
@@ -2392,32 +2451,97 @@ export const createCrowdRunner = (
 								);
 							}
 							if (enemy.hp <= 0) {
-								const elite = enemy.scale > 1.1;
-								registerCombo(elite ? 2 : 1, elite ? 0.06 : 0.03);
+								const isBrute = enemy.kind === "brute";
+								const isScout = enemy.kind === "scout";
+								registerCombo(
+									isBrute ? 2 : 1,
+									isBrute ? 0.09 : isScout ? 0.045 : 0.03,
+								);
 								runEnemiesDefeated += 1;
 								score += Math.round(
-									(8 + stage * 2) * (elite ? 2 : 1) * comboBoost(),
+									(8 + stage * 2) * (isBrute ? 3 : 1) * comboBoost(),
 								);
-								awardCoins(elite ? 3 : 1);
-								spawnParticles(
-									enemy.x,
-									0.7,
-									enemy.z,
-									elite ? 12 : 10,
-									particleColors.red,
-									3.6,
-									2.3,
-								);
-								spawnParticles(
-									enemy.x,
-									0.75,
-									enemy.z,
-									elite ? 6 : 4,
-									particleColors.yellow,
-									3.1,
-									2,
-								);
-								sfx.pop();
+								awardCoins(isBrute ? 4 : 1);
+								if (isBrute) {
+									spawnPopup(
+										"BRUTE +4",
+										enemy.x,
+										1.5,
+										enemy.z,
+										"#ffd166",
+										1.08,
+									);
+									spawnParticles(
+										enemy.x,
+										0.9,
+										enemy.z,
+										22,
+										particleColors.orange,
+										5.2,
+										3.2,
+									);
+									spawnParticles(
+										enemy.x,
+										0.8,
+										enemy.z,
+										14,
+										particleColors.red,
+										4.6,
+										2.8,
+									);
+									spawnParticles(
+										enemy.x,
+										0.9,
+										enemy.z,
+										10,
+										particleColors.yellow,
+										4.2,
+										2.4,
+									);
+									sfx.barrel();
+									shake = Math.min(1.2, Math.max(shake, 0.32));
+									vibrate([18, 24, 30]);
+								} else if (isScout) {
+									spawnParticles(
+										enemy.x,
+										0.6,
+										enemy.z,
+										7,
+										particleColors.yellow,
+										3.4,
+										2.2,
+									);
+									spawnParticles(
+										enemy.x,
+										0.6,
+										enemy.z,
+										4,
+										particleColors.orange,
+										3,
+										1.8,
+									);
+									sfx.pop();
+								} else {
+									spawnParticles(
+										enemy.x,
+										0.7,
+										enemy.z,
+										10,
+										particleColors.red,
+										3.6,
+										2.3,
+									);
+									spawnParticles(
+										enemy.x,
+										0.75,
+										enemy.z,
+										4,
+										particleColors.yellow,
+										3.1,
+										2,
+									);
+									sfx.pop();
+								}
 								enemies.splice(e, 1);
 							} else {
 								sfx.hit();
@@ -2691,31 +2815,68 @@ export const createCrowdRunner = (
 	const updateEnemyMesh = () => {
 		const count = Math.min(enemies.length, ENEMY_CAP);
 		const squadCount = Math.min(Math.max(0, Math.floor(squad)), SQUAD_CAP);
-		enemyMesh.count = count;
+		let runnerCount = 0;
+		let scoutCount = 0;
+		let bruteCount = 0;
 		for (let i = 0; i < count; i += 1) {
 			const enemy = enemies[i];
 			if (!enemy) continue;
 			const pulse = 1 + enemy.flash * 0.55;
-			writeInstanceTransform(
-				enemyMatrixArray,
-				i,
-				enemy.x,
-				0.42 + Math.sin(elapsed * 7 + i) * 0.04,
-				enemy.z,
-				enemy.scale * pulse,
-				elapsed * 1.2 + i,
-			);
+			const modelScale = enemy.scale * pulse;
+			const y =
+				enemy.radius * enemy.scale +
+				0.04 +
+				Math.sin(elapsed * 7 + i) * 0.04 * enemy.scale;
+			if (enemy.kind === "scout") {
+				writeInstanceTransform(
+					scoutMatrixArray,
+					scoutCount,
+					enemy.x,
+					y,
+					enemy.z,
+					modelScale,
+					elapsed * 2.6 + i,
+				);
+				scoutCount += 1;
+			} else if (enemy.kind === "brute") {
+				writeInstanceTransform(
+					bruteMatrixArray,
+					bruteCount,
+					enemy.x,
+					y,
+					enemy.z,
+					modelScale,
+					elapsed * 0.55 + i,
+				);
+				bruteCount += 1;
+			} else {
+				writeInstanceTransform(
+					runnerMatrixArray,
+					runnerCount,
+					enemy.x,
+					y,
+					enemy.z,
+					modelScale,
+					elapsed * 1.2 + i,
+				);
+				runnerCount += 1;
+			}
 			writeInstanceTransform(
 				shadowMatrixArray,
 				squadCount + i,
 				enemy.x,
 				0.06,
 				enemy.z,
-				0.62 * enemy.scale,
+				enemy.radius * 1.65 * enemy.scale,
 				0,
 			);
 		}
-		enemyMesh.instanceMatrix.needsUpdate = true;
+		runnerMesh.count = runnerCount;
+		scoutMesh.count = scoutCount;
+		bruteMesh.count = bruteCount;
+		if (runnerCount > 0) runnerMesh.instanceMatrix.needsUpdate = true;
+		if (scoutCount > 0) scoutMesh.instanceMatrix.needsUpdate = true;
+		if (bruteCount > 0) bruteMesh.instanceMatrix.needsUpdate = true;
 		shadowMesh.count = Math.min(SHADOW_CAP, squadCount + count);
 		if (shadowMesh.count > 0) shadowMesh.instanceMatrix.needsUpdate = true;
 	};

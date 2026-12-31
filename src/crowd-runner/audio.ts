@@ -26,6 +26,14 @@ export const createSfx = (): Sfx => {
 	let lastHit = 0;
 	let lastPop = 0;
 	let lastHurt = 0;
+	let lastImpact = 0;
+	let activeVoices = 0;
+	const MAX_VOICES = 28;
+	const SHOOT_COOLDOWN_MS = 65;
+	const HIT_COOLDOWN_MS = 55;
+	const POP_COOLDOWN_MS = 80;
+	const IMPACT_COOLDOWN_MS = 30;
+	const HURT_COOLDOWN_MS = 150;
 
 	const ensure = (): AudioContext | null => {
 		if (ctx) {
@@ -37,9 +45,16 @@ export const createSfx = (): Sfx => {
 		} catch {
 			return null;
 		}
+		const compressor = ctx.createDynamicsCompressor();
+		compressor.threshold.value = -18;
+		compressor.knee.value = 18;
+		compressor.ratio.value = 6;
+		compressor.attack.value = 0.004;
+		compressor.release.value = 0.18;
+		compressor.connect(ctx.destination);
 		master = ctx.createGain();
 		master.gain.value = muted ? 0 : 0.32;
-		master.connect(ctx.destination);
+		master.connect(compressor);
 		const length = Math.floor(ctx.sampleRate * 0.25);
 		noise = ctx.createBuffer(1, length, ctx.sampleRate);
 		const data = noise.getChannelData(0);
@@ -56,12 +71,16 @@ export const createSfx = (): Sfx => {
 		volume: number,
 		delay = 0,
 	) => {
-		if (muted) return;
+		if (muted || activeVoices >= MAX_VOICES) return;
 		const audio = ensure();
 		if (!audio || !master) return;
+		activeVoices += 1;
 		const startAt = audio.currentTime + delay;
 		const oscillator = audio.createOscillator();
 		const gain = audio.createGain();
+		oscillator.onended = () => {
+			activeVoices = Math.max(0, activeVoices - 1);
+		};
 		oscillator.type = type;
 		oscillator.frequency.setValueAtTime(Math.max(20, frequency), startAt);
 		oscillator.frequency.exponentialRampToValueAtTime(
@@ -81,12 +100,16 @@ export const createSfx = (): Sfx => {
 	};
 
 	const burst = (duration: number, volume: number, frequency: number) => {
-		if (muted) return;
+		if (muted || activeVoices >= MAX_VOICES) return;
 		const audio = ensure();
 		if (!audio || !master || !noise) return;
+		activeVoices += 1;
 		const startAt = audio.currentTime;
 		const source = audio.createBufferSource();
 		source.buffer = noise;
+		source.onended = () => {
+			activeVoices = Math.max(0, activeVoices - 1);
+		};
 		const filter = audio.createBiquadFilter();
 		filter.type = "bandpass";
 		filter.frequency.setValueAtTime(frequency, startAt);
@@ -108,33 +131,50 @@ export const createSfx = (): Sfx => {
 		}
 	};
 
+	const varyPitch = (frequency: number, spread: number): number =>
+		frequency * (1 + (Math.random() * 2 - 1) * spread);
+
 	const shoot = () => {
 		const now = performance.now();
-		if (now - lastShoot < 60) return;
+		if (now - lastShoot < SHOOT_COOLDOWN_MS) return;
 		lastShoot = now;
-		tone(720, 340, 0.07, "square", 0.028);
+		const pitch = varyPitch(720, 0.07);
+		tone(pitch, pitch * 0.47, 0.07, "square", 0.026);
 	};
 
 	const hit = () => {
 		const now = performance.now();
-		if (now - lastHit < 55) return;
+		if (
+			now - lastHit < HIT_COOLDOWN_MS ||
+			now - lastImpact < IMPACT_COOLDOWN_MS
+		)
+			return;
 		lastHit = now;
-		tone(240, 130, 0.06, "triangle", 0.05);
+		lastImpact = now;
+		const pitch = varyPitch(240, 0.09);
+		tone(pitch, pitch * 0.54, 0.06, "triangle", 0.048);
 	};
 
 	const pop = () => {
 		const now = performance.now();
-		if (now - lastPop < 70) return;
+		if (
+			now - lastPop < POP_COOLDOWN_MS ||
+			now - lastImpact < IMPACT_COOLDOWN_MS
+		)
+			return;
 		lastPop = now;
-		burst(0.09, 0.06, 900);
-		tone(420, 120, 0.12, "sawtooth", 0.045);
+		lastImpact = now;
+		const pitch = varyPitch(420, 0.1);
+		burst(0.09, 0.055, varyPitch(900, 0.12));
+		tone(pitch, pitch * 0.29, 0.12, "sawtooth", 0.042);
 	};
 
 	const hurt = () => {
 		const now = performance.now();
-		if (now - lastHurt < 140) return;
+		if (now - lastHurt < HURT_COOLDOWN_MS) return;
 		lastHurt = now;
-		tone(170, 70, 0.22, "sawtooth", 0.1);
+		const pitch = varyPitch(170, 0.06);
+		tone(pitch, pitch * 0.41, 0.22, "sawtooth", 0.1);
 	};
 
 	const gate = () => {
