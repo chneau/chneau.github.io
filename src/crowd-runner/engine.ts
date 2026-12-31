@@ -4253,7 +4253,8 @@ export const createCrowdRunner = (
 		hazard.slideSpeed = 1.1 + Math.random() * 0.9;
 		hazard.phase = Math.random() * Math.PI * 2;
 		hazard.x = clamp(
-			hazard.centerX + Math.sin(hazard.phase) * hazard.amplitude,
+			hazard.centerX +
+				Math.sin(elapsed * hazard.slideSpeed + hazard.phase) * hazard.amplitude,
 			-3.0,
 			3.0,
 		);
