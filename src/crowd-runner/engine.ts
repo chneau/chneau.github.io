@@ -2487,6 +2487,11 @@ export const createCrowdRunner = (
 			dragging = false;
 		}
 	};
+	const clearReticle = () => {
+		reticleOpacity = 0;
+		reticleMaterial.opacity = 0;
+		reticle.visible = false;
+	};
 	const bulletX = new Float32Array(BULLET_CAP);
 	const bulletZ = new Float32Array(BULLET_CAP);
 	const bulletVx = new Float32Array(BULLET_CAP);
@@ -5223,6 +5228,7 @@ export const createCrowdRunner = (
 		phase = "paused";
 		clearSteering();
 		releaseDrag();
+		clearReticle();
 		emitHud();
 	};
 
@@ -5479,6 +5485,7 @@ export const createCrowdRunner = (
 	const onBlur = () => {
 		clearSteering();
 		releaseDrag();
+		clearReticle();
 	};
 
 	const onVisibilityChange = () => {
@@ -5520,6 +5527,7 @@ export const createCrowdRunner = (
 	const onPointerCancel = (event: PointerEvent) => {
 		if (event.pointerId !== dragPointerId) return;
 		releaseDrag();
+		clearReticle();
 	};
 
 	const dispose = () => {
