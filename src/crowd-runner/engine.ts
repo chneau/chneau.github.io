@@ -3480,7 +3480,7 @@ export const createCrowdRunner = (
 		boss.z = BOSS_TARGET_Z;
 		boss.speed = 1.55 + Math.min(stage, 8) * 0.1;
 		boss.flash = 0;
-		boss.attackTimer = 0;
+		boss.attackTimer = 1.4;
 		boss.minionTimer = 2.4;
 		boss.slamTimer = 1.8;
 		boss.bodyMaterial.color.set("#8f1d33");
