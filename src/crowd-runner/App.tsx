@@ -124,6 +124,10 @@ export const App = () => {
 		engineRef.current?.startRun();
 	}, []);
 
+	const continueRun = useCallback(() => {
+		engineRef.current?.startRun(bestStage);
+	}, [bestStage]);
+
 	const nextStage = useCallback(() => {
 		engineRef.current?.nextStage();
 	}, []);
@@ -221,6 +225,7 @@ export const App = () => {
 				onNextStage={nextStage}
 				onRestart={restartRun}
 				onResume={resumeRun}
+				onContinue={continueRun}
 				onBuyUpgrade={buyUpgrade}
 			/>
 		</div>

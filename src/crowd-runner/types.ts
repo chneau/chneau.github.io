@@ -38,6 +38,8 @@ export type HudState = {
 	hurtId: number;
 	toast: string;
 	toastId: number;
+	stageBanner: string;
+	stageBannerId: number;
 	combo: number;
 	comboMultiplier: number;
 	comboRatio: number;
@@ -71,7 +73,7 @@ export type CrowdRunnerOptions = {
 };
 
 export type CrowdRunnerHandle = {
-	startRun: () => void;
+	startRun: (startStage?: number) => void;
 	nextStage: () => void;
 	restartRun: () => void;
 	pause: () => void;
@@ -95,6 +97,8 @@ export const INITIAL_HUD: HudState = {
 	hurtId: 0,
 	toast: "",
 	toastId: 0,
+	stageBanner: "",
+	stageBannerId: 0,
 	combo: 0,
 	comboMultiplier: 1,
 	comboRatio: 0,

@@ -491,6 +491,29 @@ body,
 	animation: crowd-toast 1.7s var(--app-ease) both;
 }
 
+.crowd-banner {
+	position: absolute;
+	top: clamp(112px, 16vh, 150px);
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 9px 18px;
+	border-radius: 999px;
+	border: 1px solid rgba(127, 227, 255, 0.65);
+	background: rgba(7, 18, 40, 0.86);
+	color: #f2f8ff;
+	font-size: clamp(14px, 2vw, 17px);
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	box-shadow:
+		0 14px 34px -18px rgba(0, 0, 0, 0.9),
+		0 0 24px -8px rgba(127, 227, 255, 0.5);
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
+	pointer-events: none;
+	animation: crowd-banner 1.8s var(--app-ease) both;
+}
+
 .crowd-hurt {
 	position: absolute;
 	inset: 0;
@@ -852,6 +875,14 @@ body,
 	gap: 10px;
 }
 
+.crowd-card__buttons {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
 .crowd-card__hint {
 	margin: 0;
 	color: var(--crowd-muted);
@@ -893,6 +924,12 @@ body,
 	color: #ffffff;
 }
 
+.crowd-root .crowd-cta--compact {
+	min-width: 0;
+	padding-inline: 16px;
+	font-size: 13px;
+}
+
 .crowd-pause-actions {
 	margin-top: 20px;
 	display: flex;
@@ -903,6 +940,25 @@ body,
 
 .crowd-pause-hint {
 	margin-top: 12px;
+}
+
+@keyframes crowd-banner {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, -8px);
+	}
+	14% {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	78% {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-50%, -6px);
+	}
 }
 
 @keyframes crowd-toast {
@@ -1078,6 +1134,12 @@ body,
 	.crowd-upgrade {
 		min-height: 48px;
 	}
+
+	.crowd-banner {
+		top: 196px;
+		font-size: 14px;
+		padding: 8px 14px;
+	}
 }
 
 @media (pointer: coarse) {
@@ -1105,7 +1167,8 @@ body,
 	.crowd-combo,
 	.crowd-fever--overdrive,
 	.crowd-root--overdrive::after,
-	.crowd-best-badge {
+	.crowd-best-badge,
+	.crowd-banner {
 		animation: none;
 	}
 

@@ -1,6 +1,7 @@
 import { Button } from "@mantine/core";
 import { Home, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { HeaderAction } from "../shared";
 import {
 	META_MAX_LEVEL,
@@ -40,6 +41,7 @@ type CrowdOverlayProps = {
 	onNextStage: () => void;
 	onRestart: () => void;
 	onResume: () => void;
+	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 };
 
@@ -309,6 +311,11 @@ export const CrowdHud = ({
 			bossActive={hud.bossActive}
 			biome={hud.biome}
 		/>
+		{hud.stageBanner ? (
+			<div className="crowd-banner" key={hud.stageBannerId} role="status">
+				{hud.stageBanner}
+			</div>
+		) : null}
 		<HudTopBar
 			hud={hud}
 			highScore={highScore}
@@ -378,22 +385,41 @@ const OverlayAction = ({
 	label,
 	hint,
 	onClick,
+	secondaryLabel,
+	onSecondary,
 }: {
 	label: string;
 	hint: ReactNode;
 	onClick: () => void;
+	secondaryLabel?: string;
+	onSecondary?: () => void;
 }) => (
 	<div className="crowd-card__actions">
-		<Button
-			className="crowd-cta"
-			size="lg"
-			radius="xl"
-			type="button"
-			aria-label={label}
-			onClick={onClick}
-		>
-			{label}
-		</Button>
+		<div className="crowd-card__buttons">
+			<Button
+				className="crowd-cta crowd-cta--primary"
+				size="lg"
+				radius="xl"
+				type="button"
+				aria-label={label}
+				onClick={onClick}
+			>
+				{label}
+			</Button>
+			{secondaryLabel && onSecondary ? (
+				<Button
+					className="crowd-cta crowd-cta--ghost crowd-cta--compact"
+					size="md"
+					radius="xl"
+					variant="default"
+					type="button"
+					aria-label={secondaryLabel}
+					onClick={onSecondary}
+				>
+					{secondaryLabel}
+				</Button>
+			) : null}
+		</div>
 		<p className="crowd-card__hint">{hint}</p>
 	</div>
 );
@@ -436,7 +462,7 @@ const PausedOverlay = ({
 		</p>
 		<div className="crowd-pause-actions">
 			<Button
-				className="crowd-cta"
+				className="crowd-cta crowd-cta--primary"
 				size="lg"
 				radius="xl"
 				type="button"
@@ -503,6 +529,7 @@ const ReadyOverlay = ({
 	levels,
 	winStreak,
 	onStart,
+	onContinue,
 	onBuyUpgrade,
 }: {
 	bestStage: number;
@@ -511,6 +538,7 @@ const ReadyOverlay = ({
 	levels: MetaUpgradeLevels;
 	winStreak: number;
 	onStart: () => void;
+	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
 	<>
@@ -521,6 +549,20 @@ const ReadyOverlay = ({
 			topple the stage boss.
 		</p>
 		<StreakBadge streak={winStreak} />
+		<ScoreStats bestStage={bestStage} highScore={highScore} />
+		<OverlayAction
+			label="Play"
+			hint={
+				<>
+					Press <kbd>Space</kbd> or <kbd>Enter</kbd> · <kbd>M</kbd> mutes sound
+				</>
+			}
+			onClick={onStart}
+			secondaryLabel={
+				bestStage >= 2 ? `Continue Stage ${bestStage}` : undefined
+			}
+			onSecondary={bestStage >= 2 ? onContinue : undefined}
+		/>
 		<MetaUpgradePanel
 			coins={coins}
 			levels={levels}
@@ -552,16 +594,6 @@ const ReadyOverlay = ({
 				Clear the boss at the end of every stage
 			</li>
 		</ul>
-		<ScoreStats bestStage={bestStage} highScore={highScore} />
-		<OverlayAction
-			label="Start run"
-			hint={
-				<>
-					Press <kbd>Space</kbd> or <kbd>Enter</kbd> · <kbd>M</kbd> mutes sound
-				</>
-			}
-			onClick={onStart}
-		/>
 	</>
 );
 
@@ -618,7 +650,9 @@ const WonOverlay = ({
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
 	<>
-		<p className="crowd-card__eyebrow">Stage {hud.stage} cleared</p>
+		<p className="crowd-card__eyebrow">
+			Stage {hud.stage} cleared · {hud.biome}
+		</p>
 		<h2 id="crowd-overlay-title">Stage boss down!</h2>
 		<p className="crowd-card__body">
 			The lane belongs to your squad. Keep your upgrades and push into the next
@@ -633,19 +667,19 @@ const WonOverlay = ({
 			highScore={highScore}
 		/>
 		<RunSummary hud={hud} />
-		<MetaUpgradePanel
-			coins={coins}
-			levels={levels}
-			onBuyUpgrade={onBuyUpgrade}
-		/>
 		<OverlayAction
-			label="Next stage"
+			label="Next Stage"
 			hint={
 				<>
 					Press <kbd>Enter</kbd> or <kbd>Space</kbd> · <kbd>R</kbd> restarts run
 				</>
 			}
 			onClick={onNextStage}
+		/>
+		<MetaUpgradePanel
+			coins={coins}
+			levels={levels}
+			onBuyUpgrade={onBuyUpgrade}
 		/>
 	</>
 );
@@ -670,7 +704,9 @@ const LostOverlay = ({
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
 	<>
-		<p className="crowd-card__eyebrow">Stage {hud.stage}</p>
+		<p className="crowd-card__eyebrow">
+			Stage {hud.stage} · {hud.biome}
+		</p>
 		<h2 id="crowd-overlay-title">Squad wiped out</h2>
 		<p className="crowd-card__body">
 			Strengthen the squad through gates and cores, then go again.
@@ -678,19 +714,19 @@ const LostOverlay = ({
 		<BestBadges newBest={newBest} />
 		<ScoreStats score={hud.score} bestStage={bestStage} highScore={highScore} />
 		<RunSummary hud={hud} />
-		<MetaUpgradePanel
-			coins={coins}
-			levels={levels}
-			onBuyUpgrade={onBuyUpgrade}
-		/>
 		<OverlayAction
-			label="Try again"
+			label="Retry"
 			hint={
 				<>
 					Press <kbd>R</kbd>, <kbd>Space</kbd> or <kbd>Enter</kbd>
 				</>
 			}
 			onClick={onRestart}
+		/>
+		<MetaUpgradePanel
+			coins={coins}
+			levels={levels}
+			onBuyUpgrade={onBuyUpgrade}
 		/>
 	</>
 );
@@ -707,11 +743,20 @@ export const CrowdOverlay = ({
 	onNextStage,
 	onRestart,
 	onResume,
+	onContinue,
 	onBuyUpgrade,
 }: CrowdOverlayProps) => {
+	const dialogRef = useRef<HTMLDialogElement | null>(null);
+	useEffect(() => {
+		if (hud.phase === "playing") return;
+		dialogRef.current
+			?.querySelector<HTMLButtonElement>(".crowd-cta--primary")
+			?.focus();
+	}, [hud.phase]);
 	if (hud.phase === "playing") return null;
 	return (
 		<dialog
+			ref={dialogRef}
 			open
 			className="crowd-overlay"
 			aria-labelledby="crowd-overlay-title"
@@ -728,6 +773,7 @@ export const CrowdOverlay = ({
 						levels={levels}
 						winStreak={winStreak}
 						onStart={onStart}
+						onContinue={onContinue}
 						onBuyUpgrade={onBuyUpgrade}
 					/>
 				) : null}

@@ -1025,6 +1025,9 @@ export const createCrowdRunner = (
 	let toast = "";
 	let toastId = 0;
 	let toastTimer = 0;
+	let stageBanner = "";
+	let stageBannerId = 0;
+	let stageBannerTimer = 0;
 	let hurtId = 0;
 	let hudTimer = 0;
 	let bulletCount = 0;
@@ -1094,6 +1097,8 @@ export const createCrowdRunner = (
 			hurtId,
 			toast,
 			toastId,
+			stageBanner,
+			stageBannerId,
 			combo,
 			comboMultiplier: comboBoost(),
 			comboRatio: comboTimer > 0 ? comboTimer / COMBO_WINDOW : 0,
@@ -1957,11 +1962,14 @@ export const createCrowdRunner = (
 		}
 		clearStageEntities();
 		applyBiome(stage);
+		stageBanner = `Stage ${stage} · ${biomeForStage(stage).name}`;
+		stageBannerId += 1;
+		stageBannerTimer = 1.8;
 		phase = "playing";
 		emitHud();
 	};
 
-	const startRun = () => {
+	const startRun = (startStage = 1) => {
 		if (phase === "paused") {
 			const earnedCoins = pendingCoins;
 			pendingCoins = 0;
@@ -1972,7 +1980,9 @@ export const createCrowdRunner = (
 				coins: earnedCoins,
 			});
 		}
-		stage = 1;
+		stage = Number.isFinite(startStage)
+			? Math.max(1, Math.floor(startStage))
+			: 1;
 		score = 0;
 		squad = metaStartSquad(upgrades);
 		fireRate = metaStartFireRate(upgrades);
@@ -1991,7 +2001,6 @@ export const createCrowdRunner = (
 		keys.right = false;
 		sfx.resume();
 		beginStage();
-		showToast(`Stage 1 · ${biomeForStage(1).name}`);
 	};
 
 	const nextStage = () => {
@@ -2002,7 +2011,6 @@ export const createCrowdRunner = (
 		keys.left = false;
 		keys.right = false;
 		beginStage();
-		showToast(`Stage ${stage} · ${biomeForStage(stage).name}`);
 	};
 
 	const setUpgrades = (levels: MetaUpgradeLevels) => {
@@ -3201,6 +3209,14 @@ export const createCrowdRunner = (
 	};
 
 	const updateFrame = (dt: number) => {
+		if (stageBannerTimer > 0) {
+			stageBannerTimer -= dt;
+			if (stageBannerTimer <= 0) {
+				stageBannerTimer = 0;
+				stageBanner = "";
+				emitHud();
+			}
+		}
 		if (phase === "playing") {
 			if (hitstopTimer > 0) {
 				hitstopTimer = Math.max(0, hitstopTimer - dt);
@@ -3421,7 +3437,7 @@ export const createCrowdRunner = (
 	return {
 		startRun,
 		nextStage,
-		restartRun: startRun,
+		restartRun: () => startRun(),
 		pause: pauseGame,
 		resume: resumeGame,
 		togglePause,
