@@ -9,6 +9,7 @@ import {
 	badgeAriaLabel,
 	unlockedBadgeCount,
 } from "./badges";
+import { biomeForStage } from "./biomes";
 import {
 	META_MAX_LEVEL,
 	META_UPGRADES,
@@ -57,10 +58,11 @@ type StatChipProps = {
 	label: string;
 	value: string | number;
 	className: string;
+	title?: string;
 };
 
-const StatChip = ({ label, value, className }: StatChipProps) => (
-	<span className={`crowd-chip ${className}`}>
+const StatChip = ({ label, value, className, title }: StatChipProps) => (
+	<span className={`crowd-chip ${className}`} title={title}>
 		<span className="crowd-chip__label">{label}</span> {value}
 	</span>
 );
@@ -69,16 +71,23 @@ const StageProgress = ({
 	progress,
 	bossActive,
 	biome,
+	accent,
 }: {
 	progress: number;
 	bossActive: boolean;
 	biome: string;
+	accent: string;
 }) => {
 	const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
 	return (
 		<div
 			className={
 				bossActive ? "crowd-progress crowd-progress--boss" : "crowd-progress"
+			}
+			style={
+				bossActive
+					? { borderBottom: `1px solid ${accent}` }
+					: { boxShadow: `0 0 14px ${accent}` }
 			}
 			role="progressbar"
 			aria-label="Stage progress to boss"
@@ -87,7 +96,18 @@ const StageProgress = ({
 			aria-valuenow={percent}
 			aria-valuetext={`${percent}% — ${biome}`}
 		>
-			<div className="crowd-progress__fill" style={{ width: `${percent}%` }} />
+			<div
+				className="crowd-progress__fill"
+				style={
+					bossActive
+						? { width: `${percent}%` }
+						: {
+								width: `${percent}%`,
+								background: `linear-gradient(90deg, ${accent}, #7fe3ff)`,
+								boxShadow: `0 0 12px ${accent}`,
+							}
+				}
+			/>
 		</div>
 	);
 };
@@ -97,9 +117,10 @@ const HudTopBar = ({
 	highScore,
 	coins,
 	muted,
+	accent,
 	onToggleMute,
 	onTogglePause,
-}: CrowdHudProps) => {
+}: CrowdHudProps & { accent: string }) => {
 	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
 	return (
 		<div className="crowd-top">
@@ -111,7 +132,16 @@ const HudTopBar = ({
 					menuLabel="Back to dashboard"
 					icon={<Home size={16} />}
 				/>
-				<span className="crowd-chip crowd-chip--stage" title={hud.biome}>
+				<span
+					className="crowd-chip crowd-chip--stage"
+					title={hud.biome}
+					style={{ borderColor: accent }}
+				>
+					<span
+						className="crowd-chip__biome-dot"
+						style={{ background: accent }}
+						aria-hidden="true"
+					/>
 					Stage {hud.stage}
 				</span>
 				<StatChip
@@ -131,21 +161,25 @@ const HudTopBar = ({
 					label="Squad"
 					value={hud.squad}
 					className="crowd-chip--squad"
+					title="Squad size"
 				/>
 				<StatChip
 					label="Rate"
 					value={`${hud.fireRate.toFixed(1)}/s`}
 					className="crowd-chip--rate"
+					title="Shots per second"
 				/>
 				<StatChip
 					label="Damage"
 					value={hud.damage.toFixed(2)}
 					className="crowd-chip--damage"
+					title="Damage per shot"
 				/>
 				<StatChip
 					label="Weapon"
 					value={weaponName}
 					className="crowd-chip--weapon"
+					title="Weapon tier"
 				/>
 				{hud.phase === "playing" || hud.phase === "paused" ? (
 					<HeaderAction
@@ -283,6 +317,7 @@ const BossBar = ({ hud }: { hud: HudState }) => {
 		0,
 		Math.min(100, (hud.bossHp / hud.bossMaxHp) * 100),
 	);
+	const phaseTwo = hud.bossHp <= hud.bossMaxHp * 0.5;
 	return (
 		<div
 			className="crowd-boss"
@@ -291,15 +326,24 @@ const BossBar = ({ hud }: { hud: HudState }) => {
 			aria-valuemin={0}
 			aria-valuemax={hud.bossMaxHp}
 			aria-valuenow={hud.bossHp}
+			aria-valuetext={`${hud.bossHp} / ${hud.bossMaxHp} — Phase 2 at 50%`}
 		>
 			<div className="crowd-boss__head">
-				<span>Stage boss</span>
+				<span>{phaseTwo ? "Stage boss · Phase 2" : "Stage boss"}</span>
 				<span>
 					{hud.bossHp} / {hud.bossMaxHp}
 				</span>
 			</div>
 			<div className="crowd-boss__track">
 				<div style={{ width: `${percent}%` }} className="crowd-boss__fill" />
+				<span
+					className={
+						phaseTwo
+							? "crowd-boss__phase crowd-boss__phase--passed"
+							: "crowd-boss__phase"
+					}
+					aria-hidden="true"
+				/>
 			</div>
 		</div>
 	);
@@ -312,36 +356,41 @@ export const CrowdHud = ({
 	muted,
 	onToggleMute,
 	onTogglePause,
-}: CrowdHudProps) => (
-	<div className="crowd-hud">
-		<StageProgress
-			progress={hud.stageProgress}
-			bossActive={hud.bossActive}
-			biome={hud.biome}
-		/>
-		{hud.stageBanner ? (
-			<div className="crowd-banner" key={hud.stageBannerId} role="status">
-				{hud.stageBanner}
-			</div>
-		) : null}
-		<HudTopBar
-			hud={hud}
-			highScore={highScore}
-			coins={coins}
-			muted={muted}
-			onToggleMute={onToggleMute}
-			onTogglePause={onTogglePause}
-		/>
-		<HudStatus hud={hud} />
-		<HudBuffs hud={hud} />
-		<BossBar hud={hud} />
-		{hud.toast ? (
-			<div className="crowd-toast" key={hud.toastId} role="status">
-				{hud.toast}
-			</div>
-		) : null}
-	</div>
-);
+}: CrowdHudProps) => {
+	const accent = biomeForStage(hud.stage).accent;
+	return (
+		<div className="crowd-hud">
+			<StageProgress
+				progress={hud.stageProgress}
+				bossActive={hud.bossActive}
+				biome={hud.biome}
+				accent={accent}
+			/>
+			{hud.stageBanner ? (
+				<div className="crowd-banner" key={hud.stageBannerId} role="status">
+					{hud.stageBanner}
+				</div>
+			) : null}
+			<HudTopBar
+				hud={hud}
+				highScore={highScore}
+				coins={coins}
+				muted={muted}
+				accent={accent}
+				onToggleMute={onToggleMute}
+				onTogglePause={onTogglePause}
+			/>
+			<HudStatus hud={hud} />
+			<HudBuffs hud={hud} />
+			<BossBar hud={hud} />
+			{hud.toast ? (
+				<div className="crowd-toast" key={hud.toastId} role="status">
+					{hud.toast}
+				</div>
+			) : null}
+		</div>
+	);
+};
 
 const MetaUpgradePanel = ({
 	coins,

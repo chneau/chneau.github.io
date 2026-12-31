@@ -13,6 +13,7 @@ export type StageBiome = {
 	sun: string;
 	hemiSky: string;
 	hemiGround: string;
+	accent: string;
 };
 
 export const MEADOW_BIOME: StageBiome = {
@@ -30,6 +31,7 @@ export const MEADOW_BIOME: StageBiome = {
 	sun: "#fff4d8",
 	hemiSky: "#ffffff",
 	hemiGround: "#6a9a68",
+	accent: "#3cb56f",
 };
 
 export const BIOMES: readonly StageBiome[] = [
@@ -49,6 +51,7 @@ export const BIOMES: readonly StageBiome[] = [
 		sun: "#ffd9a8",
 		hemiSky: "#ffe3c4",
 		hemiGround: "#9c5a35",
+		accent: "#ff9e6d",
 	},
 	{
 		name: "Arctic Glaze",
@@ -65,6 +68,7 @@ export const BIOMES: readonly StageBiome[] = [
 		sun: "#ffffff",
 		hemiSky: "#f2fbff",
 		hemiGround: "#b7dff5",
+		accent: "#5fd4f0",
 	},
 	{
 		name: "Neon Dusk",
@@ -81,6 +85,7 @@ export const BIOMES: readonly StageBiome[] = [
 		sun: "#ff9bf0",
 		hemiSky: "#b388ff",
 		hemiGround: "#3a1e66",
+		accent: "#b06bff",
 	},
 	{
 		name: "Volcanic Ridge",
@@ -97,6 +102,7 @@ export const BIOMES: readonly StageBiome[] = [
 		sun: "#ff9a5c",
 		hemiSky: "#ffb38a",
 		hemiGround: "#4a1f1a",
+		accent: "#ff6a3d",
 	},
 ];
 
