@@ -1025,7 +1025,28 @@ body,
 	font-weight: 800;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	box-shadow: 0 0 18px rgba(255, 140, 40, 0.2);
+	box-shadow: 0 0 18px rgba(255, 140, 40, 0.32);
+}
+
+.crowd-streak--hot {
+	border-color: rgba(255, 180, 70, 0.9);
+	box-shadow:
+		0 0 22px rgba(255, 120, 30, 0.48),
+		0 0 34px rgba(255, 190, 60, 0.28);
+	animation: crowd-streak-flame 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes crowd-streak-flame {
+	from {
+		box-shadow:
+			0 0 18px rgba(255, 120, 30, 0.38),
+			0 0 26px rgba(255, 190, 60, 0.2);
+	}
+	to {
+		box-shadow:
+			0 0 26px rgba(255, 120, 30, 0.58),
+			0 0 40px rgba(255, 200, 70, 0.36);
+	}
 }
 
 .crowd-streak__bonus {
@@ -1827,7 +1848,8 @@ body,
 	.crowd-progress__marker--hot,
 	.crowd-upgrade--affordable,
 	.crowd-buff--ending,
-	.crowd-boss--low {
+	.crowd-boss--low,
+	.crowd-streak--hot {
 		animation: none;
 	}
 

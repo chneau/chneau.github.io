@@ -711,7 +711,11 @@ const StreakBadge = ({
 	if (streak < 2) return null;
 	const bonus = streakBonusFor(streak);
 	return (
-		<div className="crowd-streak">
+		<div
+			className={
+				streak >= 5 ? "crowd-streak crowd-streak--hot" : "crowd-streak"
+			}
+		>
 			<span className="crowd-streak__label">Win streak x{streak}</span>
 			{showBonus && bonus > 0 ? (
 				<span className="crowd-streak__bonus">+{bonus} coins</span>

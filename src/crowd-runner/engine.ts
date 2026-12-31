@@ -358,6 +358,9 @@ const BOSS_PHASE_TWO_EMISSIVE = new THREE.Color("#ff4b2e");
 const BOSS_HIT_FLASH_EMISSIVE = new THREE.Color("#ffffff");
 const BOSS_BASE_CORE = new THREE.Color("#ffd166");
 const BOSS_PHASE_TWO_CORE = new THREE.Color("#ff5c3c");
+const SLAM_WARN_FILL = new THREE.Color("#ff5a36");
+const SLAM_WARN_EDGE = new THREE.Color("#ffd166");
+const SLAM_WARN_LEAD = new THREE.Color("#fff3b0");
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
 const ENEMY_KNOCKBACK_MAX = 3.6;
 const ENEMY_KNOCKBACK_DECAY = 8;
@@ -2029,6 +2032,24 @@ export const createCrowdRunner = (
 	slamEdgeRight.position.set(SLAM_LANE_WIDTH / 2, 0.1, 0);
 	slamEdgeRight.renderOrder = 2;
 	slamLaneGroup.add(slamEdgeRight);
+	const slamLeadGeometry = makeGeometry(
+		new THREE.PlaneGeometry(SLAM_LANE_WIDTH * 0.86, 0.32),
+	);
+	const slamLeadMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0xfff3b0,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			toneMapped: false,
+			side: THREE.DoubleSide,
+		}),
+	);
+	const slamLead = new THREE.Mesh(slamLeadGeometry, slamLeadMaterial);
+	slamLead.rotation.x = -Math.PI / 2;
+	slamLead.position.set(0, 0.11, 35);
+	slamLead.renderOrder = 3;
+	slamLaneGroup.add(slamLead);
 	slamLaneGroup.visible = false;
 	scene.add(slamLaneGroup);
 
@@ -4027,9 +4048,13 @@ export const createCrowdRunner = (
 	const startBossSlam = () => {
 		slamLaneX = clamp(playerX + (Math.random() - 0.5) * 1.2, -2.6, 2.6);
 		slamLaneGroup.position.set(slamLaneX, 0, -35);
-		slamLaneFillMaterial.color.set("#ff3b30");
-		slamLaneFillMaterial.opacity = 0.38;
+		slamLaneFillMaterial.color.copy(SLAM_WARN_FILL);
+		slamLaneFillMaterial.opacity = 0.44;
+		slamLaneEdgeMaterial.color.copy(SLAM_WARN_EDGE);
 		slamLaneEdgeMaterial.opacity = 0.9;
+		slamLeadMaterial.color.copy(SLAM_WARN_LEAD);
+		slamLeadMaterial.opacity = 0.6;
+		slamLead.scale.set(1, 1, 1);
 		slamLaneGroup.visible = true;
 		slamTelegraphTimer = SLAM_TELEGRAPH_DURATION;
 		slamFlashTimer = 0;
@@ -4042,6 +4067,7 @@ export const createCrowdRunner = (
 		slamLaneFillMaterial.color.set("#ffb000");
 		slamLaneFillMaterial.opacity = 0.9;
 		slamLaneEdgeMaterial.opacity = 1;
+		slamLeadMaterial.opacity = 0;
 		shockwaveTimer = SHOCKWAVE_DURATION;
 		shockwaveRing.position.set(slamLaneX, 0.09, PLAYER_Z - 1.0);
 		shockwaveRing.scale.set(0.6, 1, 0.6);
@@ -4177,8 +4203,14 @@ export const createCrowdRunner = (
 		}
 		if (slamTelegraphTimer > 0) {
 			slamTelegraphTimer -= dt;
-			slamLaneFillMaterial.opacity = 0.34 + Math.sin(elapsed * 22) * 0.18;
-			slamLaneEdgeMaterial.opacity = 0.75 + Math.sin(elapsed * 22) * 0.2;
+			const slamPulse = reducedMotion
+				? 0.5
+				: 0.5 + Math.sin(elapsed * 22) * 0.5;
+			slamLaneFillMaterial.opacity = 0.42 + slamPulse * 0.18;
+			slamLaneEdgeMaterial.opacity = 0.82 + slamPulse * 0.18;
+			slamLeadMaterial.opacity = 0.5 + slamPulse * 0.5;
+			const leadScale = reducedMotion ? 1 : 0.94 + slamPulse * 0.08;
+			slamLead.scale.set(leadScale, 1, 1);
 			if (slamTelegraphTimer <= 0) {
 				resolveBossSlam();
 				if (phase !== "playing") return;
