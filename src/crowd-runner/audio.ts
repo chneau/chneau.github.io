@@ -51,6 +51,9 @@ export const createSfx = (): Sfx => {
 				ctx = null;
 				master = null;
 				noise = null;
+				activeVoices = 0;
+				pickupLift = 0;
+				lastPickup = 0;
 			} else {
 				if (ctx.state === "suspended") {
 					void ctx.resume().catch(() => undefined);
@@ -109,6 +112,8 @@ export const createSfx = (): Sfx => {
 			const oscillator = audio.createOscillator();
 			const gain = audio.createGain();
 			oscillator.onended = () => {
+				oscillator.disconnect();
+				gain.disconnect();
 				activeVoices = Math.max(0, activeVoices - 1);
 			};
 			oscillator.type = type;
@@ -147,6 +152,9 @@ export const createSfx = (): Sfx => {
 			const source = audio.createBufferSource();
 			source.buffer = noise;
 			source.onended = () => {
+				source.disconnect();
+				filter.disconnect();
+				gain.disconnect();
 				activeVoices = Math.max(0, activeVoices - 1);
 			};
 			const filter = audio.createBiquadFilter();
@@ -307,6 +315,9 @@ export const createSfx = (): Sfx => {
 		ctx = null;
 		master = null;
 		noise = null;
+		activeVoices = 0;
+		lastPickup = 0;
+		pickupLift = 0;
 		if (audio) void audio.close().catch(() => undefined);
 	};
 
