@@ -385,6 +385,7 @@ const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
 const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
 const SHIELD_CYAN = "#35e6ff";
 const DANGER_RED = "#ff5c6c";
+const ACCENT_ORANGE = "#ff9f43";
 const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
 const CURB_EMISSIVE_MAGNET = new THREE.Color("#b366ff");
 const CURB_EMISSIVE_SHIELD = new THREE.Color(SHIELD_CYAN);
@@ -2398,7 +2399,7 @@ export const createCrowdRunner = (
 
 	const particleColors = {
 		yellow: new THREE.Color("#ffe14d"),
-		orange: new THREE.Color("#ff9f43"),
+		orange: new THREE.Color(ACCENT_ORANGE),
 		red: new THREE.Color("#ff4d5e"),
 		green: new THREE.Color("#39e08a"),
 		cyan: new THREE.Color("#6fe3ff"),
@@ -2830,7 +2831,11 @@ export const createCrowdRunner = (
 			playerX,
 			2.4,
 			PLAYER_Z - 1.05,
-			milestone === 10 ? "#ffe27a" : milestone === 25 ? "#ff9f43" : DANGER_RED,
+			milestone === 10
+				? "#ffe27a"
+				: milestone === 25
+					? ACCENT_ORANGE
+					: DANGER_RED,
 			milestone === 10 ? 1.15 : milestone === 25 ? 1.35 : 1.55,
 		);
 		spawnPopup(
@@ -3010,7 +3015,7 @@ export const createCrowdRunner = (
 			if (value < 0) return "#ff3b4f";
 			return value >= 10 ? ACCENT_GOLD : "#39e08a";
 		}
-		return "#ff9f43";
+		return ACCENT_ORANGE;
 	};
 
 	const refreshGateLabel = (gate: Gate, force = false) => {
@@ -3662,7 +3667,7 @@ export const createCrowdRunner = (
 		} else {
 			damage = clamp(damage * gate.value, MIN_DAMAGE, MAX_DAMAGE);
 			popupText = `+DMG x${gate.value.toFixed(2)}`;
-			popupAccent = "#ff9f43";
+			popupAccent = ACCENT_ORANGE;
 			bigUpgrade = gate.value >= 1.5;
 			if (addWeaponPoints(1) === null) {
 				showToast(`Damage x${gate.value.toFixed(2)}`);
@@ -4284,7 +4289,7 @@ export const createCrowdRunner = (
 				triggerShockwave(
 					hazard.x,
 					hazard.z,
-					hazard.saw ? ACCENT_GOLD : "#ff9f43",
+					hazard.saw ? ACCENT_GOLD : ACCENT_ORANGE,
 				);
 				spawnPopup(
 					`-${loss} SQUAD`,
