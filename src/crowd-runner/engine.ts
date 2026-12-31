@@ -5410,6 +5410,18 @@ export const createCrowdRunner = (
 	const updateLaneBoost = () => {
 		const activeBuff = activeLaneBuff();
 		if (activeBuff < 0) {
+			if (boss.active && boss.enraged) {
+				const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(elapsed * 7) * 0.5;
+				const fade = 0.22 + pulse * 0.12;
+				dashMaterial.color
+					.copy(biomeDashColor)
+					.lerp(BOSS_PHASE_TWO_CORE, fade * 0.75);
+				chevronMaterial.color
+					.copy(biomeDashColor)
+					.lerp(BOSS_PHASE_TWO_CORE, fade);
+				chevronMaterial.opacity = 0.18 + pulse * 0.06;
+				return;
+			}
 			dashMaterial.color.copy(biomeDashColor);
 			chevronMaterial.color.copy(biomeDashColor);
 			chevronMaterial.opacity = 0.17;
@@ -5467,6 +5479,10 @@ export const createCrowdRunner = (
 			curbMaterial.emissiveIntensity = reducedMotion
 				? 0.5
 				: 0.42 + Math.sin(elapsed * 5.5) * 0.12;
+		} else if (boss.active && boss.enraged) {
+			const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(elapsed * 7) * 0.5;
+			curbMaterial.emissive.copy(BOSS_PHASE_TWO_CORE);
+			curbMaterial.emissiveIntensity = 0.22 + pulse * 0.16;
 		} else {
 			curbMaterial.emissive.copy(CURB_EMISSIVE_OFF);
 			curbMaterial.emissiveIntensity = 0;
