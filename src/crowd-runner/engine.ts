@@ -3651,6 +3651,12 @@ export const createCrowdRunner = (
 		clearStageEntities();
 		finaleTimer = FINALE_DURATION;
 		hitstopTimer = 0;
+		shockwaveTimer = SHOCKWAVE_DURATION;
+		shockwaveRing.position.set(bossX, 0.09, bossZ);
+		shockwaveRing.scale.set(0.6, 1, 0.6);
+		shockwaveMaterial.color.set("#ffe27a");
+		shockwaveMaterial.opacity = 0.95;
+		shockwaveRing.visible = true;
 		spawnParticles(
 			bossX,
 			1.8,

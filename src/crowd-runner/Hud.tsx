@@ -274,6 +274,7 @@ const HudTopBar = ({
 					iconOnly
 					label={muted ? "Unmute sound effects" : "Mute sound effects"}
 					menuLabel={muted ? "Unmute sound effects" : "Mute sound effects"}
+					ariaPressed={muted}
 					icon={muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
 					onClick={onToggleMute}
 				/>
