@@ -825,64 +825,82 @@ const ReadyOverlay = ({
 	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 	onResetProgress: () => void;
-}) => (
-	<>
-		<p className="crowd-card__eyebrow">Auto-shooter lane run</p>
-		<h1 id="crowd-overlay-title">Crowd Runner</h1>
-		<p className="crowd-card__body">
-			Steer a growing squad down the lane, shoot gates before you pass them and
-			topple the stage boss.
-		</p>
-		<StreakBadge streak={winStreak} />
-		<ScoreStats bestStage={bestStage} highScore={highScore} />
-		<OverlayAction
-			label="Play"
-			hint={
-				<>
-					Press <kbd>Space</kbd> or <kbd>Enter</kbd> · <kbd>M</kbd> mutes sound
-				</>
-			}
-			onClick={onStart}
-			secondaryLabel={
-				bestStage >= 2 ? `Continue Stage ${bestStage}` : undefined
-			}
-			onSecondary={bestStage >= 2 ? onContinue : undefined}
-		/>
-		<MetaUpgradePanel
-			coins={coins}
-			levels={levels}
-			onBuyUpgrade={onBuyUpgrade}
-		/>
-		<BadgeStrip unlocked={badges} />
-		<ul className="crowd-guide">
-			<li>
-				<strong>Steer</strong>
-				Drag, <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>
-			</li>
-			<li>
-				<strong>Auto-fire</strong>
-				Your squad shoots continuously
-			</li>
-			<li>
-				<strong>Gates</strong>
-				Shoot gates to raise their value, then pass through
-			</li>
-			<li>
-				<strong>Crates</strong>
-				Smash crates and golden cores to evolve your weapon
-			</li>
-			<li>
-				<strong>Fever</strong>
-				Chain kills and upgrades to trigger Overdrive
-			</li>
-			<li>
-				<strong>Boss</strong>
-				Clear the boss at the end of every stage
-			</li>
-		</ul>
-		<ResetProgressControl onReset={onResetProgress} />
-	</>
-);
+}) => {
+	const previewStage = bestStage >= 2 ? bestStage : 1;
+	const previewBiome = biomeForStage(previewStage);
+	return (
+		<>
+			<p className="crowd-card__eyebrow">Auto-shooter lane run</p>
+			<h1 id="crowd-overlay-title">Crowd Runner</h1>
+			<p className="crowd-card__body">
+				Steer a growing squad down the lane, shoot gates before you pass them
+				and topple the stage boss.
+			</p>
+			<div
+				className="crowd-biome-chip"
+				style={{ borderColor: previewBiome.accent }}
+			>
+				<span
+					className="crowd-biome-chip__dot"
+					style={{ background: previewBiome.accent }}
+					aria-hidden="true"
+				/>
+				<span>
+					Stage {previewStage} · {previewBiome.name}
+				</span>
+			</div>
+			<StreakBadge streak={winStreak} />
+			<ScoreStats bestStage={bestStage} highScore={highScore} />
+			<OverlayAction
+				label="Play"
+				hint={
+					<>
+						Press <kbd>Space</kbd> or <kbd>Enter</kbd> · <kbd>M</kbd> mutes
+						sound
+					</>
+				}
+				onClick={onStart}
+				secondaryLabel={
+					bestStage >= 2 ? `Continue Stage ${bestStage}` : undefined
+				}
+				onSecondary={bestStage >= 2 ? onContinue : undefined}
+			/>
+			<MetaUpgradePanel
+				coins={coins}
+				levels={levels}
+				onBuyUpgrade={onBuyUpgrade}
+			/>
+			<BadgeStrip unlocked={badges} />
+			<ul className="crowd-guide">
+				<li>
+					<strong>Steer</strong>
+					Drag, <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>
+				</li>
+				<li>
+					<strong>Auto-fire</strong>
+					Your squad shoots continuously
+				</li>
+				<li>
+					<strong>Gates</strong>
+					Shoot gates to raise their value, then pass through
+				</li>
+				<li>
+					<strong>Crates</strong>
+					Smash crates and golden cores to evolve your weapon
+				</li>
+				<li>
+					<strong>Fever</strong>
+					Chain kills and upgrades to trigger Overdrive
+				</li>
+				<li>
+					<strong>Boss</strong>
+					Clear the boss at the end of every stage
+				</li>
+			</ul>
+			<ResetProgressControl onReset={onResetProgress} />
+		</>
+	);
+};
 
 const ScoreStats = ({
 	bestStage,

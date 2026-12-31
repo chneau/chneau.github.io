@@ -371,6 +371,15 @@ const BOSS_PHASE_TWO_CORE = new THREE.Color("#ff5c3c");
 const SLAM_WARN_FILL = new THREE.Color("#ff5a36");
 const SLAM_WARN_EDGE = new THREE.Color("#ffd166");
 const SLAM_WARN_LEAD = new THREE.Color("#fff3b0");
+const ENEMY_FLASH_COLOR = new THREE.Color("#fff3c4");
+const RUNNER_ARMOR_EMISSIVE = new THREE.Color(0x3a0810);
+const RUNNER_TRIM_EMISSIVE = new THREE.Color(0x1c0508);
+const SCOUT_ARMOR_EMISSIVE = new THREE.Color(0x6b3f00);
+const SCOUT_TRIM_EMISSIVE = new THREE.Color(0x241505);
+const SCOUT_HORN_EMISSIVE = new THREE.Color(0xb86b00);
+const BRUTE_ARMOR_EMISSIVE = new THREE.Color(0x240b19);
+const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
+const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
 const ENEMY_KNOCKBACK_MAX = 3.6;
 const ENEMY_KNOCKBACK_DECAY = 8;
@@ -3884,7 +3893,7 @@ export const createCrowdRunner = (
 			enemy.z +=
 				(speed + enemy.speed - (reducedMotion ? 0 : enemy.knockback)) * dt;
 			if (enemy.z < ENEMY_KNOCKBACK_MIN_Z) enemy.z = ENEMY_KNOCKBACK_MIN_Z;
-			enemy.flash = Math.max(0, enemy.flash - dt * 7);
+			enemy.flash = Math.max(0, enemy.flash - dt / 0.09);
 			const contactRadius = 1.0 + enemy.scale * 0.5;
 			if (
 				enemy.z >= PLAYER_Z - 0.9 &&
@@ -4419,7 +4428,7 @@ export const createCrowdRunner = (
 							prevZ + hitHalfZ >= enemy.z
 						) {
 							enemy.hp -= bdmg;
-							enemy.flash = 0.16;
+							enemy.flash = 1;
 							if (!reducedMotion) {
 								const weight =
 									enemy.kind === "brute"
@@ -4892,17 +4901,31 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const applyEnemyFlash = (
+		material: THREE.MeshStandardMaterial,
+		baseEmissive: THREE.Color,
+		baseIntensity: number,
+		flash: number,
+	) => {
+		material.emissive.copy(baseEmissive).lerp(ENEMY_FLASH_COLOR, flash);
+		material.emissiveIntensity = baseIntensity + flash * 1.8;
+	};
+
 	const updateEnemyMesh = () => {
 		const count = Math.min(enemies.length, ENEMY_CAP);
 		const squadCount = Math.min(Math.max(0, Math.floor(squad)), SQUAD_CAP);
 		let runnerCount = 0;
 		let scoutCount = 0;
 		let bruteCount = 0;
+		let runnerFlash = 0;
+		let scoutFlash = 0;
+		let bruteFlash = 0;
 		for (let i = 0; i < count; i += 1) {
 			const enemy = enemies[i];
 			if (!enemy) continue;
-			const modelScale = enemy.scale * (1 + enemy.flash * 0.55);
+			const modelScale = enemy.scale * (1 + enemy.flash * 0.14);
 			if (enemy.kind === "scout") {
+				if (enemy.flash > scoutFlash) scoutFlash = enemy.flash;
 				const phase = elapsed * 19 + i * 1.9;
 				const bounce = Math.abs(Math.sin(phase));
 				writeLayeredTransform(
@@ -4929,7 +4952,9 @@ export const createCrowdRunner = (
 					swing * 0.16,
 				);
 				bruteCount += 1;
+				if (enemy.flash > bruteFlash) bruteFlash = enemy.flash;
 			} else {
+				if (enemy.flash > runnerFlash) runnerFlash = enemy.flash;
 				const phase = elapsed * 8 + i * 1.25;
 				const lunge = Math.max(0, Math.sin(phase));
 				writeLayeredTransform(
@@ -4953,6 +4978,19 @@ export const createCrowdRunner = (
 				0,
 			);
 		}
+		applyEnemyFlash(
+			runnerArmorMaterial,
+			RUNNER_ARMOR_EMISSIVE,
+			0.55,
+			runnerFlash,
+		);
+		applyEnemyFlash(runnerTrimMaterial, RUNNER_TRIM_EMISSIVE, 0.3, runnerFlash);
+		applyEnemyFlash(scoutArmorMaterial, SCOUT_ARMOR_EMISSIVE, 0.45, scoutFlash);
+		applyEnemyFlash(scoutTrimMaterial, SCOUT_TRIM_EMISSIVE, 0.3, scoutFlash);
+		applyEnemyFlash(scoutHornMaterial, SCOUT_HORN_EMISSIVE, 0.7, scoutFlash);
+		applyEnemyFlash(bruteArmorMaterial, BRUTE_ARMOR_EMISSIVE, 0.45, bruteFlash);
+		applyEnemyFlash(bruteTrimMaterial, BRUTE_TRIM_EMISSIVE, 0.35, bruteFlash);
+		applyEnemyFlash(bruteCrestMaterial, BRUTE_CREST_EMISSIVE, 0.6, bruteFlash);
 		syncInstanceLayers(runnerLayers, runnerCount);
 		syncInstanceLayers(scoutLayers, scoutCount);
 		syncInstanceLayers(bruteLayers, bruteCount);
