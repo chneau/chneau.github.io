@@ -235,6 +235,25 @@ body,
 	color: #ffe27a;
 }
 
+.crowd-chip--pulse {
+	animation: crowd-chip-pulse 0.34s var(--app-ease) both;
+}
+
+@keyframes crowd-chip-pulse {
+	0% {
+		transform: scale(1);
+		box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.7);
+	}
+	35% {
+		transform: scale(1.09);
+		box-shadow: 0 0 18px 2px rgba(255, 226, 122, 0.55);
+	}
+	100% {
+		transform: scale(1);
+		box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.7);
+	}
+}
+
 .crowd-status {
 	display: flex;
 	justify-content: center;
@@ -417,6 +436,23 @@ body,
 
 .crowd-fever--overdrive .crowd-fever__fill {
 	background: linear-gradient(90deg, #ff8a00, #fff0a8);
+}
+
+.crowd-fever--overdrive.crowd-fever--ending {
+	border-color: rgba(255, 92, 108, 0.9);
+	box-shadow: 0 0 18px rgba(255, 92, 108, 0.55);
+	animation: crowd-fever-ending 0.34s ease-in-out infinite alternate;
+}
+
+@keyframes crowd-fever-ending {
+	from {
+		opacity: 0.74;
+		box-shadow: 0 0 8px rgba(255, 160, 60, 0.3);
+	}
+	to {
+		opacity: 1;
+		box-shadow: 0 0 24px rgba(255, 92, 108, 0.78);
+	}
 }
 
 .crowd-root .app-header-action {
@@ -1516,8 +1552,12 @@ body,
 		animation-duration: 0.01ms;
 	}
 
-	.crowd-combo,
+	.crowd-chip--pulse {
+		animation: none;
+	}
+
 	.crowd-fever--overdrive,
+	.crowd-fever--ending,
 	.crowd-root--overdrive::after,
 	.crowd-best-badge,
 	.crowd-banner,

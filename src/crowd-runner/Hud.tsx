@@ -22,6 +22,7 @@ import {
 	type BestFlags,
 	type HudState,
 	MAGNET_DURATION,
+	OVERDRIVE_DURATION,
 	RAPID_FIRE_DURATION,
 	SHIELD_DURATION,
 	WEAPON_TIER_NAMES,
@@ -66,6 +67,38 @@ const StatChip = ({ label, value, className, title }: StatChipProps) => (
 		<span className="crowd-chip__label">{label}</span> {value}
 	</span>
 );
+
+type PulseStatChipProps = StatChipProps & {
+	trackValue: number;
+	threshold: number;
+};
+
+const PulseStatChip = ({
+	label,
+	value,
+	className,
+	title,
+	trackValue,
+	threshold,
+}: PulseStatChipProps) => {
+	const [lastTracked, setLastTracked] = useState(trackValue);
+	const [pulseId, setPulseId] = useState(0);
+	if (trackValue !== lastTracked) {
+		if (trackValue - lastTracked >= threshold) {
+			setPulseId((id) => id + 1);
+		}
+		setLastTracked(trackValue);
+	}
+	return (
+		<StatChip
+			key={pulseId}
+			label={label}
+			value={value}
+			className={pulseId > 0 ? `${className} crowd-chip--pulse` : className}
+			title={title}
+		/>
+	);
+};
 
 const StageProgress = ({
 	progress,
@@ -157,9 +190,11 @@ const HudTopBar = ({
 				<StatChip label="Best" value={highScore} className="crowd-chip--best" />
 			</div>
 			<div className="crowd-group crowd-group--actions">
-				<StatChip
+				<PulseStatChip
 					label="Squad"
 					value={hud.squad}
+					trackValue={hud.squad}
+					threshold={4}
 					className="crowd-chip--squad"
 					title="Squad size"
 				/>
@@ -175,9 +210,11 @@ const HudTopBar = ({
 					className="crowd-chip--damage"
 					title="Damage per shot"
 				/>
-				<StatChip
+				<PulseStatChip
 					label="Weapon"
 					value={weaponName}
+					trackValue={hud.weaponTier}
+					threshold={1}
 					className="crowd-chip--weapon"
 					title="Weapon tier"
 				/>
@@ -209,6 +246,8 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 		return null;
 	}
 	const feverPercent = Math.round(Math.max(0, Math.min(1, hud.fever)) * 100);
+	const overdriveEnding =
+		hud.overdrive && hud.fever <= 1.5 / OVERDRIVE_DURATION;
 	return (
 		<div className="crowd-status">
 			{hud.comboMultiplier > 1 ? (
@@ -225,7 +264,11 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 			) : null}
 			<span
 				className={
-					hud.overdrive ? "crowd-fever crowd-fever--overdrive" : "crowd-fever"
+					hud.overdrive
+						? overdriveEnding
+							? "crowd-fever crowd-fever--overdrive crowd-fever--ending"
+							: "crowd-fever crowd-fever--overdrive"
+						: "crowd-fever"
 				}
 			>
 				<span className="crowd-fever__label">

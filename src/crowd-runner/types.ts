@@ -25,6 +25,7 @@ export const WEAPON_TIER_NAMES: readonly string[] = [
 export const SHIELD_DURATION = 10;
 export const RAPID_FIRE_DURATION = 5;
 export const MAGNET_DURATION = 6;
+export const OVERDRIVE_DURATION = 6;
 
 export type HudState = {
 	phase: GamePhase;

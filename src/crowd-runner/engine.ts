@@ -20,6 +20,7 @@ import {
 	type CrowdRunnerOptions,
 	type GamePhase,
 	MAGNET_DURATION,
+	OVERDRIVE_DURATION,
 	RAPID_FIRE_DURATION,
 	SHIELD_DURATION,
 	type StageResult,
@@ -51,7 +52,6 @@ const RAPID_FIRE_MULT = 1.5;
 const COMBO_WINDOW = 2.8;
 const COMBO_STEP = 5;
 const COMBO_MAX = 9;
-const OVERDRIVE_DURATION = 6;
 const OVERDRIVE_FIRE_MULT = 1.6;
 const OVERDRIVE_DAMAGE_MULT = 1.15;
 const TWIN_POINTS = 4;
