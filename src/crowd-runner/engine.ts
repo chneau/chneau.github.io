@@ -1074,6 +1074,63 @@ export const createCrowdRunner = (
 	buffRing.visible = false;
 	scene.add(buffRing);
 
+	const reticleGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.RingGeometry(0.5, 0.6, 28),
+				x: 0,
+				y: 0,
+				z: 0,
+				rx: -Math.PI / 2,
+			},
+			{
+				geometry: new THREE.RingGeometry(0.08, 0.14, 16),
+				x: 0,
+				y: 0,
+				z: 0,
+				rx: -Math.PI / 2,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.035, 0.025, 0.24),
+				x: 0,
+				y: 0,
+				z: -0.78,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.035, 0.025, 0.24),
+				x: 0,
+				y: 0,
+				z: 0.78,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.24, 0.025, 0.035),
+				x: -0.78,
+				y: 0,
+				z: 0,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.24, 0.025, 0.035),
+				x: 0.78,
+				y: 0,
+				z: 0,
+			},
+		]),
+	);
+	const reticleMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			color: 0x7fe3ff,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			toneMapped: false,
+		}),
+	);
+	const reticle = new THREE.Mesh(reticleGeometry, reticleMaterial);
+	reticle.position.set(0, 0.075, PLAYER_Z - 3.8);
+	reticle.visible = false;
+	reticle.renderOrder = 2;
+	scene.add(reticle);
+
 	const runnerArmorMaterial = makeMaterial(
 		new THREE.MeshStandardMaterial({
 			color: 0xc92b3d,
@@ -2109,6 +2166,9 @@ export const createCrowdRunner = (
 	let waveTimer = 0;
 	let fireAccum = 0;
 	let shake = 0;
+	const raiseShake = (amount: number) => {
+		shake = Math.min(1.2, Math.max(shake, amount));
+	};
 	let toast = "";
 	let toastId = 0;
 	let toastTimer = 0;
@@ -2143,8 +2203,25 @@ export const createCrowdRunner = (
 	let dragStartX = 0;
 	let dragStartTarget = 0;
 	let dragSpan = 220;
+	let reticleOpacity = 0;
 
 	const keys = { left: false, right: false };
+	const clearSteering = () => {
+		keys.left = false;
+		keys.right = false;
+	};
+	const releaseDrag = () => {
+		if (!dragging && dragPointerId < 0) return;
+		const pointerId = dragPointerId;
+		dragging = false;
+		dragPointerId = -1;
+		if (pointerId < 0) return;
+		try {
+			canvas.releasePointerCapture(pointerId);
+		} catch {
+			dragging = false;
+		}
+	};
 	const bulletX = new Float32Array(BULLET_CAP);
 	const bulletZ = new Float32Array(BULLET_CAP);
 	const bulletVx = new Float32Array(BULLET_CAP);
@@ -2423,7 +2500,7 @@ export const createCrowdRunner = (
 			5.5,
 			3.4,
 		);
-		shake = Math.min(1.2, Math.max(shake, 0.32));
+		raiseShake(0.32);
 		emitHud();
 	};
 
@@ -2465,7 +2542,7 @@ export const createCrowdRunner = (
 			big ? 4.6 : 3.8,
 			2.6,
 		);
-		shake = Math.min(1.2, Math.max(shake, big ? 0.32 : 0.18));
+		raiseShake(big ? 0.32 : 0.18);
 	};
 
 	const registerCombo = (amount: number, feverGain: number) => {
@@ -2526,7 +2603,7 @@ export const createCrowdRunner = (
 			4.2,
 			2.6,
 		);
-		shake = Math.min(1.2, Math.max(shake, 0.3 + weaponTier * 0.05));
+		raiseShake(0.3 + weaponTier * 0.05);
 		vibrate(weaponTier === 3 ? [18, 24, 18, 24, 36] : [14, 22, 14]);
 		emitHud();
 		return weaponTier;
@@ -2879,7 +2956,7 @@ export const createCrowdRunner = (
 			);
 		}
 		sfx.barrel();
-		shake = Math.min(1.2, Math.max(shake, special ? 0.5 : 0.34));
+		raiseShake(special ? 0.5 : 0.34);
 		scene.remove(barrel.group);
 		disposeLabel(barrel.label);
 		barrels.splice(index, 1);
@@ -2975,7 +3052,7 @@ export const createCrowdRunner = (
 		spawnPopup("BOSS!", boss.x, 2.4, PLAYER_Z - 14, "#ff5c6c", 1.95);
 		spawnParticles(boss.x, 2.2, boss.z, 26, particleColors.red, 6, 3.8);
 		spawnParticles(boss.x, 1.6, boss.z, 16, particleColors.orange, 5, 3.2);
-		shake = Math.min(1.2, Math.max(shake, 0.55));
+		raiseShake(0.55);
 		vibrate([26, 32, 26, 32, 60]);
 		sfx.boss();
 		emitHud();
@@ -3057,7 +3134,7 @@ export const createCrowdRunner = (
 	const absorbWithShield = (x: number, z: number): boolean => {
 		if (shieldTimer <= 0) return false;
 		shieldTimer = 0;
-		shake = Math.min(1.2, Math.max(shake, 0.3));
+		raiseShake(0.3);
 		sfx.gate();
 		vibrate(14);
 		spawnParticles(x, 0.8, z, 18, particleColors.cyan, 4.4, 2.8);
@@ -3143,7 +3220,7 @@ export const createCrowdRunner = (
 			popupAccent,
 			bigUpgrade ? 1.1 : 0.95,
 		);
-		shake = Math.min(1.2, Math.max(shake, bigUpgrade ? 0.45 : 0.26));
+		raiseShake(bigUpgrade ? 0.45 : 0.26);
 		emitHud();
 	};
 
@@ -3152,6 +3229,8 @@ export const createCrowdRunner = (
 		const earnedCoins = pendingCoins;
 		pendingCoins = 0;
 		phase = outcome === "won" ? "won" : "lost";
+		clearSteering();
+		releaseDrag();
 		vibrate(outcome === "won" ? [16, 36, 16, 36, 56] : [44, 48, 84]);
 		overdriveTimer = 0;
 		hitstopTimer = 0;
@@ -3295,8 +3374,8 @@ export const createCrowdRunner = (
 		specialCrateCounter = 0;
 		playerX = 0;
 		targetX = 0;
-		keys.left = false;
-		keys.right = false;
+		clearSteering();
+		releaseDrag();
 		sfx.resume();
 		beginStage();
 	};
@@ -3306,8 +3385,8 @@ export const createCrowdRunner = (
 		stage += 1;
 		playerX = 0;
 		targetX = 0;
-		keys.left = false;
-		keys.right = false;
+		clearSteering();
+		releaseDrag();
 		beginStage();
 	};
 
@@ -3476,7 +3555,7 @@ export const createCrowdRunner = (
 				}
 				squad = Math.max(0, squad - enemy.damage);
 				hurtId += 1;
-				shake = Math.max(shake, 0.55);
+				raiseShake(0.55);
 				sfx.hurt();
 				spawnParticles(enemy.x, 0.7, enemy.z, 10, particleColors.red, 3.8, 2.5);
 				enemies.splice(i, 1);
@@ -3556,7 +3635,7 @@ export const createCrowdRunner = (
 				const loss = Math.min(squad, 1 + Math.floor(stage / 2));
 				squad = Math.max(0, squad - loss);
 				hurtId += 1;
-				shake = Math.min(1.2, Math.max(shake, 0.55));
+				raiseShake(0.55);
 				sfx.hurt();
 				vibrate([20, 24, 20]);
 				spawnParticles(
@@ -3625,7 +3704,7 @@ export const createCrowdRunner = (
 		slamLaneFillMaterial.opacity = 0.9;
 		slamLaneEdgeMaterial.opacity = 1;
 		sfx.slam();
-		shake = Math.min(1.2, Math.max(shake, 0.7));
+		raiseShake(0.7);
 		spawnParticles(
 			slamLaneX,
 			0.5,
@@ -3649,7 +3728,7 @@ export const createCrowdRunner = (
 				const slamDamage = Math.min(8, 3 + Math.floor(stage / 2));
 				squad = Math.max(0, squad - slamDamage);
 				hurtId += 1;
-				shake = Math.min(1.2, Math.max(shake, 0.95));
+				raiseShake(0.95);
 				vibrate([32, 36, 32, 36, 52]);
 				spawnPopup(
 					`SLAM -${slamDamage}`,
@@ -3683,7 +3762,7 @@ export const createCrowdRunner = (
 		boss.slamTimer = 1.0;
 		hitstopTimer = 0.11;
 		popupCooldown = 0.45;
-		shake = Math.min(1.2, Math.max(shake, 0.65));
+		raiseShake(0.65);
 		for (const popup of popupPool) {
 			popup.active = false;
 			popup.sprite.visible = false;
@@ -3716,7 +3795,7 @@ export const createCrowdRunner = (
 				if (!absorbWithShield(playerX, boss.z)) {
 					squad = Math.max(0, squad - 3);
 					hurtId += 1;
-					shake = Math.max(shake, 0.8);
+					raiseShake(0.8);
 					sfx.hurt();
 					spawnParticles(
 						playerX,
@@ -3863,7 +3942,7 @@ export const createCrowdRunner = (
 									"#ffd166",
 									0.9,
 								);
-								shake = Math.min(1.2, Math.max(shake, 0.18));
+								raiseShake(0.18);
 							}
 						}
 						gate.flash = 0.18;
@@ -3984,7 +4063,7 @@ export const createCrowdRunner = (
 										2.4,
 									);
 									sfx.barrel();
-									shake = Math.min(1.2, Math.max(shake, 0.32));
+									raiseShake(0.32);
 									vibrate([18, 24, 30]);
 									if (Math.random() < POWERUP_DROP_BRUTE_CHANCE) {
 										spawnPowerupDrop(enemy.x, enemy.z);
@@ -4052,7 +4131,7 @@ export const createCrowdRunner = (
 						const dealt = bdmg * (crit ? 2 : 1);
 						boss.hp -= dealt;
 						boss.flash = crit ? 0.26 : 0.18;
-						shake = Math.min(1.2, Math.max(shake, crit ? 0.24 : 0.1));
+						raiseShake(crit ? 0.24 : 0.1);
 						spawnParticles(
 							nx,
 							1.3,
@@ -4103,7 +4182,7 @@ export const createCrowdRunner = (
 							);
 							spawnPopup("BOSS DOWN", boss.x, 3.4, boss.z, "#ffd166", 1.35);
 							sfx.barrel();
-							shake = Math.min(1.2, Math.max(shake, 1.05));
+							raiseShake(1.05);
 							score += Math.round((400 * stage + 200) * comboBoost());
 							awardCoins(40 + stage * 10);
 							endStage("won");
@@ -4525,10 +4604,8 @@ export const createCrowdRunner = (
 	const pauseGame = () => {
 		if (phase !== "playing") return;
 		phase = "paused";
-		keys.left = false;
-		keys.right = false;
-		dragging = false;
-		dragPointerId = -1;
+		clearSteering();
+		releaseDrag();
 		emitHud();
 	};
 
@@ -4566,6 +4643,27 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const updateReticle = (dt: number) => {
+		const active = dragging || keys.left || keys.right;
+		const target = active ? 0.62 : 0;
+		if (reducedMotion) {
+			reticleOpacity = target;
+		} else {
+			reticleOpacity +=
+				(target - reticleOpacity) * (1 - Math.exp(-dt * (active ? 16 : 9)));
+		}
+		if (reticleOpacity < 0.01) {
+			reticleOpacity = 0;
+			reticle.visible = false;
+			return;
+		}
+		reticle.visible = true;
+		reticleMaterial.opacity = reticleOpacity;
+		reticle.position.x = targetX;
+		const pulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 6.2) * 0.05;
+		reticle.scale.setScalar(pulse);
+	};
+
 	const updateFrame = (dt: number) => {
 		if (stageBannerTimer > 0) {
 			stageBannerTimer -= dt;
@@ -4596,6 +4694,7 @@ export const createCrowdRunner = (
 		updatePopups(dt);
 		updateMuzzleFlashes(dt);
 		updateCamera(dt);
+		updateReticle(dt);
 		updateSquadMesh(elapsed);
 		updateBuffVisuals();
 		updateEnemyMesh();
@@ -4689,10 +4788,8 @@ export const createCrowdRunner = (
 	};
 
 	const onBlur = () => {
-		keys.left = false;
-		keys.right = false;
-		dragging = false;
-		dragPointerId = -1;
+		clearSteering();
+		releaseDrag();
 	};
 
 	const onVisibilityChange = () => {
@@ -4716,7 +4813,7 @@ export const createCrowdRunner = (
 		try {
 			canvas.setPointerCapture(event.pointerId);
 		} catch {
-			dragging = false;
+			releaseDrag();
 		}
 	};
 
@@ -4728,13 +4825,12 @@ export const createCrowdRunner = (
 
 	const onPointerUp = (event: PointerEvent) => {
 		if (event.pointerId !== dragPointerId) return;
-		dragging = false;
-		dragPointerId = -1;
-		try {
-			canvas.releasePointerCapture(event.pointerId);
-		} catch {
-			dragging = false;
-		}
+		releaseDrag();
+	};
+
+	const onPointerCancel = (event: PointerEvent) => {
+		if (event.pointerId !== dragPointerId) return;
+		releaseDrag();
 	};
 
 	const dispose = () => {
@@ -4747,7 +4843,7 @@ export const createCrowdRunner = (
 		canvas.removeEventListener("pointerdown", onPointerDown);
 		canvas.removeEventListener("pointermove", onPointerMove);
 		canvas.removeEventListener("pointerup", onPointerUp);
-		canvas.removeEventListener("pointercancel", onPointerUp);
+		canvas.removeEventListener("pointercancel", onPointerCancel);
 		if (resizeObserver) resizeObserver.disconnect();
 		while (gates.length > 0) removeGateAt(gates.length - 1);
 		while (barrels.length > 0) {
@@ -4778,7 +4874,7 @@ export const createCrowdRunner = (
 	canvas.addEventListener("pointerdown", onPointerDown);
 	canvas.addEventListener("pointermove", onPointerMove);
 	canvas.addEventListener("pointerup", onPointerUp);
-	canvas.addEventListener("pointercancel", onPointerUp);
+	canvas.addEventListener("pointercancel", onPointerCancel);
 
 	if (typeof ResizeObserver === "function") {
 		resizeObserver = new ResizeObserver(resize);
