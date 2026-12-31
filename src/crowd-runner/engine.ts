@@ -81,6 +81,10 @@ const CHEVRON_COUNT = 16;
 const CHEVRON_SPAN = 96;
 const TREE_COUNT = 40;
 const TREE_SPAN = 100;
+const BULLET_WIDTH_SCALES: readonly number[] = [0.95, 1.08, 1.24, 1.02];
+const BULLET_LENGTH_SCALES: readonly number[] = [0.95, 1.05, 1.18, 1.55];
+const HORIZON_PEAK_COUNT = 50;
+const HORIZON_MONOLITH_COUNT = 12;
 
 type GateKind = "squad" | "fire" | "damage" | "bonus";
 type PowerupKind = "shield" | "rapid" | "magnet";
@@ -506,6 +510,7 @@ export const createCrowdRunner = (
 
 	const dummy = new THREE.Object3D();
 	const tempColor = new THREE.Color();
+	const victoryBiomeColor = new THREE.Color("#ffffff");
 
 	const dashGeometry = makeGeometry(new THREE.BoxGeometry(0.18, 0.04, 1.7));
 	const dashMaterial = makeMaterial(
@@ -605,6 +610,96 @@ export const createCrowdRunner = (
 	treeMesh.instanceMatrix.needsUpdate = true;
 	if (treeMesh.instanceColor) treeMesh.instanceColor.needsUpdate = true;
 	scene.add(treeMesh);
+
+	const horizonPeakGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.ConeGeometry(0.95, 1, 5, 1, true),
+				x: 0,
+				y: 0.5,
+				z: 0,
+			},
+			{
+				geometry: new THREE.ConeGeometry(0.55, 0.68, 5, 1, true),
+				x: 0.72,
+				y: 0.34,
+				z: 0.12,
+				ry: 0.4,
+			},
+		]),
+	);
+	const horizonPeakMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffffff }),
+	);
+	const horizonPeakMesh = new THREE.InstancedMesh(
+		horizonPeakGeometry,
+		horizonPeakMaterial,
+		HORIZON_PEAK_COUNT,
+	);
+	horizonPeakMesh.frustumCulled = false;
+	const peakHalfCount = HORIZON_PEAK_COUNT / 2;
+	for (let i = 0; i < HORIZON_PEAK_COUNT; i += 1) {
+		const side = i % 2 === 0 ? -1 : 1;
+		const rank = Math.floor(i / 2);
+		const along = rank / (peakHalfCount - 1);
+		const x = side * (17 + along * 44 + ((i * 7) % 5) * 1.1);
+		const z = -94 - ((i * 37) % 23) - (rank % 3) * 5;
+		const width = 5 + ((i * 17) % 7) * 0.8;
+		const height = 10 + ((i * 23) % 9) * 1.8;
+		const depth = width * (0.8 + ((i * 11) % 5) * 0.08);
+		dummy.position.set(x, -0.05, z);
+		dummy.rotation.set(0, (((i * 41) % 100) / 100) * Math.PI * 2, 0);
+		dummy.scale.set(width, height, depth);
+		dummy.updateMatrix();
+		horizonPeakMesh.setMatrixAt(i, dummy.matrix);
+	}
+	horizonPeakMesh.instanceMatrix.needsUpdate = true;
+	scene.add(horizonPeakMesh);
+
+	const horizonMonolithGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.CylinderGeometry(0.28, 0.46, 1, 4, 1),
+				x: 0,
+				y: 0.5,
+				z: 0,
+				ry: Math.PI / 4,
+			},
+			{
+				geometry: new THREE.CylinderGeometry(0.12, 0.2, 0.55, 4, 1),
+				x: 0.52,
+				y: 0.275,
+				z: 0.08,
+				ry: Math.PI / 4,
+			},
+		]),
+	);
+	const horizonMonolithMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffffff }),
+	);
+	const horizonMonolithMesh = new THREE.InstancedMesh(
+		horizonMonolithGeometry,
+		horizonMonolithMaterial,
+		HORIZON_MONOLITH_COUNT,
+	);
+	horizonMonolithMesh.frustumCulled = false;
+	const monolithHalfCount = HORIZON_MONOLITH_COUNT / 2;
+	for (let i = 0; i < HORIZON_MONOLITH_COUNT; i += 1) {
+		const side = i % 2 === 0 ? -1 : 1;
+		const rank = Math.floor(i / 2);
+		const along = rank / (monolithHalfCount - 1);
+		const x = side * (11.5 + along * 14 + ((i * 5) % 4) * 0.8);
+		const z = -88 - ((i * 29) % 16) - (rank % 2) * 4;
+		const height = 5.5 + ((i * 19) % 5) * 1.1;
+		const width = 1.4 + ((i * 7) % 4) * 0.25;
+		dummy.position.set(x, 0, z);
+		dummy.rotation.set(0, (((i * 31) % 100) / 100) * Math.PI * 2, 0);
+		dummy.scale.set(width, height, width);
+		dummy.updateMatrix();
+		horizonMonolithMesh.setMatrixAt(i, dummy.matrix);
+	}
+	horizonMonolithMesh.instanceMatrix.needsUpdate = true;
+	scene.add(horizonMonolithMesh);
 
 	const basePalette = SOLDIER_PALETTES[0];
 	const soldierArmorMaterial = makeMaterial(
@@ -1265,10 +1360,50 @@ export const createCrowdRunner = (
 		bruteCoreMesh,
 	] as const;
 
-	const bulletGeometry = makeGeometry(new THREE.BoxGeometry(0.12, 0.12, 1.2));
-	const bulletMaterial = makeMaterial(
-		new THREE.MeshBasicMaterial({ color: 0xffe66d, toneMapped: false }),
+	const bulletGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.BoxGeometry(0.12, 0.12, 1.0),
+				x: 0,
+				y: 0,
+				z: 0,
+			},
+			{
+				geometry: new THREE.ConeGeometry(0.085, 0.3, 4),
+				x: 0,
+				y: 0,
+				z: -0.63,
+				rx: -Math.PI / 2,
+			},
+			{
+				geometry: new THREE.ConeGeometry(0.06, 0.16, 4),
+				x: 0,
+				y: 0,
+				z: 0.56,
+				rx: Math.PI / 2,
+			},
+		]),
 	);
+	const bulletMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+	);
+	const bulletTintFallback = new THREE.Color("#ffe66d");
+	const bulletNormalTints: readonly THREE.Color[] = [
+		new THREE.Color("#ffe66d"),
+		new THREE.Color("#fff0a0"),
+		new THREE.Color("#9df7ff"),
+		new THREE.Color("#ffe27a"),
+	];
+	const bulletOverdriveTints: readonly THREE.Color[] = [
+		new THREE.Color("#ffc93c"),
+		new THREE.Color("#ffd25e"),
+		new THREE.Color("#6fe9ff"),
+		new THREE.Color("#ffb84d"),
+	];
+	const bulletTintFor = (tier: number, overdrive: boolean): THREE.Color => {
+		const tints = overdrive ? bulletOverdriveTints : bulletNormalTints;
+		return tints[tier] ?? bulletTintFallback;
+	};
 	const bulletMesh = new THREE.InstancedMesh(
 		bulletGeometry,
 		bulletMaterial,
@@ -1277,14 +1412,17 @@ export const createCrowdRunner = (
 	bulletMesh.frustumCulled = false;
 	bulletMesh.count = 0;
 	const bulletMatrixArray = bulletMesh.instanceMatrix.array;
+	const bulletInitialTint = bulletNormalTints[0] ?? bulletTintFallback;
 	for (let i = 0; i < BULLET_CAP; i += 1) {
 		const offset = i * 16;
 		bulletMatrixArray[offset] = 1;
 		bulletMatrixArray[offset + 5] = 1;
 		bulletMatrixArray[offset + 10] = 1;
 		bulletMatrixArray[offset + 15] = 1;
+		bulletMesh.setColorAt(i, bulletInitialTint);
 	}
 	bulletMesh.instanceMatrix.needsUpdate = true;
+	if (bulletMesh.instanceColor) bulletMesh.instanceColor.needsUpdate = true;
 	scene.add(bulletMesh);
 
 	const particleGeometry = makeGeometry(new THREE.TetrahedronGeometry(0.14, 0));
@@ -1941,6 +2079,7 @@ export const createCrowdRunner = (
 		lime: new THREE.Color("#b6ff4a"),
 		violet: new THREE.Color("#c084fc"),
 		white: new THREE.Color("#ffffff"),
+		gold: new THREE.Color("#ffd166"),
 	};
 
 	let phase: GamePhase = "ready";
@@ -1979,6 +2118,7 @@ export const createCrowdRunner = (
 	let hurtId = 0;
 	let hudTimer = 0;
 	let bulletCount = 0;
+	let bulletOverdrive = false;
 	let combo = 0;
 	let comboTimer = 0;
 	let fever = 0;
@@ -2010,6 +2150,16 @@ export const createCrowdRunner = (
 	const bulletVx = new Float32Array(BULLET_CAP);
 	const bulletDamage = new Float32Array(BULLET_CAP);
 	const bulletRadius = new Float32Array(BULLET_CAP);
+	const bulletTier = new Uint8Array(BULLET_CAP);
+	const paintBullet = (index: number) => {
+		bulletMesh.setColorAt(
+			index,
+			bulletTintFor(bulletTier[index] ?? 0, bulletOverdrive),
+		);
+		if (bulletMesh.instanceColor) {
+			bulletMesh.instanceColor.needsUpdate = true;
+		}
+	};
 	const enemies: Enemy[] = [];
 	const gates: Gate[] = [];
 	const barrels: Barrel[] = [];
@@ -2136,6 +2286,8 @@ export const createCrowdRunner = (
 		tint: THREE.Color,
 		speed: number,
 		lift: number,
+		lifeMultiplier = 1,
+		sizeMultiplier = 1,
 	) => {
 		for (let n = 0; n < count; n += 1) {
 			const index = particleCursor;
@@ -2148,16 +2300,84 @@ export const createCrowdRunner = (
 			particleVx[index] = Math.cos(angle) * magnitude;
 			particleVz[index] = Math.sin(angle) * magnitude;
 			particleVy[index] = lift * (0.5 + Math.random());
-			const life = 0.32 + Math.random() * 0.34;
+			const life = (0.32 + Math.random() * 0.34) * lifeMultiplier;
 			particleLife[index] = life;
 			particleMaxLife[index] = life;
-			particleSize[index] = 0.6 + Math.random() * 0.9;
+			particleSize[index] = (0.6 + Math.random() * 0.9) * sizeMultiplier;
 			particleAlive[index] = 1;
 			particleMesh.setColorAt(index, tint);
 		}
 		if (particleMesh.instanceColor)
 			particleMesh.instanceColor.needsUpdate = true;
 		particleDirty = true;
+	};
+
+	const spawnVictoryFountain = () => {
+		const count = Math.min(Math.max(1, Math.floor(squad)), SQUAD_CAP);
+		const rows = Math.max(1, Math.ceil(count / SQUAD_COLS));
+		const halfWidth = ((SQUAD_COLS - 1) * SQUAD_GAP_X) / 2 + 0.22;
+		const frontZ = SQUAD_FRONT_Z - 0.1;
+		const backZ = SQUAD_FRONT_Z + (rows - 1) * SQUAD_GAP_Z + 0.1;
+		const spanZ = Math.max(0.25, backZ - frontZ);
+		const burst = reducedMotion ? 4 : 8;
+		const centerBurst = reducedMotion ? 7 : 14;
+		for (let side = -1; side <= 1; side += 2) {
+			for (let lane = 0; lane < 4; lane += 1) {
+				const t = lane / 3;
+				const slot = (lane + (side > 0 ? 1 : 0)) % 3;
+				const tint =
+					slot === 0
+						? particleColors.gold
+						: slot === 1
+							? particleColors.cyan
+							: victoryBiomeColor;
+				spawnParticles(
+					playerX + side * (halfWidth + 0.3),
+					1.0,
+					frontZ + t * spanZ,
+					burst,
+					tint,
+					7.2,
+					11.5,
+					3.0,
+					1.65,
+				);
+			}
+		}
+		const centerZ = frontZ + spanZ * 0.5;
+		spawnParticles(
+			playerX,
+			1.3,
+			centerZ,
+			centerBurst,
+			particleColors.gold,
+			4.5,
+			15.5,
+			2.8,
+			1.7,
+		);
+		spawnParticles(
+			playerX,
+			1.3,
+			centerZ,
+			centerBurst,
+			particleColors.cyan,
+			4.0,
+			14.5,
+			2.8,
+			1.7,
+		);
+		spawnParticles(
+			playerX,
+			1.3,
+			centerZ,
+			centerBurst,
+			victoryBiomeColor,
+			4.2,
+			16.2,
+			2.7,
+			1.7,
+		);
 	};
 
 	const comboBoost = (): number =>
@@ -2179,7 +2399,8 @@ export const createCrowdRunner = (
 	};
 
 	const setOverdriveVisual = (active: boolean) => {
-		bulletMaterial.color.set(active ? "#ffb000" : "#ffe66d");
+		bulletOverdrive = active;
+		for (let i = 0; i < bulletCount; i += 1) paintBullet(i);
 		curbMaterial.emissive.set(active ? "#ffb000" : "#000000");
 		curbMaterial.emissiveIntensity = active ? 0.75 : 0;
 	};
@@ -2326,11 +2547,24 @@ export const createCrowdRunner = (
 		sunLight.color.set(biome.sun);
 		hemiLight.color.set(biome.hemiSky);
 		hemiLight.groundColor.set(biome.hemiGround);
+		victoryBiomeColor
+			.set(biome.trees[0] ?? biome.curb)
+			.lerp(particleColors.white, 0.15);
+		horizonMonolithMaterial.color.set(biome.post).lerp(sceneFog.color, 0.24);
 		for (let i = 0; i < TREE_COUNT; i += 1) {
 			const treeColor = biome.trees[i % biome.trees.length] ?? "#2f9e5f";
 			treeMesh.setColorAt(i, tempColor.set(treeColor));
 		}
 		if (treeMesh.instanceColor) treeMesh.instanceColor.needsUpdate = true;
+		for (let i = 0; i < HORIZON_PEAK_COUNT; i += 1) {
+			const peakBase = biome.trees[i % biome.trees.length] ?? biome.post;
+			const haze = 0.5 + ((i * 13) % 5) * 0.045;
+			tempColor.set(peakBase).lerp(sceneFog.color, haze);
+			horizonPeakMesh.setColorAt(i, tempColor);
+		}
+		if (horizonPeakMesh.instanceColor) {
+			horizonPeakMesh.instanceColor.needsUpdate = true;
+		}
 	};
 
 	const gateText = (gate: Gate): string => {
@@ -2936,6 +3170,7 @@ export const createCrowdRunner = (
 			score += 250 + stage * 150;
 			sfx.win();
 			clearStageEntities();
+			spawnVictoryFountain();
 			if (stage >= 5) awardBadge("stage-5");
 			if (stage === 1) awardBadge("first-blood");
 		} else {
@@ -3112,6 +3347,7 @@ export const createCrowdRunner = (
 		vx: number,
 		shotDamage: number,
 		radius: number,
+		tier: WeaponTier,
 	) => {
 		if (bulletCount >= BULLET_CAP) return;
 		const index = bulletCount;
@@ -3121,6 +3357,8 @@ export const createCrowdRunner = (
 		bulletVx[index] = vx;
 		bulletDamage[index] = shotDamage;
 		bulletRadius[index] = radius;
+		bulletTier[index] = tier;
+		paintBullet(index);
 	};
 
 	const fireVolley = () => {
@@ -3135,16 +3373,16 @@ export const createCrowdRunner = (
 			const baseX = playerX + (column - halfColumns) * SQUAD_GAP_X;
 			const baseZ = SQUAD_FRONT_Z + row * SQUAD_GAP_Z - 0.2;
 			if (weaponTier === 0) {
-				spawnBullet(baseX, baseZ, 0, shotDamage, 0);
+				spawnBullet(baseX, baseZ, 0, shotDamage, 0, weaponTier);
 			} else if (weaponTier === 1) {
-				spawnBullet(baseX - 0.14, baseZ, 0, shotDamage * 0.85, 0);
-				spawnBullet(baseX + 0.14, baseZ, 0, shotDamage * 0.85, 0);
+				spawnBullet(baseX - 0.14, baseZ, 0, shotDamage * 0.85, 0, weaponTier);
+				spawnBullet(baseX + 0.14, baseZ, 0, shotDamage * 0.85, 0, weaponTier);
 			} else if (weaponTier === 2) {
-				spawnBullet(baseX, baseZ - 0.06, 0, shotDamage * 0.7, 0);
-				spawnBullet(baseX - 0.1, baseZ, -2.6, shotDamage * 0.7, 0);
-				spawnBullet(baseX + 0.1, baseZ, 2.6, shotDamage * 0.7, 0);
+				spawnBullet(baseX, baseZ - 0.06, 0, shotDamage * 0.7, 0, weaponTier);
+				spawnBullet(baseX - 0.1, baseZ, -2.6, shotDamage * 0.7, 0, weaponTier);
+				spawnBullet(baseX + 0.1, baseZ, 2.6, shotDamage * 0.7, 0, weaponTier);
 			} else {
-				spawnBullet(baseX, baseZ, 0, shotDamage * 3.4, 0.38);
+				spawnBullet(baseX, baseZ, 0, shotDamage * 3.4, 0.38, weaponTier);
 			}
 			if (bulletCount >= BULLET_CAP) break;
 		}
@@ -3883,6 +4121,8 @@ export const createCrowdRunner = (
 					bulletVx[i] = bulletVx[bulletCount] ?? 0;
 					bulletDamage[i] = bulletDamage[bulletCount] ?? 1;
 					bulletRadius[i] = bulletRadius[bulletCount] ?? 0;
+					bulletTier[i] = bulletTier[bulletCount] ?? 0;
+					paintBullet(i);
 				}
 			} else {
 				bulletX[i] = nx;
@@ -4242,8 +4482,9 @@ export const createCrowdRunner = (
 		for (let i = 0; i < bulletCount; i += 1) {
 			const offset = i * 16;
 			const radius = bulletRadius[i] ?? 0;
-			const width = 1 + radius * 2.2;
-			const length = 1 + radius * 0.4;
+			const tier = bulletTier[i] ?? 0;
+			const width = (1 + radius * 2.2) * (BULLET_WIDTH_SCALES[tier] ?? 1);
+			const length = (1 + radius * 0.4) * (BULLET_LENGTH_SCALES[tier] ?? 1);
 			bulletMatrixArray[offset] = width;
 			bulletMatrixArray[offset + 5] = width;
 			bulletMatrixArray[offset + 10] = length;
