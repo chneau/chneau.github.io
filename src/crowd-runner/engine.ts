@@ -4440,7 +4440,7 @@ export const createCrowdRunner = (
 			}
 		}
 		boss.minionTimer -= dt;
-		if (boss.minionTimer <= 0 && enemies.length < ENEMY_CAP - 8) {
+		if (boss.minionTimer <= 0 && enemies.length <= ENEMY_CAP - 2) {
 			boss.minionTimer = boss.enraged
 				? Math.max(1.4, 2.4 - stage * 0.07)
 				: Math.max(1.8, 3.0 - stage * 0.08);
@@ -4452,6 +4452,7 @@ export const createCrowdRunner = (
 			spawnEnemy("runner", secondX, boss.z - 7);
 			sfx.hit();
 		}
+		if (boss.minionTimer < 0) boss.minionTimer = 0;
 		if (slamTelegraphTimer > 0) {
 			slamTelegraphTimer -= dt;
 			const urgency = Math.max(
