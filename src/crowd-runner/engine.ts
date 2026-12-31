@@ -110,6 +110,7 @@ type Enemy = {
 	damage: number;
 	scale: number;
 	flash: number;
+	knockback: number;
 	kind: EnemyKind;
 	radius: number;
 };
@@ -357,6 +358,10 @@ const BOSS_PHASE_TWO_EMISSIVE = new THREE.Color("#ff4b2e");
 const BOSS_HIT_FLASH_EMISSIVE = new THREE.Color("#ffffff");
 const BOSS_BASE_CORE = new THREE.Color("#ffd166");
 const BOSS_PHASE_TWO_CORE = new THREE.Color("#ff5c3c");
+const ENEMY_KNOCKBACK_IMPULSE = 2.2;
+const ENEMY_KNOCKBACK_MAX = 3.6;
+const ENEMY_KNOCKBACK_DECAY = 8;
+const ENEMY_KNOCKBACK_MIN_Z = SPAWN_Z - 4;
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.max(min, Math.min(max, value));
@@ -3206,6 +3211,7 @@ export const createCrowdRunner = (
 			damage: enemyDamage,
 			scale,
 			flash: 0,
+			knockback: 0,
 			kind,
 			radius,
 		});
@@ -3839,7 +3845,13 @@ export const createCrowdRunner = (
 		for (let i = enemies.length - 1; i >= 0; i -= 1) {
 			const enemy = enemies[i];
 			if (!enemy) continue;
-			enemy.z += (speed + enemy.speed) * dt;
+			enemy.knockback = Math.max(
+				0,
+				enemy.knockback - ENEMY_KNOCKBACK_DECAY * dt,
+			);
+			enemy.z +=
+				(speed + enemy.speed - (reducedMotion ? 0 : enemy.knockback)) * dt;
+			if (enemy.z < ENEMY_KNOCKBACK_MIN_Z) enemy.z = ENEMY_KNOCKBACK_MIN_Z;
 			enemy.flash = Math.max(0, enemy.flash - dt * 7);
 			const contactRadius = 1.0 + enemy.scale * 0.5;
 			if (
@@ -4365,6 +4377,18 @@ export const createCrowdRunner = (
 						) {
 							enemy.hp -= bdmg;
 							enemy.flash = 0.16;
+							if (!reducedMotion) {
+								const weight =
+									enemy.kind === "brute"
+										? 0.55
+										: enemy.kind === "scout"
+											? 1.25
+											: 1;
+								enemy.knockback = Math.min(
+									ENEMY_KNOCKBACK_MAX,
+									enemy.knockback + ENEMY_KNOCKBACK_IMPULSE * weight,
+								);
+							}
 							if (Math.random() < 0.35) {
 								spawnParticles(
 									nx,
