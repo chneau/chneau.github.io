@@ -380,6 +380,9 @@ const SCOUT_HORN_EMISSIVE = new THREE.Color(0xb86b00);
 const BRUTE_ARMOR_EMISSIVE = new THREE.Color(0x240b19);
 const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
 const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
+const CURB_EMISSIVE_RAPID = new THREE.Color("#9bff6a");
+const CURB_EMISSIVE_OVERDRIVE = new THREE.Color("#ffb000");
+const CURB_EMISSIVE_OFF = new THREE.Color("#000000");
 const ENEMY_KNOCKBACK_IMPULSE = 2.2;
 const ENEMY_KNOCKBACK_MAX = 3.6;
 const ENEMY_KNOCKBACK_DECAY = 8;
@@ -2727,8 +2730,6 @@ export const createCrowdRunner = (
 	const setOverdriveVisual = (active: boolean) => {
 		bulletOverdrive = active;
 		for (let i = 0; i < bulletCount; i += 1) paintBullet(i);
-		curbMaterial.emissive.set(active ? "#ffb000" : "#000000");
-		curbMaterial.emissiveIntensity = active ? 0.75 : 0;
 	};
 
 	const startOverdrive = () => {
@@ -5261,8 +5262,17 @@ export const createCrowdRunner = (
 			}
 		}
 		if (overdriveTimer > 0) {
+			curbMaterial.emissive.copy(CURB_EMISSIVE_OVERDRIVE);
 			curbMaterial.emissiveIntensity =
 				0.65 + (reducedMotion ? 0 : Math.sin(elapsed * 10) * 0.3);
+		} else if (rapidTimer > 0) {
+			curbMaterial.emissive.copy(CURB_EMISSIVE_RAPID);
+			curbMaterial.emissiveIntensity = reducedMotion
+				? 0.5
+				: 0.42 + Math.sin(elapsed * 6) * 0.12;
+		} else {
+			curbMaterial.emissive.copy(CURB_EMISSIVE_OFF);
+			curbMaterial.emissiveIntensity = 0;
 		}
 		updateParticles(dt);
 		updatePopups(dt);
