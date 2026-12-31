@@ -4820,7 +4820,7 @@ export const createCrowdRunner = (
 						) {
 							barrel.hp -= bdmg;
 							barrel.flash = 1;
-							refreshBarrelLabel(barrel);
+							if (barrel.hp > 0) refreshBarrelLabel(barrel);
 							spawnParticles(
 								nx,
 								0.9,
