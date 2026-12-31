@@ -613,7 +613,7 @@ const RunSummary = ({ hud }: { hud: HudState }) => (
 				x{hud.peakComboMultiplier} <small>{hud.peakCombo}</small>
 			</span>
 		</div>
-		<div className="crowd-summary__item">
+		<div className="crowd-summary__item crowd-summary__item--coins">
 			<span className="crowd-summary__label">Coins earned</span>
 			<span className="crowd-summary__value">+{hud.runCoinsEarned}</span>
 		</div>
@@ -1005,7 +1005,7 @@ const LostOverlay = ({
 			label="Retry"
 			hint={
 				<>
-					Press <kbd>R</kbd>, <kbd>Space</kbd> or <kbd>Enter</kbd>
+					Press <kbd>Enter</kbd> or <kbd>Space</kbd> · <kbd>R</kbd> restarts run
 				</>
 			}
 			onClick={onRestart}
