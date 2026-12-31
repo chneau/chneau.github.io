@@ -155,6 +155,8 @@ const HudTopBar = ({
 	onTogglePause,
 }: CrowdHudProps & { accent: string }) => {
 	const weaponName = WEAPON_TIER_NAMES[hud.weaponTier] ?? "Single";
+	const lowSquad =
+		(hud.phase === "playing" || hud.phase === "paused") && hud.squad <= 3;
 	return (
 		<div className="crowd-top">
 			<div className="crowd-group">
@@ -195,7 +197,11 @@ const HudTopBar = ({
 					value={hud.squad}
 					trackValue={hud.squad}
 					threshold={4}
-					className="crowd-chip--squad"
+					className={
+						lowSquad
+							? "crowd-chip--squad crowd-chip--danger"
+							: "crowd-chip--squad"
+					}
 					title="Squad size"
 				/>
 				<StatChip
@@ -248,10 +254,16 @@ const HudStatus = ({ hud }: { hud: HudState }) => {
 	const feverPercent = Math.round(Math.max(0, Math.min(1, hud.fever)) * 100);
 	const overdriveEnding =
 		hud.overdrive && hud.fever <= 1.5 / OVERDRIVE_DURATION;
+	const comboClass =
+		hud.comboMultiplier >= 5
+			? "crowd-combo crowd-combo--hot"
+			: hud.comboMultiplier >= 3
+				? "crowd-combo crowd-combo--warm"
+				: "crowd-combo crowd-combo--cool";
 	return (
 		<div className="crowd-status">
 			{hud.comboMultiplier > 1 ? (
-				<span className="crowd-combo" key={hud.comboMultiplier}>
+				<span className={comboClass} key={hud.comboMultiplier}>
 					<span className="crowd-combo__mult">x{hud.comboMultiplier}</span>
 					<span className="crowd-combo__meta">{hud.combo} combo</span>
 					<span className="crowd-combo__timer">

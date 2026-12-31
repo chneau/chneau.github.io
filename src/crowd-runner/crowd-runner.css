@@ -239,6 +239,22 @@ body,
 	animation: crowd-chip-pulse 0.34s var(--app-ease) both;
 }
 
+.crowd-chip--danger {
+	border-color: rgba(255, 76, 96, 0.9);
+	color: #ffb3bd;
+	box-shadow: 0 0 18px rgba(255, 60, 84, 0.5);
+	animation: crowd-chip-danger 0.82s ease-in-out infinite alternate;
+}
+
+@keyframes crowd-chip-danger {
+	from {
+		box-shadow: 0 0 10px rgba(255, 60, 84, 0.3);
+	}
+	to {
+		box-shadow: 0 0 24px rgba(255, 76, 96, 0.72);
+	}
+}
+
 @keyframes crowd-chip-pulse {
 	0% {
 		transform: scale(1);
@@ -383,6 +399,71 @@ body,
 	border-radius: 999px;
 	background: linear-gradient(90deg, #ffd166, #ff9f43);
 	transition: width 100ms linear;
+}
+
+.crowd-combo--cool {
+	border-color: rgba(111, 227, 255, 0.7);
+	background: linear-gradient(
+		135deg,
+		rgba(12, 54, 96, 0.9),
+		rgba(16, 26, 58, 0.92)
+	);
+	color: #d9f6ff;
+	box-shadow:
+		0 8px 24px -14px rgba(0, 0, 0, 0.8),
+		0 0 18px rgba(111, 227, 255, 0.25);
+}
+
+.crowd-combo--cool .crowd-combo__mult {
+	color: #9ef0ff;
+}
+
+.crowd-combo--cool .crowd-combo__meta {
+	color: #c2ebff;
+}
+
+.crowd-combo--cool .crowd-combo__fill {
+	background: linear-gradient(90deg, #4fc3ff, #a5f0ff);
+}
+
+.crowd-combo--warm {
+	border-color: rgba(255, 190, 60, 0.8);
+	box-shadow:
+		0 8px 24px -14px rgba(0, 0, 0, 0.8),
+		0 0 20px rgba(255, 175, 30, 0.35);
+}
+
+.crowd-combo--warm .crowd-combo__mult {
+	color: #ffd166;
+}
+
+.crowd-combo--warm .crowd-combo__meta {
+	color: #f6dfa2;
+}
+
+.crowd-combo--hot {
+	border-color: rgba(255, 112, 82, 0.9);
+	background: linear-gradient(
+		135deg,
+		rgba(120, 30, 18, 0.92),
+		rgba(28, 18, 40, 0.92)
+	);
+	color: #fff0c2;
+	box-shadow:
+		0 8px 24px -14px rgba(0, 0, 0, 0.8),
+		0 0 26px rgba(255, 108, 72, 0.55);
+}
+
+.crowd-combo--hot .crowd-combo__mult {
+	color: #ffc24a;
+}
+
+.crowd-combo--hot .crowd-combo__meta {
+	color: #ffcf9a;
+}
+
+.crowd-combo--hot .crowd-combo__fill {
+	background: linear-gradient(90deg, #ffe27a, #ff6c48);
 }
 
 .crowd-fever {
@@ -1552,7 +1633,8 @@ body,
 		animation-duration: 0.01ms;
 	}
 
-	.crowd-chip--pulse {
+	.crowd-chip--pulse,
+	.crowd-chip--danger {
 		animation: none;
 	}
 
