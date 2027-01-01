@@ -559,6 +559,44 @@ export const createCrowdRunner = (
 		materials.push(material);
 		return material;
 	};
+	const makeNoiseTexture = (
+		base: number,
+		variance: number,
+		band: number,
+		seedStart: number,
+		srgb: boolean,
+	): THREE.CanvasTexture => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 256;
+		canvas.height = 256;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) throw new Error("2D canvas context unavailable");
+		const image = ctx.createImageData(256, 256);
+		let seed = seedStart >>> 0;
+		for (let y = 0; y < 256; y += 1) {
+			const rowBand = Math.sin(y * 0.17) * band;
+			for (let x = 0; x < 256; x += 1) {
+				seed = (seed * 1664525 + 1013904223) >>> 0;
+				const jitter = (seed / 4294967296 - 0.5) * variance;
+				const value = Math.max(
+					0,
+					Math.min(255, Math.round(base + jitter + rowBand)),
+				);
+				const offset = (y * 256 + x) * 4;
+				image.data[offset] = value;
+				image.data[offset + 1] = value;
+				image.data[offset + 2] = value;
+				image.data[offset + 3] = 255;
+			}
+		}
+		ctx.putImageData(image, 0, 0);
+		const texture = new THREE.CanvasTexture(canvas);
+		texture.wrapS = THREE.RepeatWrapping;
+		texture.wrapT = THREE.RepeatWrapping;
+		if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+		ownedTextures.push(texture);
+		return texture;
+	};
 
 	const renderer = new THREE.WebGLRenderer({
 		canvas,
@@ -567,6 +605,8 @@ export const createCrowdRunner = (
 	});
 	renderer.setPixelRatio(displayPixelRatio());
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
+	renderer.toneMapping = THREE.ACESFilmicToneMapping;
+	renderer.toneMappingExposure = 1.12;
 
 	const scene = new THREE.Scene();
 	const sceneSky = new THREE.Color("#7fd4ff");
@@ -588,9 +628,74 @@ export const createCrowdRunner = (
 	fillLight.position.set(-8, 6, -6);
 	scene.add(fillLight);
 
+	const envCanvas = document.createElement("canvas");
+	envCanvas.width = 256;
+	envCanvas.height = 128;
+	const envContext = envCanvas.getContext("2d");
+	if (!envContext) throw new Error("2D canvas context unavailable");
+	const envTexture = new THREE.CanvasTexture(envCanvas);
+	envTexture.mapping = THREE.EquirectangularReflectionMapping;
+	envTexture.colorSpace = THREE.SRGBColorSpace;
+	ownedTextures.push(envTexture);
+	const pmremGenerator = new THREE.PMREMGenerator(renderer);
+	let envTarget: THREE.WebGLRenderTarget | null = null;
+	scene.environmentIntensity = 0.65;
+	const updateEnvironment = (
+		sky: string,
+		fog: string,
+		ground: string,
+		dash: string,
+		accent: string,
+	) => {
+		envContext.clearRect(0, 0, 256, 128);
+		const vertical = envContext.createLinearGradient(0, 0, 0, 128);
+		vertical.addColorStop(0, sky);
+		vertical.addColorStop(0.4, fog);
+		vertical.addColorStop(0.5, dash);
+		vertical.addColorStop(0.56, accent);
+		vertical.addColorStop(0.64, ground);
+		vertical.addColorStop(1, ground);
+		envContext.fillStyle = vertical;
+		envContext.fillRect(0, 0, 256, 128);
+		const glow = envContext.createRadialGradient(198, 26, 2, 198, 26, 62);
+		glow.addColorStop(0, "rgba(255, 250, 235, 0.95)");
+		glow.addColorStop(0.3, "rgba(255, 244, 214, 0.35)");
+		glow.addColorStop(1, "rgba(255, 244, 214, 0)");
+		envContext.fillStyle = glow;
+		envContext.fillRect(0, 0, 256, 128);
+		envTexture.needsUpdate = true;
+		if (envTarget) {
+			envTarget.dispose();
+			envTarget = null;
+		}
+		envTarget = pmremGenerator.fromEquirectangular(envTexture);
+		scene.environment = envTarget.texture;
+	};
+
+	const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+	const roadAlbedoTexture = makeNoiseTexture(242, 22, 5, 1337, true);
+	roadAlbedoTexture.repeat.set(2.5, 26);
+	roadAlbedoTexture.anisotropy = maxAnisotropy;
+	const roadRoughnessTexture = makeNoiseTexture(210, 72, 10, 7331, false);
+	roadRoughnessTexture.repeat.set(2.5, 26);
+	roadRoughnessTexture.anisotropy = maxAnisotropy;
+	const grassAlbedoTexture = makeNoiseTexture(238, 26, 7, 4201, true);
+	grassAlbedoTexture.repeat.set(14, 26);
+	grassAlbedoTexture.anisotropy = maxAnisotropy;
+	const grassRoughnessTexture = makeNoiseTexture(222, 66, 12, 9157, false);
+	grassRoughnessTexture.repeat.set(14, 26);
+	grassRoughnessTexture.anisotropy = maxAnisotropy;
+
 	const grassGeometry = makeGeometry(new THREE.PlaneGeometry(120, 220));
 	const grassMaterial = makeMaterial(
-		new THREE.MeshStandardMaterial({ color: 0x74d468, roughness: 1 }),
+		new THREE.MeshStandardMaterial({
+			color: 0x74d468,
+			map: grassAlbedoTexture,
+			bumpMap: grassRoughnessTexture,
+			bumpScale: 0.055,
+			roughnessMap: grassRoughnessTexture,
+			roughness: 1,
+		}),
 	);
 	const grass = new THREE.Mesh(grassGeometry, grassMaterial);
 	grass.rotation.x = -Math.PI / 2;
@@ -599,7 +704,14 @@ export const createCrowdRunner = (
 
 	const roadGeometry = makeGeometry(new THREE.PlaneGeometry(8.4, 200));
 	const roadMaterial = makeMaterial(
-		new THREE.MeshStandardMaterial({ color: 0xc9ddf0, roughness: 0.9 }),
+		new THREE.MeshStandardMaterial({
+			color: 0xc9ddf0,
+			map: roadAlbedoTexture,
+			bumpMap: roadRoughnessTexture,
+			bumpScale: 0.03,
+			roughnessMap: roadRoughnessTexture,
+			roughness: 0.92,
+		}),
 	);
 	const road = new THREE.Mesh(roadGeometry, roadMaterial);
 	road.rotation.x = -Math.PI / 2;
@@ -624,7 +736,7 @@ export const createCrowdRunner = (
 
 	const dashGeometry = makeGeometry(new THREE.BoxGeometry(0.18, 0.04, 1.7));
 	const dashMaterial = makeMaterial(
-		new THREE.MeshBasicMaterial({ color: 0xffffff }),
+		new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
 	);
 	const dashMesh = new THREE.InstancedMesh(
 		dashGeometry,
@@ -817,8 +929,9 @@ export const createCrowdRunner = (
 			color: basePalette.armor,
 			emissive: basePalette.armorEmissive,
 			emissiveIntensity: basePalette.armorEmissiveIntensity,
-			metalness: 0.18,
+			metalness: 0.28,
 			roughness: 0.42,
+			envMapIntensity: 1.15,
 		}),
 	);
 	const soldierTrimMaterial = makeMaterial(
@@ -826,8 +939,9 @@ export const createCrowdRunner = (
 			color: basePalette.trim,
 			emissive: basePalette.trimEmissive,
 			emissiveIntensity: basePalette.trimEmissiveIntensity,
-			metalness: 0.35,
+			metalness: 0.38,
 			roughness: 0.35,
+			envMapIntensity: 1.3,
 		}),
 	);
 	const soldierWeaponMaterial = makeMaterial(
@@ -835,8 +949,9 @@ export const createCrowdRunner = (
 			color: basePalette.weapon,
 			emissive: 0x080c18,
 			emissiveIntensity: 0.2,
-			metalness: 0.55,
-			roughness: 0.35,
+			metalness: 0.58,
+			roughness: 0.32,
+			envMapIntensity: 1.4,
 		}),
 	);
 	const soldierVisorMaterial = makeMaterial(
@@ -1994,7 +2109,9 @@ export const createCrowdRunner = (
 			color: 0x8f1d33,
 			emissive: 0x3a0714,
 			emissiveIntensity: 0.55,
-			roughness: 0.5,
+			metalness: 0.36,
+			roughness: 0.44,
+			envMapIntensity: 1.25,
 		}),
 	);
 	const bossBody = new THREE.Mesh(
@@ -2259,6 +2376,7 @@ export const createCrowdRunner = (
 				transparent: true,
 				depthTest: false,
 				depthWrite: false,
+				toneMapped: false,
 			}),
 		);
 		const sprite = new THREE.Sprite(material);
@@ -2309,6 +2427,7 @@ export const createCrowdRunner = (
 				transparent: true,
 				depthTest: false,
 				depthWrite: false,
+				toneMapped: false,
 				blending: THREE.AdditiveBlending,
 			}),
 		);
@@ -2721,6 +2840,7 @@ export const createCrowdRunner = (
 			transparent: true,
 			depthTest: false,
 			depthWrite: false,
+			toneMapped: false,
 		});
 		const sprite = new THREE.Sprite(material);
 		sprite.renderOrder = 10;
@@ -3123,6 +3243,13 @@ export const createCrowdRunner = (
 			.set(biome.trees[0] ?? biome.curb)
 			.lerp(particleColors.white, 0.15);
 		horizonMonolithMaterial.color.set(biome.post).lerp(sceneFog.color, 0.24);
+		updateEnvironment(
+			biome.sky,
+			biome.fog,
+			biome.grass,
+			biome.dash,
+			biome.accent,
+		);
 		for (let i = 0; i < TREE_COUNT; i += 1) {
 			const treeColor = biome.trees[i % biome.trees.length] ?? "#2f9e5f";
 			treeMesh.setColorAt(i, tempColor.set(treeColor));
@@ -6183,6 +6310,11 @@ export const createCrowdRunner = (
 		for (const geometry of geometries) geometry.dispose();
 		for (const material of materials) material.dispose();
 		for (const texture of ownedTextures) texture.dispose();
+		if (envTarget) {
+			envTarget.dispose();
+			envTarget = null;
+		}
+		pmremGenerator.dispose();
 		hemiLight.dispose();
 		sunLight.dispose();
 		fillLight.dispose();
