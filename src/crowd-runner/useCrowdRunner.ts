@@ -33,6 +33,8 @@ export const useCrowdRunner = (
 	setBestStage: Dispatch<SetStateAction<number>>,
 	setHighScore: Dispatch<SetStateAction<number>>,
 	setCoins: Dispatch<SetStateAction<number>>,
+	onRunStarted: () => void,
+	onStageWon: () => void,
 ) => {
 	const [engineError, setEngineError] = useState(false);
 
@@ -45,6 +47,7 @@ export const useCrowdRunner = (
 				onHud,
 				onBadge,
 				onMuteToggle,
+				onRunStarted,
 				onStageEnd: (result: StageResult) => {
 					const reached =
 						result.outcome === "won" ? result.stage + 1 : result.stage;
@@ -84,6 +87,7 @@ export const useCrowdRunner = (
 								creditedCoins,
 						),
 					);
+					if (result.outcome === "won") onStageWon();
 				},
 			});
 			setEngineError(false);
@@ -111,6 +115,8 @@ export const useCrowdRunner = (
 		setBestStage,
 		setHighScore,
 		setCoins,
+		onRunStarted,
+		onStageWon,
 	]);
 
 	return engineError;

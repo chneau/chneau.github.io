@@ -1,21 +1,21 @@
 import { Medal } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { SkipLink } from "../shared";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { unlockedBadgeCount, useBadgeProgress } from "./badges";
 import { CrowdFallback, CrowdHud, CrowdOverlay } from "./Hud";
-import {
-	META_MAX_LEVEL,
-	type MetaUpgradeId,
-	type MetaUpgradeLevels,
-	metaUpgradeCost,
-} from "./meta";
+import { META_MAX_LEVEL, type MetaUpgradeLevels } from "./meta";
+import { PerkDraftOverlay } from "./PerkDraftOverlay";
+import { SkillTreeModal } from "./SkillTreeModal";
 import {
 	type BestFlags,
 	type CrowdRunnerHandle,
 	type HudState,
 	INITIAL_HUD,
 } from "./types";
+import { useCrowdActions } from "./useCrowdActions";
+import { useCrowdEngineSync } from "./useCrowdEngineSync";
+import { useCrowdProgression } from "./useCrowdProgression";
 import { useCrowdRunner } from "./useCrowdRunner";
 
 const readCounter = (raw: string, min: number, max: number): number => {
@@ -97,11 +97,26 @@ export const App = () => {
 		fireRate: rateLevel,
 		damage: damageLevel,
 	});
-
+	const {
+		unlockedSkills,
+		treeUnlocked,
+		treeTotal,
+		treeOpen,
+		activePerks,
+		perkChoices,
+		skillBonuses,
+		openTree,
+		closeTree,
+		unlockSkill,
+		respecSkills,
+		resetProgression,
+		resetRunPerks,
+		beginPerkDraft,
+		pickPerk,
+	} = useCrowdProgression(engineRef, coinsRef, setCoins);
 	const toggleMute = useCallback(() => {
 		setMuted((previous) => !previous);
 	}, [setMuted]);
-
 	const engineError = useCrowdRunner(
 		engineRef,
 		canvasRef,
@@ -117,100 +132,55 @@ export const App = () => {
 		setBestStage,
 		setHighScore,
 		setCoins,
+		resetRunPerks,
+		beginPerkDraft,
 	);
-
-	useEffect(() => {
-		engineRef.current?.setMuted(muted);
-	}, [muted]);
-
-	useEffect(() => {
-		if (badgeTotal === 0) engineRef.current?.resetBadges();
-	}, [badgeTotal]);
-
-	useEffect(() => {
-		winStreakRef.current = winStreak;
-	}, [winStreak]);
-
-	useEffect(() => {
-		bestStageRef.current = bestStage;
-	}, [bestStage]);
-
-	useEffect(() => {
-		highScoreRef.current = highScore;
-	}, [highScore]);
-
-	useEffect(() => {
-		coinsRef.current = coins;
-	}, [coins]);
-
-	useEffect(() => {
-		levelsRef.current = {
-			squad: squadLevel,
-			fireRate: rateLevel,
-			damage: damageLevel,
-		};
-	}, [squadLevel, rateLevel, damageLevel]);
-
-	useEffect(() => {
-		engineRef.current?.setUpgrades({
-			squad: squadLevel,
-			fireRate: rateLevel,
-			damage: damageLevel,
-		});
-	}, [squadLevel, rateLevel, damageLevel]);
-
-	const startRun = useCallback(() => {
-		engineRef.current?.startRun();
-	}, []);
-
-	const continueRun = useCallback(() => {
-		engineRef.current?.startRun(bestStage);
-	}, [bestStage]);
-
-	const resetProgress = useCallback(() => {
-		winStreakRef.current = 0;
-		bestStageRef.current = 1;
-		highScoreRef.current = 0;
-		setNewBest({ stage: false, score: false });
-		setBestStage(1);
-		setHighScore(0);
-		coinsRef.current = 0;
-		levelsRef.current = { squad: 0, fireRate: 0, damage: 0 };
-		setCoins(0);
-		setSquadLevel(0);
-		setRateLevel(0);
-		setDamageLevel(0);
-		setWinStreak(0);
-		resetBadgeProgress();
-		engineRef.current?.setUpgrades({ squad: 0, fireRate: 0, damage: 0 });
-		engineRef.current?.resetBadges();
-	}, [
-		resetBadgeProgress,
+	useCrowdEngineSync(
+		engineRef,
+		muted,
+		badgeTotal,
+		winStreak,
+		bestStage,
+		highScore,
+		coins,
+		squadLevel,
+		rateLevel,
+		damageLevel,
+		skillBonuses,
+		winStreakRef,
+		bestStageRef,
+		highScoreRef,
+		coinsRef,
+		levelsRef,
+	);
+	const {
+		startRun,
+		continueRun,
+		resetProgress,
+		nextStage,
+		restartRun,
+		togglePause,
+		resumeRun,
+		buyUpgrade,
+	} = useCrowdActions({
+		engineRef,
+		bestStage,
+		levelsRef,
+		coinsRef,
+		winStreakRef,
+		bestStageRef,
+		highScoreRef,
 		setBestStage,
-		setCoins,
-		setDamageLevel,
 		setHighScore,
-		setRateLevel,
-		setSquadLevel,
+		setCoins,
 		setWinStreak,
-	]);
-
-	const nextStage = useCallback(() => {
-		engineRef.current?.nextStage();
-	}, []);
-
-	const restartRun = useCallback(() => {
-		engineRef.current?.restartRun();
-	}, []);
-
-	const togglePause = useCallback(() => {
-		engineRef.current?.togglePause();
-	}, []);
-
-	const resumeRun = useCallback(() => {
-		engineRef.current?.resume();
-	}, []);
-
+		setNewBest,
+		setSquadLevel,
+		setRateLevel,
+		setDamageLevel,
+		resetProgression,
+		resetBadgeProgress,
+	});
 	const levels: MetaUpgradeLevels = useMemo(
 		() => ({
 			squad: squadLevel,
@@ -219,33 +189,6 @@ export const App = () => {
 		}),
 		[squadLevel, rateLevel, damageLevel],
 	);
-
-	const buyUpgrade = useCallback(
-		(id: MetaUpgradeId) => {
-			const currentLevels = levelsRef.current;
-			const level = currentLevels[id];
-			if (!Number.isFinite(level) || level >= META_MAX_LEVEL) return;
-			const cost = metaUpgradeCost(id, level);
-			const currentCoins = coinsRef.current;
-			if (!Number.isFinite(currentCoins) || currentCoins < cost) return;
-			const nextLevel = Math.min(META_MAX_LEVEL, level + 1);
-			const nextCoins = Math.max(0, currentCoins - cost);
-			const nextLevels: MetaUpgradeLevels = {
-				squad: id === "squad" ? nextLevel : currentLevels.squad,
-				fireRate: id === "fireRate" ? nextLevel : currentLevels.fireRate,
-				damage: id === "damage" ? nextLevel : currentLevels.damage,
-			};
-			coinsRef.current = nextCoins;
-			levelsRef.current = nextLevels;
-			setCoins(nextCoins);
-			if (id === "squad") setSquadLevel(nextLevel);
-			else if (id === "fireRate") setRateLevel(nextLevel);
-			else setDamageLevel(nextLevel);
-			engineRef.current?.setUpgrades(nextLevels);
-		},
-		[setCoins, setSquadLevel, setRateLevel, setDamageLevel],
-	);
-
 	return (
 		<div
 			className={
@@ -272,11 +215,26 @@ export const App = () => {
 				highScore={highScore}
 				coins={coins}
 				muted={muted}
+				activePerkCount={activePerks.length}
 				onToggleMute={toggleMute}
 				onTogglePause={togglePause}
 			/>
 			{engineError ? (
 				<CrowdFallback />
+			) : treeOpen ? (
+				<SkillTreeModal
+					unlocked={unlockedSkills}
+					coins={coins}
+					onUnlock={unlockSkill}
+					onRespec={respecSkills}
+					onClose={closeTree}
+				/>
+			) : hud.phase === "won" && perkChoices.length > 0 ? (
+				<PerkDraftOverlay
+					choices={perkChoices}
+					stage={hud.stage}
+					onPick={pickPerk}
+				/>
 			) : (
 				<CrowdOverlay
 					hud={hud}
@@ -287,6 +245,9 @@ export const App = () => {
 					winStreak={winStreak}
 					newBest={newBest}
 					badges={badges}
+					treeUnlocked={treeUnlocked}
+					treeTotal={treeTotal}
+					onOpenTree={openTree}
 					onStart={startRun}
 					onNextStage={nextStage}
 					onRestart={restartRun}

@@ -75,6 +75,7 @@ export type CrowdRunnerOptions = {
 	onStageEnd: (result: StageResult) => void;
 	onMuteToggle: () => void;
 	onBadge: (badge: BadgeId) => boolean;
+	onRunStarted: () => void;
 };
 
 export type CrowdRunnerHandle = {

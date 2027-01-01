@@ -1629,6 +1629,549 @@ body,
 	margin-top: 12px;
 }
 
+.crowd-chip--perks {
+	color: #e3c6ff;
+}
+
+.crowd-tree-open {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+	min-height: 40px;
+	padding: 8px 15px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 226, 122, 0.68);
+	background: linear-gradient(
+		135deg,
+		rgba(120, 84, 10, 0.48),
+		rgba(50, 30, 80, 0.44)
+	);
+	color: #fff3c4;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	cursor: pointer;
+	box-shadow: 0 0 18px -6px rgba(255, 200, 60, 0.55);
+}
+
+.crowd-tree-open:hover {
+	border-color: rgba(255, 226, 122, 0.95);
+	background: linear-gradient(
+		135deg,
+		rgba(150, 105, 16, 0.6),
+		rgba(68, 42, 104, 0.55)
+	);
+	color: #ffffff;
+}
+
+.crowd-tree-open:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px rgba(7, 21, 47, 0.8);
+}
+
+.crowd-tree-open__icon {
+	display: inline-flex;
+	color: var(--crowd-gold);
+}
+
+.crowd-tree-open__count {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: rgba(255, 226, 122, 0.18);
+	color: #ffe27a;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+.crowd-skill-modal,
+.crowd-perk-draft {
+	position: fixed;
+	inset: 0;
+	z-index: 6;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	padding: 0;
+	color: var(--crowd-text);
+	background: radial-gradient(
+		circle at 50% 35%,
+		rgba(18, 38, 76, 0.62),
+		rgba(4, 10, 24, 0.94)
+	);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	overflow: hidden;
+}
+
+.crowd-skill-panel {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	padding: max(14px, env(safe-area-inset-top))
+		max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+		max(14px, env(safe-area-inset-left));
+	box-sizing: border-box;
+}
+
+.crowd-skill-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 4px clamp(4px, 1.6vw, 18px) 12px;
+	text-align: left;
+}
+
+.crowd-skill-head .crowd-card__eyebrow {
+	margin: 0 0 4px;
+	color: var(--crowd-gold);
+}
+
+.crowd-skill-head h2 {
+	margin: 0;
+	font-family: var(--app-font-display);
+	font-size: clamp(1.5rem, 3vw, 2.05rem);
+	line-height: 1.05;
+}
+
+.crowd-skill-head__meta {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.crowd-skill-coins {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 226, 122, 0.4);
+	background: rgba(7, 18, 40, 0.75);
+	color: var(--crowd-gold);
+	font-size: 13px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.crowd-skill-close {
+	appearance: none;
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 255, 255, 0.24);
+	background: rgba(255, 255, 255, 0.08);
+	color: #ffffff;
+	cursor: pointer;
+}
+
+.crowd-skill-close:hover {
+	background: rgba(255, 255, 255, 0.18);
+}
+
+.crowd-skill-close:focus-visible,
+.crowd-skill-action:focus-visible,
+.crowd-skill-respec:focus-visible,
+.crowd-perk-card:focus-visible,
+.crowd-skill-node-hit:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px rgba(7, 21, 47, 0.8);
+}
+
+.crowd-skill-body {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+	gap: 14px;
+}
+
+.crowd-skill-canvas {
+	position: relative;
+	min-height: 0;
+	overflow: hidden;
+	border-radius: 24px;
+	border: 1px solid rgba(255, 226, 122, 0.26);
+	background: radial-gradient(
+		circle at 50% 45%,
+		rgba(42, 72, 120, 0.52),
+		rgba(6, 14, 32, 0.88) 72%
+	);
+}
+
+.crowd-skill-svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	min-height: 320px;
+	cursor: grab;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.crowd-skill-svg:active {
+	cursor: grabbing;
+}
+
+.crowd-skill-hint {
+	position: absolute;
+	left: 50%;
+	bottom: 10px;
+	transform: translateX(-50%);
+	margin: 0;
+	padding: 4px 10px;
+	border-radius: 999px;
+	background: rgba(4, 10, 24, 0.65);
+	color: var(--crowd-muted);
+	font-size: 11px;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.crowd-skill-edge {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	opacity: 0.28;
+	pointer-events: none;
+}
+
+.crowd-skill-edge--locked {
+	stroke: rgba(220, 233, 255, 0.32);
+	stroke-dasharray: 3 6;
+	opacity: 0.5;
+}
+
+.crowd-skill-edge--reachable {
+	stroke: var(--crowd-gold);
+	stroke-width: 2.5;
+	stroke-dasharray: 7 5;
+	opacity: 0.95;
+}
+
+.crowd-skill-edge--unlocked {
+	stroke: currentColor;
+	stroke-width: 3;
+	opacity: 0.9;
+	filter: drop-shadow(0 0 4px currentColor);
+}
+
+.crowd-skill-node-hit {
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	cursor: pointer;
+}
+
+.crowd-skill-node-hit:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+	background: rgba(255, 255, 255, 0.12);
+	box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+.crowd-skill-node__shape {
+	fill: rgba(7, 18, 38, 0.96);
+	stroke: currentColor;
+	stroke-width: 2.4;
+}
+
+.crowd-skill-node--locked {
+	opacity: 0.58;
+}
+
+.crowd-skill-node--reachable .crowd-skill-node__shape {
+	stroke: var(--crowd-gold);
+	stroke-width: 3;
+	stroke-dasharray: 4 3;
+	filter: drop-shadow(0 0 6px rgba(255, 226, 122, 0.72));
+}
+
+.crowd-skill-node--unlocked .crowd-skill-node__shape {
+	fill: currentColor;
+	stroke: #fff6cc;
+	stroke-width: 2;
+	filter: drop-shadow(0 0 7px currentColor);
+}
+
+.crowd-skill-node--selected .crowd-skill-node__shape {
+	stroke: #ffffff;
+	stroke-width: 3.6;
+}
+
+.crowd-skill-node__label {
+	fill: #f4f9ff;
+	font-size: 10px;
+	font-weight: 700;
+	text-anchor: middle;
+	paint-order: stroke;
+	stroke: rgba(4, 10, 24, 0.9);
+	stroke-width: 3px;
+	pointer-events: none;
+}
+
+.crowd-skill-inspector {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-height: 0;
+	overflow: auto;
+	padding: 18px;
+	border-radius: 24px;
+	border: 1px solid rgba(255, 226, 122, 0.28);
+	background: linear-gradient(
+		160deg,
+		rgba(18, 35, 68, 0.96),
+		rgba(7, 15, 34, 0.97)
+	);
+	text-align: left;
+}
+
+.crowd-skill-inspector h3 {
+	margin: 0;
+	font-family: var(--app-font-display);
+	font-size: 1.45rem;
+	line-height: 1.1;
+}
+
+.crowd-skill-inspector__badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.crowd-skill-tier,
+.crowd-skill-branch {
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.22);
+	background: rgba(255, 255, 255, 0.08);
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.crowd-skill-branch {
+	border-color: currentColor;
+}
+
+.crowd-skill-effect {
+	margin: 0;
+	color: var(--crowd-muted);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.crowd-skill-cost {
+	margin: 0;
+	color: var(--crowd-muted);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.crowd-skill-cost strong {
+	color: var(--crowd-gold);
+}
+
+.crowd-skill-action,
+.crowd-skill-respec {
+	appearance: none;
+	min-height: 44px;
+	padding: 10px 14px;
+	border-radius: 14px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.crowd-skill-action {
+	border: 1px solid rgba(255, 226, 122, 0.75);
+	background: linear-gradient(
+		135deg,
+		rgba(255, 200, 60, 0.28),
+		rgba(60, 40, 100, 0.35)
+	);
+	color: #fff3c4;
+}
+
+.crowd-skill-action:hover:not(:disabled) {
+	border-color: #ffe27a;
+	color: #ffffff;
+}
+
+.crowd-skill-respec {
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--crowd-text);
+}
+
+.crowd-skill-respec:hover:not(:disabled) {
+	background: rgba(255, 255, 255, 0.14);
+	color: #ffffff;
+}
+
+.crowd-skill-action:disabled,
+.crowd-skill-respec:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.crowd-perk-draft {
+	display: grid;
+	place-items: center;
+	padding: max(clamp(14px, 3vw, 28px), env(safe-area-inset-top))
+		max(clamp(14px, 3vw, 28px), env(safe-area-inset-right))
+		max(clamp(14px, 3vw, 28px), env(safe-area-inset-bottom))
+		max(clamp(14px, 3vw, 28px), env(safe-area-inset-left));
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.crowd-perk-draft__card {
+	width: min(920px, 100%);
+	padding: clamp(20px, 4vw, 34px);
+	border-radius: 26px;
+	border: 1px solid var(--crowd-border);
+	background: linear-gradient(
+		160deg,
+		rgba(16, 36, 76, 0.96),
+		rgba(7, 16, 36, 0.97)
+	);
+	text-align: center;
+	box-shadow:
+		0 34px 90px -30px rgba(0, 0, 0, 0.9),
+		inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.crowd-perk-draft__card h2 {
+	margin: 0;
+	font-family: var(--app-font-display);
+	font-size: clamp(1.7rem, 4vw, 2.4rem);
+	line-height: 1.05;
+}
+
+.crowd-perk-grid {
+	margin-top: 18px;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.crowd-perk-card {
+	position: relative;
+	appearance: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	min-height: 190px;
+	padding: 18px 14px 16px;
+	border-radius: 18px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: linear-gradient(
+		170deg,
+		rgba(255, 255, 255, 0.09),
+		rgba(7, 18, 40, 0.72)
+	);
+	color: var(--crowd-text);
+	font: inherit;
+	cursor: pointer;
+	text-align: center;
+}
+
+.crowd-perk-card:hover {
+	background: linear-gradient(
+		170deg,
+		rgba(255, 255, 255, 0.16),
+		rgba(12, 28, 58, 0.78)
+	);
+}
+
+.crowd-perk-card__icon {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	border: 1px solid currentColor;
+	background: rgba(7, 18, 40, 0.7);
+	box-shadow: 0 0 16px -5px currentColor;
+}
+
+.crowd-perk-card__tag {
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.crowd-perk-card__name {
+	font-size: 16px;
+	font-weight: 800;
+	color: #ffffff;
+}
+
+.crowd-perk-card__desc {
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--crowd-muted);
+}
+
+.crowd-perk-card__key {
+	position: absolute;
+	top: 8px;
+	right: 10px;
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+	border: 1px solid rgba(255, 255, 255, 0.24);
+	background: rgba(7, 18, 40, 0.7);
+	color: var(--crowd-muted);
+	font-family: var(--app-font-mono);
+	font-size: 11px;
+	font-weight: 700;
+}
+
+@media (max-width: 760px) {
+	.crowd-skill-body {
+		grid-template-columns: 1fr;
+		grid-template-rows: minmax(230px, 1fr) auto;
+	}
+
+	.crowd-skill-inspector {
+		max-height: 36dvh;
+		padding: 14px;
+	}
+
+	.crowd-perk-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.crowd-perk-card {
+		min-height: 0;
+		padding: 14px;
+	}
+}
+
 @keyframes crowd-banner {
 	0% {
 		opacity: 0;

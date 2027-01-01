@@ -1,5 +1,13 @@
 import { Button } from "@mantine/core";
-import { Home, Pause, Play, Skull, Volume2, VolumeX } from "lucide-react";
+import {
+	Home,
+	Pause,
+	Play,
+	Skull,
+	Sparkles,
+	Volume2,
+	VolumeX,
+} from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { HeaderAction } from "../shared";
@@ -33,6 +41,7 @@ type CrowdHudProps = {
 	highScore: number;
 	coins: number;
 	muted: boolean;
+	activePerkCount: number;
 	onToggleMute: () => void;
 	onTogglePause: () => void;
 };
@@ -46,6 +55,9 @@ type CrowdOverlayProps = {
 	winStreak: number;
 	newBest: BestFlags;
 	badges: BadgeUnlocked;
+	treeUnlocked: number;
+	treeTotal: number;
+	onOpenTree: () => void;
 	onStart: () => void;
 	onNextStage: () => void;
 	onRestart: () => void;
@@ -186,11 +198,30 @@ const ScoreChip = ({
 	);
 };
 
+const ActivePerkChip = ({
+	count,
+	active,
+}: {
+	count: number;
+	active: boolean;
+}) => {
+	if (!active || count <= 0) return null;
+	return (
+		<StatChip
+			label="Perks"
+			value={count}
+			className="crowd-chip--perks"
+			title="Active run perks"
+		/>
+	);
+};
+
 const HudTopBar = ({
 	hud,
 	highScore,
 	coins,
 	muted,
+	activePerkCount,
 	accent,
 	onToggleMute,
 	onTogglePause,
@@ -266,6 +297,10 @@ const HudTopBar = ({
 					title={`Weapon tier ${hud.weaponTier + 1}/${
 						WEAPON_TIER_NAMES.length
 					} · ${weaponName}`}
+				/>
+				<ActivePerkChip
+					count={activePerkCount}
+					active={hud.phase === "playing" || hud.phase === "paused"}
 				/>
 				{hud.phase === "playing" || hud.phase === "paused" ? (
 					<HeaderAction
@@ -486,6 +521,7 @@ export const CrowdHud = ({
 	highScore,
 	coins,
 	muted,
+	activePerkCount,
 	onToggleMute,
 	onTogglePause,
 }: CrowdHudProps) => {
@@ -516,6 +552,7 @@ export const CrowdHud = ({
 				highScore={highScore}
 				coins={coins}
 				muted={muted}
+				activePerkCount={activePerkCount}
 				accent={accent}
 				onToggleMute={onToggleMute}
 				onTogglePause={onTogglePause}
@@ -622,6 +659,26 @@ const OverlayAction = ({
 		</div>
 		<p className="crowd-card__hint">{hint}</p>
 	</div>
+);
+
+const TreeButton = ({
+	unlocked,
+	total,
+	onOpen,
+}: {
+	unlocked: number;
+	total: number;
+	onOpen: () => void;
+}) => (
+	<button type="button" className="crowd-tree-open" onClick={onOpen}>
+		<span className="crowd-tree-open__icon" aria-hidden="true">
+			<Sparkles size={15} strokeWidth={2.3} />
+		</span>
+		<span>Passive Tree</span>
+		<span className="crowd-tree-open__count">
+			{unlocked}/{total}
+		</span>
+	</button>
 );
 
 const RunSummary = ({ hud }: { hud: HudState }) => (
@@ -846,6 +903,9 @@ const ReadyOverlay = ({
 	levels,
 	winStreak,
 	badges,
+	treeUnlocked,
+	treeTotal,
+	onOpenTree,
 	onStart,
 	onContinue,
 	onBuyUpgrade,
@@ -857,6 +917,9 @@ const ReadyOverlay = ({
 	levels: MetaUpgradeLevels;
 	winStreak: number;
 	badges: BadgeUnlocked;
+	treeUnlocked: number;
+	treeTotal: number;
+	onOpenTree: () => void;
 	onStart: () => void;
 	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
@@ -900,6 +963,11 @@ const ReadyOverlay = ({
 					bestStage >= 2 ? `Continue Stage ${bestStage}` : undefined
 				}
 				onSecondary={bestStage >= 2 ? onContinue : undefined}
+			/>
+			<TreeButton
+				unlocked={treeUnlocked}
+				total={treeTotal}
+				onOpen={onOpenTree}
 			/>
 			<MetaUpgradePanel
 				coins={coins}
@@ -985,6 +1053,9 @@ const WonOverlay = ({
 	levels,
 	winStreak,
 	newBest,
+	treeUnlocked,
+	treeTotal,
+	onOpenTree,
 	onNextStage,
 	onBuyUpgrade,
 }: {
@@ -995,6 +1066,9 @@ const WonOverlay = ({
 	levels: MetaUpgradeLevels;
 	winStreak: number;
 	newBest: BestFlags;
+	treeUnlocked: number;
+	treeTotal: number;
+	onOpenTree: () => void;
 	onNextStage: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -1026,6 +1100,7 @@ const WonOverlay = ({
 			}
 			onClick={onNextStage}
 		/>
+		<TreeButton unlocked={treeUnlocked} total={treeTotal} onOpen={onOpenTree} />
 		<MetaUpgradePanel
 			coins={coins}
 			levels={levels}
@@ -1041,6 +1116,9 @@ const LostOverlay = ({
 	coins,
 	levels,
 	newBest,
+	treeUnlocked,
+	treeTotal,
+	onOpenTree,
 	onRestart,
 	onBuyUpgrade,
 }: {
@@ -1050,6 +1128,9 @@ const LostOverlay = ({
 	coins: number;
 	levels: MetaUpgradeLevels;
 	newBest: BestFlags;
+	treeUnlocked: number;
+	treeTotal: number;
+	onOpenTree: () => void;
 	onRestart: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -1078,6 +1159,7 @@ const LostOverlay = ({
 			}
 			onClick={onRestart}
 		/>
+		<TreeButton unlocked={treeUnlocked} total={treeTotal} onOpen={onOpenTree} />
 		<MetaUpgradePanel
 			coins={coins}
 			levels={levels}
@@ -1107,6 +1189,9 @@ export const CrowdOverlay = ({
 	winStreak,
 	newBest,
 	badges,
+	treeUnlocked,
+	treeTotal,
+	onOpenTree,
 	onStart,
 	onNextStage,
 	onRestart,
@@ -1169,6 +1254,9 @@ export const CrowdOverlay = ({
 						levels={levels}
 						winStreak={winStreak}
 						badges={badges}
+						treeUnlocked={treeUnlocked}
+						treeTotal={treeTotal}
+						onOpenTree={onOpenTree}
 						onStart={onStart}
 						onContinue={onContinue}
 						onBuyUpgrade={onBuyUpgrade}
@@ -1184,6 +1272,9 @@ export const CrowdOverlay = ({
 						levels={levels}
 						winStreak={winStreak}
 						newBest={newBest}
+						treeUnlocked={treeUnlocked}
+						treeTotal={treeTotal}
+						onOpenTree={onOpenTree}
 						onNextStage={onNextStage}
 						onBuyUpgrade={onBuyUpgrade}
 					/>
@@ -1196,6 +1287,9 @@ export const CrowdOverlay = ({
 						coins={coins}
 						levels={levels}
 						newBest={newBest}
+						treeUnlocked={treeUnlocked}
+						treeTotal={treeTotal}
+						onOpenTree={onOpenTree}
 						onRestart={onRestart}
 						onBuyUpgrade={onBuyUpgrade}
 					/>

@@ -4432,6 +4432,7 @@ export const createCrowdRunner = (
 				coins: earnedCoins,
 			});
 		}
+		options.onRunStarted();
 		stage = Number.isFinite(startStage)
 			? Math.max(1, Math.floor(startStage))
 			: 1;
