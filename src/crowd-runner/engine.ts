@@ -5532,13 +5532,19 @@ export const createCrowdRunner = (
 	const detonateBomber = (x: number, z: number): void => {
 		let head = 0;
 		let tail = 0;
+		let chainKills = 1;
 		chainBomberX[tail] = x;
 		chainBomberZ[tail] = z;
 		tail += 1;
 		while (head < tail) {
 			const bx = chainBomberX[head] ?? 0;
 			const bz = chainBomberZ[head] ?? 0;
+			const chained = head > 0;
 			head += 1;
+			if (chained) {
+				awardCoins(2);
+				spawnPopup("+2", bx, 1.7, bz, ACCENT_GOLD, 0.82);
+			}
 			spawnParticles(
 				bx,
 				0.9,
@@ -5560,9 +5566,20 @@ export const createCrowdRunner = (
 				3.2,
 				1.1,
 			);
-			triggerShockwave(bx, bz, ACCENT_ORANGE);
+			spawnParticles(
+				bx,
+				0.95,
+				bz,
+				reducedMotion ? 4 : 12,
+				particleColors.yellow,
+				6.4,
+				3.6,
+				1.1,
+				1.08,
+			);
+			triggerShockwave(bx, bz, ACCENT_GOLD);
 			sfx.barrel();
-			raiseShake(0.24);
+			raiseShake(chained ? 0.3 : 0.24);
 			vibrate(18);
 			const splash = 4 + stage * 1.2;
 			for (let j = enemies.length - 1; j >= 0; j -= 1) {
@@ -5579,6 +5596,7 @@ export const createCrowdRunner = (
 					const kind = other.kind;
 					enemies.splice(j, 1);
 					runEnemiesDefeated += 1;
+					chainKills += 1;
 					registerCombo(kind === "brute" ? 2 : 1, 0.025);
 					addScore(Math.round((5 + stage) * comboBoost()));
 					awardCoins(1);
@@ -5590,6 +5608,11 @@ export const createCrowdRunner = (
 					}
 				}
 			}
+		}
+		if (chainKills >= 2) {
+			spawnPopup(`CHAIN x${chainKills}!`, x, 2.25, z, ACCENT_GOLD, 1.24);
+			raiseShake(0.16);
+			sfx.gate();
 		}
 	};
 
@@ -5987,7 +6010,7 @@ export const createCrowdRunner = (
 									3.2,
 									boss.z + 1.2,
 									ACCENT_GOLD,
-									1.1,
+									1.28,
 								);
 							}
 						}

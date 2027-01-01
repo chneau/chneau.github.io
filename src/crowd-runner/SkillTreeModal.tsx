@@ -1,84 +1,138 @@
 import { X } from "lucide-react";
-import type {
-	KeyboardEvent as ReactKeyboardEvent,
-	PointerEvent as ReactPointerEvent,
-} from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SkillTreeCanvas } from "./SkillTreeCanvas";
 import {
 	canUnlockSkillNode,
+	computeSkillBonuses,
 	SKILL_BY_ID,
 	SKILL_NODES,
+	type SkillBonuses,
 	type SkillNode,
 	totalSkillCost,
 } from "./skill-tree";
+import { SKILL_BRANCH_COLORS, SKILL_BRANCH_LABELS } from "./skill-tree-style";
 
-type SkillEdge = {
-	from: string;
-	to: string;
-	x1: number;
-	y1: number;
-	x2: number;
-	y2: number;
-	branch: SkillNode["branch"];
+const formatMultiplier = (multiplier: number) => {
+	const delta = Math.round((multiplier - 1) * 100);
+	return `${delta >= 0 ? "+" : ""}${delta}%`;
 };
 
-const BRANCH_COLORS: Record<SkillNode["branch"], string> = {
-	core: "#ffe27a",
-	squad: "#39e08a",
-	ballistics: "#7fe3ff",
-	fortune: "#c084fc",
-};
-
-const BRANCH_LABELS: Record<SkillNode["branch"], string> = {
-	core: "Core",
-	squad: "Squad",
-	ballistics: "Ballistics",
-	fortune: "Fortune",
-};
-
-const SKILL_NODE_MAP = new Map(SKILL_NODES.map((node) => [node.id, node]));
-
-const SKILL_EDGES: SkillEdge[] = [];
-for (const node of SKILL_NODES) {
-	for (const requirement of node.requires) {
-		const source = SKILL_NODE_MAP.get(requirement);
-		if (!source) continue;
-		SKILL_EDGES.push({
-			from: source.id,
-			to: node.id,
-			x1: source.x,
-			y1: source.y,
-			x2: node.x,
-			y2: node.y,
-			branch: node.branch,
-		});
+const formatBonusItems = (bonuses: SkillBonuses) => {
+	const items: string[] = [];
+	if (bonuses.startSquad > 0 || bonuses.startSquadMult !== 1) {
+		if (bonuses.startSquad > 0 && bonuses.startSquadMult !== 1) {
+			items.push(
+				`+${bonuses.startSquad} / ${formatMultiplier(bonuses.startSquadMult)} Squad`,
+			);
+		} else if (bonuses.startSquad > 0) {
+			items.push(`+${bonuses.startSquad} Squad`);
+		} else {
+			items.push(`${formatMultiplier(bonuses.startSquadMult)} Squad`);
+		}
 	}
-}
-
-const NodeShape = ({ node }: { node: SkillNode }) => {
-	if (node.tier === "notable") {
-		return (
-			<polygon
-				className="crowd-skill-node__shape"
-				points="0,-18 18,0 0,18 -18,0"
-			/>
-		);
+	if (bonuses.damageMult !== 1) {
+		items.push(`${formatMultiplier(bonuses.damageMult)} DMG`);
 	}
-	if (node.tier === "keystone") {
-		return (
-			<polygon
-				className="crowd-skill-node__shape"
-				points="0,-20 17,-10 17,10 0,20 -17,10 -17,-10"
-			/>
-		);
+	if (bonuses.fireRateMult !== 1) {
+		items.push(`${formatMultiplier(bonuses.fireRateMult)} Rate`);
 	}
-	return (
-		<circle
-			className="crowd-skill-node__shape"
-			r={node.tier === "start" ? 17 : 11}
-		/>
-	);
+	if (bonuses.critChance !== 0) {
+		items.push(`${formatMultiplier(1 + bonuses.critChance)} Crit`);
+	}
+	if (bonuses.coinMult !== 1) {
+		items.push(`${formatMultiplier(bonuses.coinMult)} Coins`);
+	}
+	if (bonuses.comboWindowMult !== 1) {
+		items.push(`${formatMultiplier(bonuses.comboWindowMult)} Combo`);
+	}
+	if (bonuses.overdriveDurationMult !== 1) {
+		items.push(`${formatMultiplier(bonuses.overdriveDurationMult)} Overdrive`);
+	}
+	if (bonuses.startShield) items.push("Shield");
+	return items;
 };
+
+const SkillTreeBonuses = ({ items }: { items: string[] }) => (
+	<div className="crowd-skill-bonuses">
+		<span className="crowd-skill-bonuses__label">Active Bonuses</span>
+		{items.length > 0 ? (
+			<ul className="crowd-skill-bonuses__list">
+				{items.map((item) => (
+					<li key={item} className="crowd-skill-bonus-pill">
+						{item}
+					</li>
+				))}
+			</ul>
+		) : (
+			<span className="crowd-skill-bonuses__empty">No active bonuses yet</span>
+		)}
+	</div>
+);
+
+type SkillTreeInspectorProps = {
+	selected: SkillNode | undefined;
+	unlocked: boolean;
+	reachable: boolean;
+	affordable: boolean;
+	refund: number;
+	onUnlock: (id: string) => void;
+	onRespec: () => void;
+};
+
+const SkillTreeInspector = ({
+	selected,
+	unlocked,
+	reachable,
+	affordable,
+	refund,
+	onUnlock,
+	onRespec,
+}: SkillTreeInspectorProps) => (
+	<aside className="crowd-skill-inspector" aria-live="polite">
+		{selected ? (
+			<>
+				<div className="crowd-skill-inspector__badges">
+					<span className="crowd-skill-tier">{selected.tier}</span>
+					<span
+						className="crowd-skill-branch"
+						style={{ color: SKILL_BRANCH_COLORS[selected.branch] }}
+					>
+						{SKILL_BRANCH_LABELS[selected.branch]}
+					</span>
+				</div>
+				<h3>{selected.label}</h3>
+				<p className="crowd-skill-effect">{selected.description}</p>
+				<p className="crowd-skill-cost">
+					Coin cost:{" "}
+					<strong>{selected.cost === 0 ? "Free" : selected.cost}</strong>
+				</p>
+				<button
+					type="button"
+					className="crowd-skill-action"
+					disabled={unlocked || !reachable || !affordable}
+					onClick={() => onUnlock(selected.id)}
+				>
+					{unlocked
+						? "Unlocked"
+						: reachable
+							? `Unlock (${selected.cost} coins)`
+							: "Locked"}
+				</button>
+				<button
+					type="button"
+					className="crowd-skill-respec"
+					disabled={refund <= 0}
+					onClick={onRespec}
+				>
+					Respec (+{refund} coins)
+				</button>
+			</>
+		) : (
+			<p className="crowd-skill-effect">Select a node to inspect it.</p>
+		)}
+	</aside>
+);
 
 export type SkillTreeModalProps = {
 	unlocked: readonly string[];
@@ -97,14 +151,6 @@ export const SkillTreeModal = ({
 }: SkillTreeModalProps) => {
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
 	const closeRef = useRef<HTMLButtonElement | null>(null);
-	const dragRef = useRef<{
-		pointerId: number;
-		startX: number;
-		startY: number;
-		panX: number;
-		panY: number;
-	} | null>(null);
-	const [pan, setPan] = useState({ x: 0, y: 0 });
 	const [selectedId, setSelectedId] = useState("origin");
 	const unlockedSet = useMemo(() => new Set(unlocked), [unlocked]);
 	const reachableSet = useMemo(() => {
@@ -116,6 +162,8 @@ export const SkillTreeModal = ({
 	}, [unlocked]);
 	const refund = useMemo(() => totalSkillCost(unlocked), [unlocked]);
 	const selected = SKILL_BY_ID[selectedId];
+	const bonuses = useMemo(() => computeSkillBonuses(unlocked), [unlocked]);
+	const bonusItems = useMemo(() => formatBonusItems(bonuses), [bonuses]);
 
 	useEffect(() => {
 		closeRef.current?.focus();
@@ -147,46 +195,6 @@ export const SkillTreeModal = ({
 			event.preventDefault();
 			first.focus();
 		}
-	};
-
-	const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
-		if (event.button !== 0 && event.pointerType === "mouse") return;
-		if (
-			event.target instanceof Element &&
-			event.target.closest("[data-skill-node]")
-		) {
-			return;
-		}
-		dragRef.current = {
-			pointerId: event.pointerId,
-			startX: event.clientX,
-			startY: event.clientY,
-			panX: pan.x,
-			panY: pan.y,
-		};
-		try {
-			event.currentTarget.setPointerCapture(event.pointerId);
-		} catch {
-			dragRef.current = null;
-		}
-	};
-
-	const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
-		const drag = dragRef.current;
-		if (!drag || drag.pointerId !== event.pointerId) return;
-		setPan({
-			x: drag.panX + (event.clientX - drag.startX),
-			y: drag.panY + (event.clientY - drag.startY),
-		});
-	};
-
-	const endDrag = (event: ReactPointerEvent<SVGSVGElement>) => {
-		const drag = dragRef.current;
-		if (!drag || drag.pointerId !== event.pointerId) return;
-		dragRef.current = null;
-		try {
-			event.currentTarget.releasePointerCapture(event.pointerId);
-		} catch {}
 	};
 
 	const selectedUnlocked = selected ? unlockedSet.has(selected.id) : false;
@@ -223,131 +231,23 @@ export const SkillTreeModal = ({
 						</button>
 					</div>
 				</header>
+				<SkillTreeBonuses items={bonusItems} />
 				<div className="crowd-skill-body">
-					<div className="crowd-skill-canvas">
-						<svg
-							className="crowd-skill-svg"
-							viewBox="-380 -360 760 470"
-							onPointerDown={onPointerDown}
-							onPointerMove={onPointerMove}
-							onPointerUp={endDrag}
-							onPointerCancel={endDrag}
-							onLostPointerCapture={() => {
-								dragRef.current = null;
-							}}
-						>
-							<title>Passive skill tree graph</title>
-							<g transform={`translate(${pan.x} ${pan.y})`}>
-								{SKILL_EDGES.map((edge) => {
-									const edgeState = unlockedSet.has(edge.to)
-										? "unlocked"
-										: unlockedSet.has(edge.from) && reachableSet.has(edge.to)
-											? "reachable"
-											: "locked";
-									return (
-										<line
-											key={`${edge.from}-${edge.to}`}
-											className={`crowd-skill-edge crowd-skill-edge--${edgeState}`}
-											x1={edge.x1}
-											y1={edge.y1}
-											x2={edge.x2}
-											y2={edge.y2}
-											style={{ color: BRANCH_COLORS[edge.branch] }}
-										/>
-									);
-								})}
-								{SKILL_NODES.map((node) => {
-									const isUnlocked = unlockedSet.has(node.id);
-									const isReachable = reachableSet.has(node.id);
-									const nodeState = isUnlocked
-										? "unlocked"
-										: isReachable
-											? "reachable"
-											: "locked";
-									const selectedClass =
-										selectedId === node.id ? " crowd-skill-node--selected" : "";
-									return (
-										<g
-											key={node.id}
-											className={`crowd-skill-node crowd-skill-node--${node.tier} crowd-skill-node--${nodeState}${selectedClass}`}
-											style={{ color: BRANCH_COLORS[node.branch] }}
-											transform={`translate(${node.x} ${node.y})`}
-										>
-											<title>
-												{node.label} — {node.description}
-											</title>
-											<NodeShape node={node} />
-											{node.tier === "notable" || node.tier === "keystone" ? (
-												<text className="crowd-skill-node__label" y={30}>
-													{node.label}
-												</text>
-											) : null}
-											<foreignObject x={-26} y={-26} width={52} height={52}>
-												<button
-													type="button"
-													className="crowd-skill-node-hit"
-													data-skill-node={node.id}
-													aria-label={`${node.label}, ${node.tier}, ${BRANCH_LABELS[node.branch]}`}
-													aria-pressed={selectedId === node.id}
-													onClick={() => setSelectedId(node.id)}
-												/>
-											</foreignObject>
-										</g>
-									);
-								})}
-							</g>
-						</svg>
-						<p className="crowd-skill-hint">Drag to pan · Select a node</p>
-					</div>
-					<aside className="crowd-skill-inspector" aria-live="polite">
-						{selected ? (
-							<>
-								<div className="crowd-skill-inspector__badges">
-									<span className="crowd-skill-tier">{selected.tier}</span>
-									<span
-										className="crowd-skill-branch"
-										style={{ color: BRANCH_COLORS[selected.branch] }}
-									>
-										{BRANCH_LABELS[selected.branch]}
-									</span>
-								</div>
-								<h3>{selected.label}</h3>
-								<p className="crowd-skill-effect">{selected.description}</p>
-								<p className="crowd-skill-cost">
-									Coin cost:{" "}
-									<strong>
-										{selected.cost === 0 ? "Free" : selected.cost}
-									</strong>
-								</p>
-								<button
-									type="button"
-									className="crowd-skill-action"
-									disabled={
-										selectedUnlocked ||
-										!selectedReachable ||
-										!selectedAffordable
-									}
-									onClick={() => onUnlock(selected.id)}
-								>
-									{selectedUnlocked
-										? "Unlocked"
-										: selectedReachable
-											? `Unlock (${selected.cost} coins)`
-											: "Locked"}
-								</button>
-								<button
-									type="button"
-									className="crowd-skill-respec"
-									disabled={refund <= 0}
-									onClick={onRespec}
-								>
-									Respec (+{refund} coins)
-								</button>
-							</>
-						) : (
-							<p className="crowd-skill-effect">Select a node to inspect it.</p>
-						)}
-					</aside>
+					<SkillTreeCanvas
+						unlockedSet={unlockedSet}
+						reachableSet={reachableSet}
+						selectedId={selectedId}
+						onSelect={setSelectedId}
+					/>
+					<SkillTreeInspector
+						selected={selected}
+						unlocked={selectedUnlocked}
+						reachable={selectedReachable}
+						affordable={selectedAffordable}
+						refund={refund}
+						onUnlock={onUnlock}
+						onRespec={onRespec}
+					/>
 				</div>
 			</div>
 		</dialog>
