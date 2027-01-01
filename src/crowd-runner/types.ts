@@ -5,6 +5,8 @@ import {
 	META_BASE_SQUAD,
 	type MetaUpgradeLevels,
 } from "./meta";
+import type { RunPerkId } from "./perks";
+import type { SkillBonuses } from "./skill-tree";
 
 export type GamePhase = "ready" | "playing" | "paused" | "won" | "lost";
 
@@ -83,6 +85,8 @@ export type CrowdRunnerHandle = {
 	togglePause: () => void;
 	setMuted: (muted: boolean) => void;
 	setUpgrades: (upgrades: MetaUpgradeLevels) => void;
+	setSkillBonuses: (bonuses: SkillBonuses) => void;
+	applyPerk: (id: RunPerkId) => void;
 	resetBadges: () => void;
 	dispose: () => void;
 };

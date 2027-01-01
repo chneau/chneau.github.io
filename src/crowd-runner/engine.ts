@@ -15,6 +15,8 @@ import {
 	metaStartFireRate,
 	metaStartSquad,
 } from "./meta";
+import type { RunPerkId } from "./perks";
+import { DEFAULT_SKILL_BONUSES, type SkillBonuses } from "./skill-tree";
 import {
 	type CrowdRunnerHandle,
 	type CrowdRunnerOptions,
@@ -2757,6 +2759,9 @@ export const createCrowdRunner = (
 	let hazardTimer = 0;
 	let hazardSerial = 0;
 	let upgrades: MetaUpgradeLevels = { squad: 0, fireRate: 0, damage: 0 };
+	let skillBonuses: SkillBonuses = { ...DEFAULT_SKILL_BONUSES };
+	const activePerks = new Set<RunPerkId>();
+	let vampireKills = 0;
 	let playerX = 0;
 	let targetX = 0;
 	let elapsed = 0;
@@ -2917,6 +2922,41 @@ export const createCrowdRunner = (
 		return Math.max(0, Math.min(1, value));
 	};
 
+	const comboWindowDuration = () => COMBO_WINDOW * skillBonuses.comboWindowMult;
+
+	const overdriveDuration = () =>
+		OVERDRIVE_DURATION *
+		skillBonuses.overdriveDurationMult *
+		(activePerks.has("overdrive-fuel") ? 1.35 : 1);
+
+	const startingSquad = (levels: MetaUpgradeLevels) =>
+		clamp(
+			Math.round(metaStartSquad(levels) * skillBonuses.startSquadMult) +
+				skillBonuses.startSquad,
+			1,
+			SQUAD_CAP,
+		);
+
+	const startingFireRate = (levels: MetaUpgradeLevels) =>
+		clamp(
+			metaStartFireRate(levels) * skillBonuses.fireRateMult,
+			MIN_FIRE_RATE,
+			MAX_FIRE_RATE,
+		);
+
+	const startingDamage = (levels: MetaUpgradeLevels) =>
+		clamp(
+			metaStartDamage(levels) * skillBonuses.damageMult,
+			MIN_DAMAGE,
+			MAX_DAMAGE,
+		);
+
+	const runCritChance = (overdrive: boolean): number => {
+		const base = overdrive ? 0.4 : 0.15;
+		const perk = activePerks.has("crit-surge") ? 0.15 : 0;
+		return clamp01(base + skillBonuses.critChance + perk);
+	};
+
 	const emitHud = () => {
 		const stageProgress =
 			phase === "won"
@@ -2941,9 +2981,12 @@ export const createCrowdRunner = (
 			stageBannerId,
 			combo,
 			comboMultiplier: comboBoost(),
-			comboRatio: comboTimer > 0 ? clamp01(comboTimer / COMBO_WINDOW) : 0,
+			comboRatio:
+				comboTimer > 0 ? clamp01(comboTimer / comboWindowDuration()) : 0,
 			fever: clamp01(
-				overdriveTimer > 0 ? overdriveTimer / OVERDRIVE_DURATION : fever,
+				overdriveTimer > 0
+					? clamp01(overdriveTimer / overdriveDuration())
+					: fever,
 			),
 			overdrive: overdriveTimer > 0,
 			weaponTier,
@@ -3194,7 +3237,9 @@ export const createCrowdRunner = (
 
 	const awardCoins = (amount: number) => {
 		if (!Number.isFinite(amount) || amount <= 0) return;
-		const coins = Math.round(amount);
+		const multiplier =
+			skillBonuses.coinMult * (activePerks.has("coin-fever") ? 1.3 : 1);
+		const coins = Math.round(amount * multiplier);
 		pendingCoins = Math.min(Number.MAX_SAFE_INTEGER, pendingCoins + coins);
 		runCoinsEarned = Math.min(Number.MAX_SAFE_INTEGER, runCoinsEarned + coins);
 	};
@@ -3206,7 +3251,7 @@ export const createCrowdRunner = (
 
 	const startOverdrive = () => {
 		if (overdriveTimer > 0) return;
-		overdriveTimer = OVERDRIVE_DURATION;
+		overdriveTimer = overdriveDuration();
 		fever = 0;
 		setOverdriveVisual(true);
 		awardBadge("overdrive");
@@ -3293,7 +3338,7 @@ export const createCrowdRunner = (
 		const previousCombo = safeCombo;
 		const nextCombo = safeCombo + amount;
 		combo = Number.isFinite(nextCombo) ? nextCombo : safeCombo;
-		comboTimer = COMBO_WINDOW;
+		comboTimer = comboWindowDuration();
 		if (combo > runPeakCombo) runPeakCombo = combo;
 		if (previousCombo < 10 && combo >= 10) triggerComboMilestone(10);
 		if (previousCombo < 25 && combo >= 25) triggerComboMilestone(25);
@@ -4341,7 +4386,7 @@ export const createCrowdRunner = (
 		shockwaveMaterial.opacity = 0;
 		shockwaveRing.visible = false;
 		resetHazardGlow();
-		shieldTimer = 0;
+		shieldTimer = activePerks.has("shield-charge") ? SHIELD_DURATION : 0;
 		rapidTimer = 0;
 		magnetTimer = 0;
 		squadLean = 0;
@@ -4390,10 +4435,12 @@ export const createCrowdRunner = (
 		stage = Number.isFinite(startStage)
 			? Math.max(1, Math.floor(startStage))
 			: 1;
+		activePerks.clear();
+		vampireKills = 0;
 		score = 0;
-		squad = metaStartSquad(upgrades);
-		fireRate = metaStartFireRate(upgrades);
-		damage = metaStartDamage(upgrades);
+		squad = startingSquad(upgrades);
+		fireRate = startingFireRate(upgrades);
+		damage = startingDamage(upgrades);
 		pendingCoins = 0;
 		runCoinsEarned = 0;
 		runEnemiesDefeated = 0;
@@ -4410,6 +4457,10 @@ export const createCrowdRunner = (
 		releaseDrag();
 		sfx.resume();
 		beginStage();
+		if (skillBonuses.startShield) {
+			shieldTimer = SHIELD_DURATION;
+			emitHud();
+		}
 	};
 
 	const nextStage = () => {
@@ -4426,9 +4477,9 @@ export const createCrowdRunner = (
 		const previous = upgrades;
 		upgrades = levels;
 		if (phase === "ready") {
-			squad = metaStartSquad(levels);
-			fireRate = metaStartFireRate(levels);
-			damage = metaStartDamage(levels);
+			squad = startingSquad(levels);
+			fireRate = startingFireRate(levels);
+			damage = startingDamage(levels);
 			emitHud();
 			return;
 		}
@@ -4450,6 +4501,106 @@ export const createCrowdRunner = (
 			}
 			if (squadGain > 0 || rateGain > 0 || damageGain > 0) emitHud();
 		}
+	};
+
+	const setSkillBonuses = (bonuses: SkillBonuses) => {
+		skillBonuses = {
+			startSquad: Number.isFinite(bonuses.startSquad)
+				? Math.max(0, bonuses.startSquad)
+				: 0,
+			startSquadMult:
+				Number.isFinite(bonuses.startSquadMult) && bonuses.startSquadMult > 0
+					? clamp(bonuses.startSquadMult, 0.1, 4)
+					: 1,
+			fireRateMult:
+				Number.isFinite(bonuses.fireRateMult) && bonuses.fireRateMult > 0
+					? clamp(bonuses.fireRateMult, 0.1, 4)
+					: 1,
+			damageMult:
+				Number.isFinite(bonuses.damageMult) && bonuses.damageMult > 0
+					? clamp(bonuses.damageMult, 0.1, 4)
+					: 1,
+			critChance: Number.isFinite(bonuses.critChance)
+				? clamp(bonuses.critChance, -1, 1)
+				: 0,
+			coinMult:
+				Number.isFinite(bonuses.coinMult) && bonuses.coinMult > 0
+					? clamp(bonuses.coinMult, 0.1, 4)
+					: 1,
+			comboWindowMult:
+				Number.isFinite(bonuses.comboWindowMult) && bonuses.comboWindowMult > 0
+					? clamp(bonuses.comboWindowMult, 0.1, 4)
+					: 1,
+			overdriveDurationMult:
+				Number.isFinite(bonuses.overdriveDurationMult) &&
+				bonuses.overdriveDurationMult > 0
+					? clamp(bonuses.overdriveDurationMult, 0.1, 4)
+					: 1,
+			startShield: Boolean(bonuses.startShield),
+		};
+		if (phase === "ready") {
+			squad = startingSquad(upgrades);
+			fireRate = startingFireRate(upgrades);
+			damage = startingDamage(upgrades);
+			emitHud();
+		} else {
+			emitHud();
+		}
+	};
+
+	const applyPerk = (id: RunPerkId) => {
+		if (activePerks.has(id)) return;
+		activePerks.add(id);
+		if (id === "reinforcements") {
+			squad = Math.min(SQUAD_CAP, squad + 8);
+			spawnPopup("+8 SQUAD", playerX, 2.05, PLAYER_Z - 1, ACCENT_GREEN, 1);
+		} else if (id === "rapid-coil") {
+			fireRate = clamp(
+				Math.round(fireRate * 1.18 * 100) / 100,
+				MIN_FIRE_RATE,
+				MAX_FIRE_RATE,
+			);
+			spawnPopup("RAPID COIL", playerX, 2.05, PLAYER_Z - 1, RAPID_LIME, 1);
+		} else if (id === "heavy-slugs") {
+			damage = clamp(
+				Math.round(damage * 1.22 * 100) / 100,
+				MIN_DAMAGE,
+				MAX_DAMAGE,
+			);
+			spawnPopup("HEAVY SLUGS", playerX, 2.05, PLAYER_Z - 1, ACCENT_ORANGE, 1);
+		} else if (id === "crit-surge") {
+			spawnPopup("CRIT SURGE", playerX, 2.05, PLAYER_Z - 1, ACCENT_GOLD, 1);
+		} else if (id === "vampire-rounds") {
+			vampireKills = 0;
+			spawnPopup("VAMPIRE ROUNDS", playerX, 2.05, PLAYER_Z - 1, DANGER_RED, 1);
+		} else if (id === "coin-fever") {
+			spawnPopup("COIN FEVER", playerX, 2.05, PLAYER_Z - 1, ACCENT_WARM, 1);
+		} else if (id === "shield-charge") {
+			shieldTimer = Math.max(shieldTimer, SHIELD_DURATION);
+			spawnPopup("SHIELD ACTIVE", playerX, 2.05, PLAYER_Z - 1, SHIELD_CYAN, 1);
+		} else if (id === "overdrive-fuel") {
+			if (overdriveTimer > 0) {
+				overdriveTimer = Math.min(overdriveDuration(), overdriveTimer * 1.35);
+			}
+			spawnPopup(
+				"OVERDRIVE FUEL",
+				playerX,
+				2.05,
+				PLAYER_Z - 1,
+				ACCENT_AMBER,
+				1,
+			);
+		} else {
+			spawnPopup(
+				"EXPLOSIVE KILLS",
+				playerX,
+				2.05,
+				PLAYER_Z - 1,
+				ACCENT_FLAME,
+				1,
+			);
+		}
+		emitHud();
 	};
 
 	const spawnBullet = (
@@ -5140,6 +5291,48 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const onEnemyDefeated = (x: number, z: number) => {
+		if (activePerks.has("vampire-rounds")) {
+			vampireKills += 1;
+			if (vampireKills >= 18) {
+				vampireKills -= 18;
+				if (squad < SQUAD_CAP) {
+					squad = Math.min(SQUAD_CAP, squad + 1);
+					spawnPopup("+1 SQUAD", x, 1.75, z, ACCENT_GREEN, 0.85);
+					emitHud();
+				}
+			}
+		}
+		if (!activePerks.has("explosive-kills")) return;
+		const splash = 2 + stage * 0.8;
+		for (let j = enemies.length - 1; j >= 0; j -= 1) {
+			const other = enemies[j];
+			if (!other) continue;
+			const dx = other.x - x;
+			const dz = other.z - z;
+			if (dx * dx + dz * dz > 6.25) continue;
+			other.hp -= splash;
+			other.flash = 1;
+			if (other.hp <= 0) {
+				enemies.splice(j, 1);
+				runEnemiesDefeated += 1;
+				registerCombo(1, 0.02);
+				addScore(Math.round((4 + stage) * comboBoost()));
+				awardCoins(1);
+			}
+		}
+		spawnParticles(
+			x,
+			0.8,
+			z,
+			reducedMotion ? 4 : 12,
+			particleColors.orange,
+			4.6,
+			2.4,
+		);
+		triggerShockwave(x, z, ACCENT_FLAME);
+	};
+
 	const updateBullets = (dt: number): void => {
 		let i = 0;
 		while (i < bulletCount) {
@@ -5406,6 +5599,7 @@ export const createCrowdRunner = (
 									sfx.pop();
 								}
 								enemies.splice(e, 1);
+								onEnemyDefeated(enemy.x, enemy.z);
 							} else {
 								sfx.hit();
 							}
@@ -5421,7 +5615,7 @@ export const createCrowdRunner = (
 						nextZ - 1.35 <= boss.z &&
 						prevZ + 1.35 >= boss.z
 					) {
-						const critChance = overdriveTimer > 0 ? 0.4 : 0.15;
+						const critChance = runCritChance(overdriveTimer > 0);
 						const crit = Math.random() < critChance;
 						const dealt = bdmg * (crit ? 2 : 1);
 						boss.hp -= dealt;
@@ -6536,6 +6730,8 @@ export const createCrowdRunner = (
 		togglePause,
 		setMuted,
 		setUpgrades,
+		setSkillBonuses,
+		applyPerk,
 		resetBadges: () => {
 			badgeChecked.clear();
 		},
