@@ -100,6 +100,12 @@ const CHEVRON_SPAN = 96;
 const TREE_COUNT = 40;
 const TREE_SPAN = 100;
 const SCENERY_WRAP_Z = 8;
+const MOTE_COUNT = 90;
+const MOTE_SPAN = 84;
+const MOTE_OPACITY = 0.42;
+const MOTE_REDUCED_OPACITY = 0.14;
+const LIGHT_SHAFT_OPACITY = 0.055;
+const LIGHT_SHAFT_REDUCED_OPACITY = 0.035;
 const BULLET_WIDTH_SCALES: readonly number[] = [0.92, 1.06, 1.22, 1.08];
 const BULLET_LENGTH_SCALES: readonly number[] = [0.9, 1.08, 1.26, 1.72];
 const HORIZON_PEAK_COUNT = 50;
@@ -728,6 +734,149 @@ export const createCrowdRunner = (
 	const curbRight = new THREE.Mesh(curbGeometry, curbMaterial);
 	curbRight.position.set(4.35, 0.11, -40);
 	scene.add(curbRight);
+
+	const contactAoCanvas = document.createElement("canvas");
+	contactAoCanvas.width = 64;
+	contactAoCanvas.height = 4;
+	const contactAoContext = contactAoCanvas.getContext("2d");
+	if (!contactAoContext) throw new Error("2D canvas context unavailable");
+	const contactAoGradient = contactAoContext.createLinearGradient(0, 0, 64, 0);
+	contactAoGradient.addColorStop(0, "rgba(3, 8, 16, 0)");
+	contactAoGradient.addColorStop(0.5, "rgba(3, 8, 16, 0.9)");
+	contactAoGradient.addColorStop(1, "rgba(3, 8, 16, 0)");
+	contactAoContext.fillStyle = contactAoGradient;
+	contactAoContext.fillRect(0, 0, 64, 4);
+	const contactAoTexture = new THREE.CanvasTexture(contactAoCanvas);
+	contactAoTexture.colorSpace = THREE.SRGBColorSpace;
+	ownedTextures.push(contactAoTexture);
+	const contactAoMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			map: contactAoTexture,
+			transparent: true,
+			opacity: 0.45,
+			depthWrite: false,
+			toneMapped: false,
+		}),
+	);
+	const contactAoGeometry = makeGeometry(new THREE.PlaneGeometry(0.46, 200));
+	const contactAoLeft = new THREE.Mesh(contactAoGeometry, contactAoMaterial);
+	contactAoLeft.rotation.x = -Math.PI / 2;
+	contactAoLeft.position.set(-4.18, 0.012, -40);
+	scene.add(contactAoLeft);
+	const contactAoRight = new THREE.Mesh(contactAoGeometry, contactAoMaterial);
+	contactAoRight.rotation.x = -Math.PI / 2;
+	contactAoRight.position.set(4.18, 0.012, -40);
+	scene.add(contactAoRight);
+
+	const moteCanvas = document.createElement("canvas");
+	moteCanvas.width = 32;
+	moteCanvas.height = 32;
+	const moteContext = moteCanvas.getContext("2d");
+	if (!moteContext) throw new Error("2D canvas context unavailable");
+	const moteGradient = moteContext.createRadialGradient(16, 16, 0, 16, 16, 16);
+	moteGradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+	moteGradient.addColorStop(0.45, "rgba(255, 255, 255, 0.65)");
+	moteGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+	moteContext.fillStyle = moteGradient;
+	moteContext.fillRect(0, 0, 32, 32);
+	const moteTexture = new THREE.CanvasTexture(moteCanvas);
+	moteTexture.colorSpace = THREE.SRGBColorSpace;
+	ownedTextures.push(moteTexture);
+	const motePositions = new Float32Array(MOTE_COUNT * 3);
+	const moteBaseX = new Float32Array(MOTE_COUNT);
+	const moteBaseY = new Float32Array(MOTE_COUNT);
+	const moteZ = new Float32Array(MOTE_COUNT);
+	const motePhase = new Float32Array(MOTE_COUNT);
+	for (let i = 0; i < MOTE_COUNT; i += 1) {
+		const baseX = (Math.random() - 0.5) * 24;
+		const baseY = 0.4 + Math.random() * 5.4;
+		const z = SCENERY_WRAP_Z - Math.random() * MOTE_SPAN;
+		const phase = Math.random() * Math.PI * 2;
+		const offset = i * 3;
+		moteBaseX[i] = baseX;
+		moteBaseY[i] = baseY;
+		moteZ[i] = z;
+		motePhase[i] = phase;
+		motePositions[offset] = baseX + Math.sin(phase) * 0.42;
+		motePositions[offset + 1] = baseY + Math.sin(phase * 1.7) * 0.18;
+		motePositions[offset + 2] = z;
+	}
+	const motePositionAttribute = new THREE.BufferAttribute(motePositions, 3);
+	const moteGeometry = makeGeometry(new THREE.BufferGeometry());
+	moteGeometry.setAttribute("position", motePositionAttribute);
+	const moteMaterial = makeMaterial(
+		new THREE.PointsMaterial({
+			color: 0xffffff,
+			map: moteTexture,
+			size: 0.2,
+			sizeAttenuation: true,
+			transparent: true,
+			opacity: reducedMotion ? MOTE_REDUCED_OPACITY : MOTE_OPACITY,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending,
+			toneMapped: false,
+		}),
+	);
+	const motePoints = new THREE.Points(moteGeometry, moteMaterial);
+	motePoints.frustumCulled = false;
+	scene.add(motePoints);
+
+	const shaftCanvas = document.createElement("canvas");
+	shaftCanvas.width = 64;
+	shaftCanvas.height = 128;
+	const shaftContext = shaftCanvas.getContext("2d");
+	if (!shaftContext) throw new Error("2D canvas context unavailable");
+	const shaftHorizontal = shaftContext.createLinearGradient(0, 0, 64, 0);
+	shaftHorizontal.addColorStop(0, "rgba(255, 255, 255, 0)");
+	shaftHorizontal.addColorStop(0.42, "rgba(255, 255, 255, 0.55)");
+	shaftHorizontal.addColorStop(0.58, "rgba(255, 255, 255, 0.55)");
+	shaftHorizontal.addColorStop(1, "rgba(255, 255, 255, 0)");
+	shaftContext.fillStyle = shaftHorizontal;
+	shaftContext.fillRect(0, 0, 64, 128);
+	const shaftVertical = shaftContext.createLinearGradient(0, 0, 0, 128);
+	shaftVertical.addColorStop(0, "rgba(255, 255, 255, 0)");
+	shaftVertical.addColorStop(0.18, "rgba(255, 255, 255, 0.85)");
+	shaftVertical.addColorStop(0.72, "rgba(255, 255, 255, 0.55)");
+	shaftVertical.addColorStop(1, "rgba(255, 255, 255, 0)");
+	shaftContext.globalCompositeOperation = "destination-in";
+	shaftContext.fillStyle = shaftVertical;
+	shaftContext.fillRect(0, 0, 64, 128);
+	const shaftTexture = new THREE.CanvasTexture(shaftCanvas);
+	shaftTexture.colorSpace = THREE.SRGBColorSpace;
+	ownedTextures.push(shaftTexture);
+	const shaftMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({
+			map: shaftTexture,
+			transparent: true,
+			opacity: reducedMotion
+				? LIGHT_SHAFT_REDUCED_OPACITY
+				: LIGHT_SHAFT_OPACITY,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending,
+			toneMapped: false,
+			side: THREE.DoubleSide,
+			fog: false,
+		}),
+	);
+	const shaftGeometry = makeGeometry(new THREE.PlaneGeometry(1, 1));
+	const shaftLeft = new THREE.Mesh(shaftGeometry, shaftMaterial);
+	shaftLeft.position.set(-20, 13, -72);
+	shaftLeft.scale.set(6, 26, 1);
+	shaftLeft.rotation.z = 0.24;
+	shaftLeft.rotation.y = 0.18;
+	scene.add(shaftLeft);
+	const shaftCentre = new THREE.Mesh(shaftGeometry, shaftMaterial);
+	shaftCentre.position.set(-2, 14, -80);
+	shaftCentre.scale.set(8, 28, 1);
+	shaftCentre.rotation.z = -0.16;
+	shaftCentre.rotation.y = -0.08;
+	scene.add(shaftCentre);
+	const shaftRight = new THREE.Mesh(shaftGeometry, shaftMaterial);
+	shaftRight.position.set(22, 12, -66);
+	shaftRight.scale.set(5, 22, 1);
+	shaftRight.rotation.z = 0.3;
+	shaftRight.rotation.y = -0.22;
+	scene.add(shaftRight);
 
 	const dummy = new THREE.Object3D();
 	const tempColor = new THREE.Color();
@@ -3243,6 +3392,8 @@ export const createCrowdRunner = (
 			.set(biome.trees[0] ?? biome.curb)
 			.lerp(particleColors.white, 0.15);
 		horizonMonolithMaterial.color.set(biome.post).lerp(sceneFog.color, 0.24);
+		moteMaterial.color.set(biome.accent).lerp(sceneFog.color, 0.3);
+		shaftMaterial.color.set(biome.sun).lerp(tempColor.set(biome.accent), 0.35);
 		updateEnvironment(
 			biome.sky,
 			biome.fog,
@@ -5328,6 +5479,24 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const updateAtmosphere = (speed: number, dt: number) => {
+		if (reducedMotion) return;
+		const scroll = speed * dt;
+		for (let i = 0; i < MOTE_COUNT; i += 1) {
+			let z = (moteZ[i] ?? 0) + scroll;
+			while (z > SCENERY_WRAP_Z) z -= MOTE_SPAN;
+			moteZ[i] = z;
+			const phase = motePhase[i] ?? 0;
+			const offset = i * 3;
+			motePositions[offset] =
+				(moteBaseX[i] ?? 0) + Math.sin(elapsed * 0.35 + phase) * 0.42;
+			motePositions[offset + 1] =
+				(moteBaseY[i] ?? 0) + Math.sin(elapsed * 0.5 + phase * 1.7) * 0.18;
+			motePositions[offset + 2] = z;
+		}
+		motePositionAttribute.needsUpdate = true;
+	};
+
 	const updateWorld = (speed: number, dt: number) => {
 		for (let i = 0; i < DASH_COUNT; i += 1) {
 			let z = (dashZ[i] ?? 0) + speed * dt;
@@ -5367,6 +5536,7 @@ export const createCrowdRunner = (
 			);
 		}
 		treeMesh.instanceMatrix.needsUpdate = true;
+		updateAtmosphere(speed, dt);
 	};
 
 	const cuePowerupEnd = (label: string, accent: string, tint: THREE.Color) => {
@@ -6047,6 +6217,15 @@ export const createCrowdRunner = (
 	};
 
 	const updateFrame = (dt: number) => {
+		const moteOpacity = reducedMotion ? MOTE_REDUCED_OPACITY : MOTE_OPACITY;
+		if (moteMaterial.opacity !== moteOpacity)
+			moteMaterial.opacity = moteOpacity;
+		const shaftOpacity = reducedMotion
+			? LIGHT_SHAFT_REDUCED_OPACITY
+			: LIGHT_SHAFT_OPACITY;
+		if (shaftMaterial.opacity !== shaftOpacity) {
+			shaftMaterial.opacity = shaftOpacity;
+		}
 		if (stageBannerTimer > 0) {
 			stageBannerTimer -= dt;
 			if (stageBannerTimer <= 0) {
@@ -6219,6 +6398,7 @@ export const createCrowdRunner = (
 
 	const onContextRestored = () => {
 		resize();
+		applyBiome(stage);
 	};
 
 	const setMuted = (value: boolean) => {
