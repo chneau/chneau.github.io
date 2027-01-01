@@ -26,6 +26,7 @@ import {
 	metaUpgradeCost,
 	streakBonusFor,
 } from "./meta";
+import type { Bounty } from "./retention";
 import {
 	type BestFlags,
 	type HudState,
@@ -42,6 +43,8 @@ type CrowdHudProps = {
 	coins: number;
 	muted: boolean;
 	activePerkCount: number;
+	dailyStreak: number;
+	dailyStreakActive: boolean;
 	onToggleMute: () => void;
 	onTogglePause: () => void;
 };
@@ -58,6 +61,8 @@ type CrowdOverlayProps = {
 	treeUnlocked: number;
 	treeTotal: number;
 	onOpenTree: () => void;
+	bounties: readonly Bounty[];
+	goalHint: string;
 	onStart: () => void;
 	onNextStage: () => void;
 	onRestart: () => void;
@@ -198,6 +203,22 @@ const ScoreChip = ({
 	);
 };
 
+const DailyStreakChip = ({
+	streak,
+	active,
+}: {
+	streak: number;
+	active: boolean;
+}) => {
+	if (!active || streak <= 0) return null;
+	return (
+		<span className="crowd-chip crowd-chip--daily-streak" title="Daily streak">
+			<span className="crowd-chip__label">Day</span>
+			<span className="crowd-chip__value">{streak} Streak</span>
+		</span>
+	);
+};
+
 const ActivePerkChip = ({
 	count,
 	active,
@@ -222,6 +243,8 @@ const HudTopBar = ({
 	coins,
 	muted,
 	activePerkCount,
+	dailyStreak,
+	dailyStreakActive,
 	accent,
 	onToggleMute,
 	onTogglePause,
@@ -261,6 +284,7 @@ const HudTopBar = ({
 					className="crowd-chip--coins"
 					title="Coins"
 				/>
+				<DailyStreakChip streak={dailyStreak} active={dailyStreakActive} />
 				<StatChip label="Best" value={highScore} className="crowd-chip--best" />
 			</div>
 			<div className="crowd-group crowd-group--actions">
@@ -522,6 +546,8 @@ export const CrowdHud = ({
 	coins,
 	muted,
 	activePerkCount,
+	dailyStreak,
+	dailyStreakActive,
 	onToggleMute,
 	onTogglePause,
 }: CrowdHudProps) => {
@@ -553,6 +579,8 @@ export const CrowdHud = ({
 				coins={coins}
 				muted={muted}
 				activePerkCount={activePerkCount}
+				dailyStreak={dailyStreak}
+				dailyStreakActive={dailyStreakActive}
 				accent={accent}
 				onToggleMute={onToggleMute}
 				onTogglePause={onTogglePause}
@@ -660,6 +688,66 @@ const OverlayAction = ({
 		<p className="crowd-card__hint">{hint}</p>
 	</div>
 );
+
+const BountyPanel = ({ bounties }: { bounties: readonly Bounty[] }) => {
+	if (bounties.length === 0) return null;
+	return (
+		<div className="crowd-bounties">
+			<div className="crowd-bounties__head">
+				<span>Bounties</span>
+				<span>Rotating missions</span>
+			</div>
+			<ul className="crowd-bounty-list">
+				{bounties.map((bounty) => {
+					const percent = toPercent(
+						bounty.target > 0 ? bounty.progress / bounty.target : 0,
+					);
+					return (
+						<li
+							key={bounty.id}
+							className={
+								bounty.completed
+									? "crowd-bounty crowd-bounty--done"
+									: "crowd-bounty"
+							}
+						>
+							<div className="crowd-bounty__row">
+								<span className="crowd-bounty__label">{bounty.label}</span>
+								<span className="crowd-bounty__reward">
+									<span className="crowd-coin" aria-hidden="true" />+
+									{bounty.reward}
+								</span>
+							</div>
+							<div className="crowd-bounty__footer">
+								<span
+									className="crowd-bounty__progress"
+									role="progressbar"
+									aria-label={bounty.label}
+									aria-valuemin={0}
+									aria-valuemax={bounty.target}
+									aria-valuenow={bounty.progress}
+								>
+									<span
+										className="crowd-bounty__fill"
+										style={{ width: `${percent}%` }}
+									/>
+								</span>
+								<span className="crowd-bounty__count">
+									{bounty.completed
+										? "Complete"
+										: `${bounty.progress}/${bounty.target}`}
+								</span>
+							</div>
+						</li>
+					);
+				})}
+			</ul>
+		</div>
+	);
+};
+
+const GoalHint = ({ hint }: { hint: string }) =>
+	hint ? <p className="crowd-goal-hint">{hint}</p> : null;
 
 const TreeButton = ({
 	unlocked,
@@ -906,6 +994,7 @@ const ReadyOverlay = ({
 	treeUnlocked,
 	treeTotal,
 	onOpenTree,
+	bounties,
 	onStart,
 	onContinue,
 	onBuyUpgrade,
@@ -920,6 +1009,7 @@ const ReadyOverlay = ({
 	treeUnlocked: number;
 	treeTotal: number;
 	onOpenTree: () => void;
+	bounties: readonly Bounty[];
 	onStart: () => void;
 	onContinue: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
@@ -950,6 +1040,7 @@ const ReadyOverlay = ({
 			</div>
 			<StreakBadge streak={winStreak} />
 			<ScoreStats bestStage={bestStage} highScore={highScore} />
+			<BountyPanel bounties={bounties} />
 			<OverlayAction
 				label="Play"
 				hint={
@@ -1056,6 +1147,7 @@ const WonOverlay = ({
 	treeUnlocked,
 	treeTotal,
 	onOpenTree,
+	goalHint,
 	onNextStage,
 	onBuyUpgrade,
 }: {
@@ -1069,6 +1161,7 @@ const WonOverlay = ({
 	treeUnlocked: number;
 	treeTotal: number;
 	onOpenTree: () => void;
+	goalHint: string;
 	onNextStage: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -1091,6 +1184,7 @@ const WonOverlay = ({
 			newBestScore={newBest.score}
 		/>
 		<RunSummary hud={hud} />
+		<GoalHint hint={goalHint} />
 		<OverlayAction
 			label="Next Stage"
 			hint={
@@ -1119,6 +1213,7 @@ const LostOverlay = ({
 	treeUnlocked,
 	treeTotal,
 	onOpenTree,
+	goalHint,
 	onRestart,
 	onBuyUpgrade,
 }: {
@@ -1131,6 +1226,7 @@ const LostOverlay = ({
 	treeUnlocked: number;
 	treeTotal: number;
 	onOpenTree: () => void;
+	goalHint: string;
 	onRestart: () => void;
 	onBuyUpgrade: (id: MetaUpgradeId) => void;
 }) => (
@@ -1150,6 +1246,7 @@ const LostOverlay = ({
 			newBestScore={newBest.score}
 		/>
 		<RunSummary hud={hud} />
+		<GoalHint hint={goalHint} />
 		<OverlayAction
 			label="Retry"
 			hint={
@@ -1192,6 +1289,8 @@ export const CrowdOverlay = ({
 	treeUnlocked,
 	treeTotal,
 	onOpenTree,
+	bounties,
+	goalHint,
 	onStart,
 	onNextStage,
 	onRestart,
@@ -1257,6 +1356,7 @@ export const CrowdOverlay = ({
 						treeUnlocked={treeUnlocked}
 						treeTotal={treeTotal}
 						onOpenTree={onOpenTree}
+						bounties={bounties}
 						onStart={onStart}
 						onContinue={onContinue}
 						onBuyUpgrade={onBuyUpgrade}
@@ -1275,6 +1375,7 @@ export const CrowdOverlay = ({
 						treeUnlocked={treeUnlocked}
 						treeTotal={treeTotal}
 						onOpenTree={onOpenTree}
+						goalHint={goalHint}
 						onNextStage={onNextStage}
 						onBuyUpgrade={onBuyUpgrade}
 					/>
@@ -1290,6 +1391,7 @@ export const CrowdOverlay = ({
 						treeUnlocked={treeUnlocked}
 						treeTotal={treeTotal}
 						onOpenTree={onOpenTree}
+						goalHint={goalHint}
 						onRestart={onRestart}
 						onBuyUpgrade={onBuyUpgrade}
 					/>

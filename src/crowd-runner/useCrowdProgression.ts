@@ -23,6 +23,7 @@ export const useCrowdProgression = (
 	engineRef: MutableRefObject<CrowdRunnerHandle | null>,
 	coinsRef: MutableRefObject<number>,
 	setCoins: Dispatch<SetStateAction<number>>,
+	onSkillUnlocked: () => void,
 ) => {
 	const [unlockedSkills, setUnlockedSkills] = usePersistentState<string[]>(
 		"crowd-runner:skill-tree",
@@ -62,8 +63,9 @@ export const useCrowdProgression = (
 			coinsRef.current = nextCoins;
 			setCoins(nextCoins);
 			setUnlockedSkills([...unlockedSkills, id]);
+			onSkillUnlocked();
 		},
-		[coinsRef, setCoins, setUnlockedSkills, unlockedSkills],
+		[coinsRef, onSkillUnlocked, setCoins, setUnlockedSkills, unlockedSkills],
 	);
 
 	const respecSkills = useCallback(() => {

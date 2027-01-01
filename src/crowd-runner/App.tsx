@@ -6,6 +6,7 @@ import { unlockedBadgeCount, useBadgeProgress } from "./badges";
 import { CrowdFallback, CrowdHud, CrowdOverlay } from "./Hud";
 import { META_MAX_LEVEL, type MetaUpgradeLevels } from "./meta";
 import { PerkDraftOverlay } from "./PerkDraftOverlay";
+import { nextGoalHint } from "./retention";
 import { SkillTreeModal } from "./SkillTreeModal";
 import {
 	type BestFlags,
@@ -17,6 +18,7 @@ import { useCrowdActions } from "./useCrowdActions";
 import { useCrowdEngineSync } from "./useCrowdEngineSync";
 import { useCrowdProgression } from "./useCrowdProgression";
 import { useCrowdRunner } from "./useCrowdRunner";
+import { useRetention } from "./useRetention";
 
 const readCounter = (raw: string, min: number, max: number): number => {
 	const parsed: unknown = JSON.parse(raw);
@@ -98,6 +100,16 @@ export const App = () => {
 		damage: damageLevel,
 	});
 	const {
+		dailyStreak,
+		dailyStreakActive,
+		bounties,
+		toast: retentionToast,
+		handleRunStarted: startRetentionRun,
+		handleRunEnd: finishRunRetention,
+		onSkillUnlocked,
+		resetRetention,
+	} = useRetention(coinsRef, setCoins);
+	const {
 		unlockedSkills,
 		treeUnlocked,
 		treeTotal,
@@ -113,10 +125,14 @@ export const App = () => {
 		resetRunPerks,
 		beginPerkDraft,
 		pickPerk,
-	} = useCrowdProgression(engineRef, coinsRef, setCoins);
+	} = useCrowdProgression(engineRef, coinsRef, setCoins, onSkillUnlocked);
 	const toggleMute = useCallback(() => {
 		setMuted((previous) => !previous);
 	}, [setMuted]);
+	const handleRunStarted = useCallback(() => {
+		resetRunPerks();
+		startRetentionRun();
+	}, [resetRunPerks, startRetentionRun]);
 	const engineError = useCrowdRunner(
 		engineRef,
 		canvasRef,
@@ -132,8 +148,9 @@ export const App = () => {
 		setBestStage,
 		setHighScore,
 		setCoins,
-		resetRunPerks,
+		handleRunStarted,
 		beginPerkDraft,
+		finishRunRetention,
 	);
 	useCrowdEngineSync(
 		engineRef,
@@ -180,6 +197,7 @@ export const App = () => {
 		setDamageLevel,
 		resetProgression,
 		resetBadgeProgress,
+		resetRetention,
 	});
 	const levels: MetaUpgradeLevels = useMemo(
 		() => ({
@@ -188,6 +206,15 @@ export const App = () => {
 			damage: damageLevel,
 		}),
 		[squadLevel, rateLevel, damageLevel],
+	);
+	const goalHint = useMemo(
+		() =>
+			nextGoalHint(
+				coins,
+				unlockedSkills,
+				hud.bossMaxHp > 0 ? hud.bossHp / hud.bossMaxHp : 0,
+			),
+		[coins, hud.bossHp, hud.bossMaxHp, unlockedSkills],
 	);
 	return (
 		<div
@@ -216,6 +243,8 @@ export const App = () => {
 				coins={coins}
 				muted={muted}
 				activePerkCount={activePerks.length}
+				dailyStreak={dailyStreak}
+				dailyStreakActive={dailyStreakActive}
 				onToggleMute={toggleMute}
 				onTogglePause={togglePause}
 			/>
@@ -233,6 +262,7 @@ export const App = () => {
 				<PerkDraftOverlay
 					choices={perkChoices}
 					stage={hud.stage}
+					goalHint={goalHint}
 					onPick={pickPerk}
 				/>
 			) : (
@@ -248,6 +278,8 @@ export const App = () => {
 					treeUnlocked={treeUnlocked}
 					treeTotal={treeTotal}
 					onOpenTree={openTree}
+					bounties={bounties}
+					goalHint={goalHint}
 					onStart={startRun}
 					onNextStage={nextStage}
 					onRestart={restartRun}
@@ -264,6 +296,17 @@ export const App = () => {
 					</span>
 					<span className="crowd-badge-toast__text">
 						Badge unlocked: {badgeToast.label}
+					</span>
+				</div>
+			) : null}
+			{retentionToast ? (
+				<div
+					className="crowd-badge-toast crowd-retention-toast"
+					key={retentionToast.id}
+					role="status"
+				>
+					<span className="crowd-badge-toast__text">
+						{retentionToast.message}
 					</span>
 				</div>
 			) : null}

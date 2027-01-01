@@ -35,6 +35,7 @@ export const useCrowdRunner = (
 	setCoins: Dispatch<SetStateAction<number>>,
 	onRunStarted: () => void,
 	onStageWon: () => void,
+	onRunEnd: (result: StageResult) => void,
 ) => {
 	const [engineError, setEngineError] = useState(false);
 
@@ -88,6 +89,7 @@ export const useCrowdRunner = (
 						),
 					);
 					if (result.outcome === "won") onStageWon();
+					onRunEnd(result);
 				},
 			});
 			setEngineError(false);
@@ -117,6 +119,7 @@ export const useCrowdRunner = (
 		setCoins,
 		onRunStarted,
 		onStageWon,
+		onRunEnd,
 	]);
 
 	return engineError;

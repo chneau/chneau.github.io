@@ -34,12 +34,14 @@ const PERK_PRESENTATION: Record<RunPerkId, PerkPresentation> = {
 export type PerkDraftOverlayProps = {
 	choices: readonly RunPerk[];
 	stage: number;
+	goalHint: string;
 	onPick: (id: RunPerkId) => void;
 };
 
 export const PerkDraftOverlay = ({
 	choices,
 	stage,
+	goalHint,
 	onPick,
 }: PerkDraftOverlayProps) => {
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -145,6 +147,7 @@ export const PerkDraftOverlay = ({
 						);
 					})}
 				</div>
+				{goalHint ? <p className="crowd-goal-hint">{goalHint}</p> : null}
 				<p className="crowd-card__hint">
 					Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or click a card
 				</p>

@@ -26,6 +26,7 @@ type CrowdActionOptions = {
 	setDamageLevel: Dispatch<SetStateAction<number>>;
 	resetProgression: () => void;
 	resetBadgeProgress: () => void;
+	resetRetention: () => void;
 };
 
 export const useCrowdActions = ({
@@ -46,6 +47,7 @@ export const useCrowdActions = ({
 	setDamageLevel,
 	resetProgression,
 	resetBadgeProgress,
+	resetRetention,
 }: CrowdActionOptions) => {
 	const startRun = useCallback(() => {
 		engineRef.current?.startRun();
@@ -71,6 +73,7 @@ export const useCrowdActions = ({
 		setWinStreak(0);
 		resetProgression();
 		resetBadgeProgress();
+		resetRetention();
 		engineRef.current?.setUpgrades({ squad: 0, fireRate: 0, damage: 0 });
 		engineRef.current?.resetBadges();
 	}, [
@@ -81,6 +84,7 @@ export const useCrowdActions = ({
 		levelsRef,
 		resetBadgeProgress,
 		resetProgression,
+		resetRetention,
 		setBestStage,
 		setCoins,
 		setDamageLevel,

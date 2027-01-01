@@ -68,6 +68,9 @@ export type StageResult = {
 	stage: number;
 	score: number;
 	coins: number;
+	enemiesDefeated: number;
+	cratesBroken: number;
+	peakCombo: number;
 };
 
 export type CrowdRunnerOptions = {

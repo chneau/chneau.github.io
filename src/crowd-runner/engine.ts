@@ -4446,6 +4446,9 @@ export const createCrowdRunner = (
 			stage,
 			score: Math.floor(score),
 			coins: earnedCoins,
+			enemiesDefeated: runEnemiesDefeated,
+			cratesBroken: runCratesBroken,
+			peakCombo: runPeakCombo,
 		};
 		options.onStageEnd(result);
 	};
@@ -4617,6 +4620,9 @@ export const createCrowdRunner = (
 				stage,
 				score: Math.floor(score),
 				coins: earnedCoins,
+				enemiesDefeated: runEnemiesDefeated,
+				cratesBroken: runCratesBroken,
+				peakCombo: runPeakCombo,
 			});
 		}
 		options.onRunStarted();
