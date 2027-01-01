@@ -122,7 +122,7 @@ type PickupKind =
 	| "coins"
 	| "weapon"
 	| PowerupKind;
-type EnemyKind = "runner" | "scout" | "brute";
+type EnemyKind = "runner" | "scout" | "brute" | "swarmer" | "bomber";
 type MatrixBuffer = { [index: number]: number };
 
 type Enemy = {
@@ -401,6 +401,15 @@ const SCOUT_HORN_EMISSIVE = new THREE.Color(0xb86b00);
 const BRUTE_ARMOR_EMISSIVE = new THREE.Color(0x240b19);
 const BRUTE_TRIM_EMISSIVE = new THREE.Color(0x14121c);
 const BRUTE_CREST_EMISSIVE = new THREE.Color(0x5b0b1a);
+const SWARMER_ARMOR_EMISSIVE = new THREE.Color(0x0a3a2c);
+const SWARMER_ACCENT_BASE = new THREE.Color(0x8dffcf);
+const BOMBER_ARMOR_EMISSIVE = new THREE.Color(0x7a1f38);
+const BOMBER_CORE_BASE = new THREE.Color(ACCENT_AMBER);
+const BOMBER_CORE_PEAK = new THREE.Color("#ff4fd8");
+const BOMBER_BAND_BASE = new THREE.Color("#ff4fd8");
+const BOMBER_BAND_PEAK = new THREE.Color(ACCENT_GOLD);
+const MULTI_KILL_WINDOW = 1.5;
+const HORDE_FOV_KICK = 2.2;
 const SHIELD_CYAN = "#35e6ff";
 const DANGER_RED = "#ff5c6c";
 const ACCENT_ORANGE = "#ff9f43";
@@ -1588,6 +1597,33 @@ export const createCrowdRunner = (
 	const bruteCoreMaterial = makeMaterial(
 		new THREE.MeshBasicMaterial({ color: 0xff5c6c, toneMapped: false }),
 	);
+	const swarmerArmorMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x1c8f78,
+			emissive: 0x0a3a2c,
+			emissiveIntensity: 0.55,
+			metalness: 0.18,
+			roughness: 0.45,
+		}),
+	);
+	const swarmerAccentMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0x8dffcf, toneMapped: false }),
+	);
+	const bomberArmorMaterial = makeMaterial(
+		new THREE.MeshStandardMaterial({
+			color: 0x9a3566,
+			emissive: 0x7a1f38,
+			emissiveIntensity: 0.6,
+			metalness: 0.22,
+			roughness: 0.4,
+		}),
+	);
+	const bomberCoreMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xffb000, toneMapped: false }),
+	);
+	const bomberBandMaterial = makeMaterial(
+		new THREE.MeshBasicMaterial({ color: 0xff4fd8, toneMapped: false }),
+	);
 
 	const runnerBodyGeometry = makeGeometry(
 		boxGeometry([
@@ -1724,6 +1760,70 @@ export const createCrowdRunner = (
 		boxGeometry([{ w: 0.2, h: 0.16, d: 0.06, x: 0, y: 0.55, z: 0.235 }]),
 	);
 
+	const swarmerBodyGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.42, h: 0.12, d: 0.28, x: 0, y: 0.16, z: 0 },
+			{ w: 0.16, h: 0.08, d: 0.2, x: -0.29, y: 0.14, z: 0 },
+			{ w: 0.16, h: 0.08, d: 0.2, x: 0.29, y: 0.14, z: 0 },
+			{ w: 0.2, h: 0.09, d: 0.2, x: 0, y: 0.25, z: -0.02 },
+			{ w: 0.06, h: 0.1, d: 0.07, x: -0.14, y: 0.05, z: 0.08 },
+			{ w: 0.06, h: 0.1, d: 0.07, x: 0.14, y: 0.05, z: 0.08 },
+			{ w: 0.06, h: 0.1, d: 0.07, x: -0.14, y: 0.05, z: -0.08 },
+			{ w: 0.06, h: 0.1, d: 0.07, x: 0.14, y: 0.05, z: -0.08 },
+		]),
+	);
+	const swarmerAccentGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.3, h: 0.05, d: 0.06, x: 0, y: 0.2, z: 0.16 },
+			{ w: 0.08, h: 0.04, d: 0.18, x: -0.36, y: 0.14, z: 0 },
+			{ w: 0.08, h: 0.04, d: 0.18, x: 0.36, y: 0.14, z: 0 },
+		]),
+	);
+	const bomberBodyGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.IcosahedronGeometry(0.32, 0),
+				x: 0,
+				y: 0.38,
+				z: 0,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.16, 0.1, 0.16),
+				x: -0.2,
+				y: 0.14,
+				z: 0,
+			},
+			{
+				geometry: new THREE.BoxGeometry(0.16, 0.1, 0.16),
+				x: 0.2,
+				y: 0.14,
+				z: 0,
+			},
+			{
+				geometry: new THREE.ConeGeometry(0.07, 0.18, 4),
+				x: 0,
+				y: 0.76,
+				z: 0,
+			},
+		]),
+	);
+	const bomberCoreGeometry = makeGeometry(
+		mergeGeoParts([
+			{
+				geometry: new THREE.IcosahedronGeometry(0.15, 0),
+				x: 0,
+				y: 0.4,
+				z: 0.25,
+			},
+		]),
+	);
+	const bomberBandGeometry = makeGeometry(
+		boxGeometry([
+			{ w: 0.74, h: 0.045, d: 0.08, x: 0, y: 0.4, z: 0 },
+			{ w: 0.08, h: 0.045, d: 0.74, x: 0, y: 0.4, z: 0 },
+		]),
+	);
+
 	const enemyGroup = new THREE.Group();
 	scene.add(enemyGroup);
 	const makeEnemyMesh = (
@@ -1753,6 +1853,17 @@ export const createCrowdRunner = (
 	const bruteHeadMesh = makeEnemyMesh(bruteHeadGeometry, bruteArmorMaterial);
 	const bruteCrestMesh = makeEnemyMesh(bruteCrestGeometry, bruteCrestMaterial);
 	const bruteCoreMesh = makeEnemyMesh(bruteCoreGeometry, bruteCoreMaterial);
+	const swarmerBodyMesh = makeEnemyMesh(
+		swarmerBodyGeometry,
+		swarmerArmorMaterial,
+	);
+	const swarmerAccentMesh = makeEnemyMesh(
+		swarmerAccentGeometry,
+		swarmerAccentMaterial,
+	);
+	const bomberBodyMesh = makeEnemyMesh(bomberBodyGeometry, bomberArmorMaterial);
+	const bomberCoreMesh = makeEnemyMesh(bomberCoreGeometry, bomberCoreMaterial);
+	const bomberBandMesh = makeEnemyMesh(bomberBandGeometry, bomberBandMaterial);
 
 	const runnerBuffers: readonly MatrixBuffer[] = [
 		runnerBodyMesh.instanceMatrix.array,
@@ -1791,6 +1902,21 @@ export const createCrowdRunner = (
 		bruteHeadMesh,
 		bruteCrestMesh,
 		bruteCoreMesh,
+	] as const;
+	const swarmerBuffers: readonly MatrixBuffer[] = [
+		swarmerBodyMesh.instanceMatrix.array,
+		swarmerAccentMesh.instanceMatrix.array,
+	];
+	const bomberBuffers: readonly MatrixBuffer[] = [
+		bomberBodyMesh.instanceMatrix.array,
+		bomberCoreMesh.instanceMatrix.array,
+		bomberBandMesh.instanceMatrix.array,
+	];
+	const swarmerLayers = [swarmerBodyMesh, swarmerAccentMesh] as const;
+	const bomberLayers = [
+		bomberBodyMesh,
+		bomberCoreMesh,
+		bomberBandMesh,
 	] as const;
 
 	const bulletGeometry = makeGeometry(
@@ -2800,6 +2926,9 @@ export const createCrowdRunner = (
 	let bulletOverdrive = false;
 	let combo = 0;
 	let comboTimer = 0;
+	let hordeTimer = 0;
+	let multiKillTimer = 0;
+	let multiKillCount = 0;
 	let fever = 0;
 	let overdriveTimer = 0;
 	let weaponTier: WeaponTier = 0;
@@ -2855,6 +2984,8 @@ export const createCrowdRunner = (
 	const bulletDamage = new Float32Array(BULLET_CAP);
 	const bulletRadius = new Float32Array(BULLET_CAP);
 	const bulletTier = new Uint8Array(BULLET_CAP);
+	const chainBomberX = new Float32Array(ENEMY_CAP);
+	const chainBomberZ = new Float32Array(ENEMY_CAP);
 	const paintBullet = (index: number) => {
 		bulletMesh.setColorAt(
 			index,
@@ -3861,8 +3992,21 @@ export const createCrowdRunner = (
 			enemyDamage = 2;
 			scale = 1.5;
 			radius = 0.46;
+		} else if (kind === "swarmer") {
+			hp = Math.max(
+				1,
+				Math.round(baseHp * 0.22 * (0.85 + Math.random() * 0.3)),
+			);
+			speed = baseSpeed * 1.85 + Math.random() * 0.8;
+			scale = 0.62;
+			radius = 0.24;
+		} else if (kind === "bomber") {
+			hp = Math.max(2, Math.round(baseHp * 0.85 * (0.9 + Math.random() * 0.2)));
+			speed = baseSpeed * 0.82 + Math.random() * 0.3;
+			scale = 0.95;
+			radius = 0.36;
 		}
-		const maxSpawnX = kind === "brute" ? 3.2 : 3.4;
+		const maxSpawnX = kind === "brute" || kind === "bomber" ? 3.2 : 3.4;
 		const spawnX = clamp(x, -maxSpawnX, maxSpawnX);
 		enemies.push({
 			x: spawnX,
@@ -3885,6 +4029,10 @@ export const createCrowdRunner = (
 			stage < 2 ? 0.06 : Math.min(0.34, 0.1 + (stage - 2) * 0.045);
 		const bruteChance =
 			stage < 2 ? 0 : Math.min(0.24, 0.06 + (stage - 2) * 0.035);
+		const swarmerChance =
+			stage < 1 ? 0 : Math.min(0.42, 0.2 + (stage - 1) * 0.02);
+		const bomberChance =
+			stage < 2 ? 0 : Math.min(0.2, 0.06 + (stage - 2) * 0.02);
 		const baseX = (Math.random() * 2 - 1) * 2.4;
 		const formation = Math.random();
 		const startZ = SPAWN_Z - Math.random() * 3;
@@ -3900,10 +4048,41 @@ export const createCrowdRunner = (
 					? "brute"
 					: roll < bruteChance + scoutChance
 						? "scout"
-						: "runner";
-			spawnEnemy(kind, x, startZ - i * 0.8 - Math.random() * 1.2);
+						: roll < bruteChance + scoutChance + bomberChance
+							? "bomber"
+							: roll < bruteChance + scoutChance + bomberChance + swarmerChance
+								? "swarmer"
+								: "runner";
+			if (kind === "swarmer") {
+				const z = startZ - i * 0.8 - Math.random() * 1.2;
+				for (let p = 0; p < 3; p += 1) {
+					spawnEnemy("swarmer", x + (p - 1) * 0.46, z - p * 0.55);
+				}
+			} else {
+				spawnEnemy(kind, x, startZ - i * 0.8 - Math.random() * 1.2);
+			}
 		}
 		return true;
+	};
+
+	const triggerHordeRush = () => {
+		const count = 12 + Math.min(8, Math.floor(stage * 0.6));
+		for (let i = 0; i < count; i += 1) {
+			const col = i % 5;
+			const row = Math.floor(i / 5);
+			const x = clamp(
+				(col - 2) * 0.66 + (Math.random() * 0.24 - 0.12),
+				-3.3,
+				3.3,
+			);
+			const z = SPAWN_Z - 1 - row * 1 - (row % 2) * 0.45 - Math.random() * 0.3;
+			spawnEnemy("swarmer", x, z);
+		}
+		showToast("HORDE RUSH!");
+		if (!reducedMotion) {
+			evolveFovKick = Math.max(evolveFovKick, HORDE_FOV_KICK);
+		}
+		sfx.gate();
 	};
 
 	const deactivateHazards = () => {
@@ -4220,6 +4399,9 @@ export const createCrowdRunner = (
 		vibrate(outcome === "won" ? [16, 36, 16, 36, 56] : [44, 48, 84]);
 		combo = 0;
 		comboTimer = 0;
+		hordeTimer = 0;
+		multiKillTimer = 0;
+		multiKillCount = 0;
 		fever = 0;
 		overdriveTimer = 0;
 		hitstopTimer = 0;
@@ -4281,6 +4463,8 @@ export const createCrowdRunner = (
 		syncInstanceLayers(runnerLayers, 0);
 		syncInstanceLayers(scoutLayers, 0);
 		syncInstanceLayers(bruteLayers, 0);
+		syncInstanceLayers(swarmerLayers, 0);
+		syncInstanceLayers(bomberLayers, 0);
 		bulletMesh.count = 0;
 		pickupMesh.count = 0;
 		particleMesh.count = 0;
@@ -4368,6 +4552,9 @@ export const createCrowdRunner = (
 		gateTimer = 2.0;
 		barrelTimer = 3.6;
 		waveTimer = 1.2;
+		hordeTimer = stage === 1 ? 9 : Math.max(7, 11 - stage * 0.15);
+		multiKillTimer = 0;
+		multiKillCount = 0;
 		fireAccum = 0;
 		toast = "";
 		toastTimer = 0;
@@ -5292,6 +5479,114 @@ export const createCrowdRunner = (
 		}
 	};
 
+	const registerMultiKill = (x: number, z: number) => {
+		if (multiKillTimer <= 0) multiKillCount = 0;
+		multiKillCount += 1;
+		multiKillTimer = MULTI_KILL_WINDOW;
+		if (multiKillCount === 2) {
+			spawnPopup("DOUBLE!", x, 1.85, z, ACCENT_WARM, 1);
+			spawnParticles(
+				x,
+				0.9,
+				z,
+				reducedMotion ? 4 : 10,
+				particleColors.yellow,
+				4.6,
+				2.6,
+			);
+			sfx.gate();
+		} else if (multiKillCount === 4) {
+			spawnPopup("MEGA KILL!", x, 2.05, z, ACCENT_ORANGE, 1.15);
+			spawnParticles(
+				x,
+				1,
+				z,
+				reducedMotion ? 6 : 18,
+				particleColors.orange,
+				5.4,
+				3,
+			);
+			sfx.gate();
+		} else if (multiKillCount === 6) {
+			spawnPopup("RAMPAGE!", x, 2.25, z, DANGER_RED, 1.3);
+			spawnParticles(
+				x,
+				1.1,
+				z,
+				reducedMotion ? 8 : 26,
+				particleColors.red,
+				6.2,
+				3.4,
+			);
+			triggerShockwave(x, z, ACCENT_ORANGE);
+			sfx.gate();
+		}
+	};
+
+	const detonateBomber = (x: number, z: number): void => {
+		let head = 0;
+		let tail = 0;
+		chainBomberX[tail] = x;
+		chainBomberZ[tail] = z;
+		tail += 1;
+		while (head < tail) {
+			const bx = chainBomberX[head] ?? 0;
+			const bz = chainBomberZ[head] ?? 0;
+			head += 1;
+			spawnParticles(
+				bx,
+				0.9,
+				bz,
+				reducedMotion ? 5 : 26,
+				particleColors.orange,
+				7.2,
+				4,
+				1.2,
+				1.15,
+			);
+			spawnParticles(
+				bx,
+				0.8,
+				bz,
+				reducedMotion ? 3 : 14,
+				particleColors.red,
+				5.6,
+				3.2,
+				1.1,
+			);
+			triggerShockwave(bx, bz, ACCENT_ORANGE);
+			sfx.barrel();
+			raiseShake(0.24);
+			vibrate(18);
+			const splash = 4 + stage * 1.2;
+			for (let j = enemies.length - 1; j >= 0; j -= 1) {
+				const other = enemies[j];
+				if (!other) continue;
+				const dx = other.x - bx;
+				const dz = other.z - bz;
+				if (dx * dx + dz * dz > 9) continue;
+				other.hp -= splash;
+				other.flash = 1;
+				if (other.hp <= 0) {
+					const ox = other.x;
+					const oz = other.z;
+					const kind = other.kind;
+					enemies.splice(j, 1);
+					runEnemiesDefeated += 1;
+					registerCombo(kind === "brute" ? 2 : 1, 0.025);
+					addScore(Math.round((5 + stage) * comboBoost()));
+					awardCoins(1);
+					registerMultiKill(ox, oz);
+					if (kind === "bomber" && tail < ENEMY_CAP) {
+						chainBomberX[tail] = ox;
+						chainBomberZ[tail] = oz;
+						tail += 1;
+					}
+				}
+			}
+		}
+	};
+
 	const onEnemyDefeated = (x: number, z: number) => {
 		if (activePerks.has("vampire-rounds")) {
 			vampireKills += 1;
@@ -5315,11 +5610,16 @@ export const createCrowdRunner = (
 			other.hp -= splash;
 			other.flash = 1;
 			if (other.hp <= 0) {
+				const ox = other.x;
+				const oz = other.z;
+				const kind = other.kind;
 				enemies.splice(j, 1);
 				runEnemiesDefeated += 1;
 				registerCombo(1, 0.02);
 				addScore(Math.round((4 + stage) * comboBoost()));
 				awardCoins(1);
+				registerMultiKill(ox, oz);
+				if (kind === "bomber") detonateBomber(ox, oz);
 			}
 		}
 		spawnParticles(
@@ -5480,7 +5780,9 @@ export const createCrowdRunner = (
 										? 0.55
 										: enemy.kind === "scout"
 											? 1.25
-											: 1;
+											: enemy.kind === "swarmer"
+												? 1.5
+												: 1;
 								enemy.knockback = Math.min(
 									ENEMY_KNOCKBACK_MAX,
 									enemy.knockback + ENEMY_KNOCKBACK_IMPULSE * weight,
@@ -5500,17 +5802,29 @@ export const createCrowdRunner = (
 							if (enemy.hp <= 0) {
 								const isBrute = enemy.kind === "brute";
 								const isScout = enemy.kind === "scout";
+								const isSwarmer = enemy.kind === "swarmer";
+								const isBomber = enemy.kind === "bomber";
 								registerCombo(
 									isBrute ? 2 : 1,
-									isBrute ? 0.09 : isScout ? 0.045 : 0.03,
+									isBrute
+										? 0.09
+										: isScout
+											? 0.045
+											: isBomber
+												? 0.06
+												: isSwarmer
+													? 0.018
+													: 0.03,
 								);
 								runEnemiesDefeated += 1;
 								addScore(
 									Math.round(
-										(8 + stage * 2) * (isBrute ? 3 : 1) * comboBoost(),
+										(8 + stage * 2) *
+											(isBrute ? 3 : isBomber ? 2 : 1) *
+											comboBoost(),
 									),
 								);
-								awardCoins(isBrute ? 4 : 1);
+								awardCoins(isBrute ? 4 : isBomber ? 2 : 1);
 								if (isBrute) {
 									spawnPopup(
 										"BRUTE +4",
@@ -5578,6 +5892,28 @@ export const createCrowdRunner = (
 										1.9,
 									);
 									sfx.pop();
+								} else if (isSwarmer) {
+									spawnParticles(
+										enemy.x,
+										0.45,
+										enemy.z,
+										6,
+										particleColors.lime,
+										3.2,
+										2,
+									);
+									spawnParticles(
+										enemy.x,
+										0.45,
+										enemy.z,
+										3,
+										particleColors.cyan,
+										3,
+										1.8,
+									);
+									sfx.pop();
+								} else if (isBomber) {
+									spawnPopup("BOOM!", enemy.x, 1.45, enemy.z, "#ff4fd8", 1.1);
 								} else {
 									spawnParticles(
 										enemy.x,
@@ -5600,7 +5936,9 @@ export const createCrowdRunner = (
 									sfx.pop();
 								}
 								enemies.splice(e, 1);
+								registerMultiKill(enemy.x, enemy.z);
 								onEnemyDefeated(enemy.x, enemy.z);
+								if (isBomber) detonateBomber(enemy.x, enemy.z);
 							} else {
 								sfx.hit();
 							}
@@ -5758,6 +6096,13 @@ export const createCrowdRunner = (
 				combo = 0;
 			}
 		}
+		if (multiKillTimer > 0) {
+			multiKillTimer -= dt;
+			if (multiKillTimer <= 0) {
+				multiKillTimer = 0;
+				multiKillCount = 0;
+			}
+		}
 		if (overdriveTimer > 0) {
 			overdriveTimer -= dt;
 			if (overdriveTimer <= 0) {
@@ -5850,6 +6195,11 @@ export const createCrowdRunner = (
 				} else {
 					hazardTimer = 0;
 				}
+			}
+			hordeTimer -= dt;
+			if (hordeTimer <= 0) {
+				triggerHordeRush();
+				hordeTimer = Math.max(7, 12 - stage * 0.2);
 			}
 		}
 		if (finaleTimer <= 0 && !boss.active && stageTime >= bossTime) spawnBoss();
@@ -6069,9 +6419,13 @@ export const createCrowdRunner = (
 		let runnerCount = 0;
 		let scoutCount = 0;
 		let bruteCount = 0;
+		let swarmerCount = 0;
+		let bomberCount = 0;
 		let runnerFlash = 0;
 		let scoutFlash = 0;
 		let bruteFlash = 0;
+		let swarmerFlash = 0;
+		let bomberFlash = 0;
 		for (let i = 0; i < count; i += 1) {
 			const enemy = enemies[i];
 			if (!enemy) continue;
@@ -6108,6 +6462,36 @@ export const createCrowdRunner = (
 				);
 				bruteCount += 1;
 				if (enemy.flash > bruteFlash) bruteFlash = enemy.flash;
+			} else if (enemy.kind === "swarmer") {
+				const phase = elapsed * 16 + i * 2.1;
+				const zig = Math.sin(phase);
+				writeLayeredTransform(
+					swarmerBuffers,
+					swarmerCount,
+					enemy.x + zig * 0.16,
+					0.04 + Math.abs(Math.sin(phase * 1.4)) * 0.035,
+					enemy.z + Math.cos(phase * 0.8) * 0.06,
+					modelScale * (1 + Math.abs(zig) * 0.03),
+					zig * 0.22,
+					hitImpulse,
+				);
+				swarmerCount += 1;
+				if (enemy.flash > swarmerFlash) swarmerFlash = enemy.flash;
+			} else if (enemy.kind === "bomber") {
+				const phase = elapsed * 7 + i * 1.7;
+				const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(phase) * 0.5;
+				writeLayeredTransform(
+					bomberBuffers,
+					bomberCount,
+					enemy.x,
+					0.04 + Math.sin(phase * 0.9) * 0.03,
+					enemy.z,
+					modelScale * (1 + pulse * 0.06),
+					Math.sin(phase * 0.5) * 0.18,
+					hitImpulse,
+				);
+				bomberCount += 1;
+				if (enemy.flash > bomberFlash) bomberFlash = enemy.flash;
 			} else {
 				if (enemy.flash > runnerFlash) runnerFlash = enemy.flash;
 				const phase = elapsed * 8 + i * 1.25;
@@ -6147,9 +6531,36 @@ export const createCrowdRunner = (
 		applyEnemyFlash(bruteArmorMaterial, BRUTE_ARMOR_EMISSIVE, 0.45, bruteFlash);
 		applyEnemyFlash(bruteTrimMaterial, BRUTE_TRIM_EMISSIVE, 0.35, bruteFlash);
 		applyEnemyFlash(bruteCrestMaterial, BRUTE_CREST_EMISSIVE, 0.6, bruteFlash);
+		applyEnemyFlash(
+			swarmerArmorMaterial,
+			SWARMER_ARMOR_EMISSIVE,
+			0.55,
+			swarmerFlash,
+		);
+		swarmerAccentMaterial.color
+			.copy(SWARMER_ACCENT_BASE)
+			.lerp(ENEMY_FLASH_COLOR, swarmerFlash);
+		applyEnemyFlash(
+			bomberArmorMaterial,
+			BOMBER_ARMOR_EMISSIVE,
+			0.6,
+			bomberFlash,
+		);
+		const bomberPulse = reducedMotion ? 0.5 : 0.5 + Math.sin(elapsed * 7) * 0.5;
+		bomberArmorMaterial.emissiveIntensity += bomberPulse * 0.8;
+		bomberCoreMaterial.color
+			.copy(BOMBER_CORE_BASE)
+			.lerp(BOMBER_CORE_PEAK, bomberPulse)
+			.lerp(ENEMY_FLASH_COLOR, bomberFlash);
+		bomberBandMaterial.color
+			.copy(BOMBER_BAND_BASE)
+			.lerp(BOMBER_BAND_PEAK, 1 - bomberPulse)
+			.lerp(ENEMY_FLASH_COLOR, bomberFlash);
 		syncInstanceLayers(runnerLayers, runnerCount);
 		syncInstanceLayers(scoutLayers, scoutCount);
 		syncInstanceLayers(bruteLayers, bruteCount);
+		syncInstanceLayers(swarmerLayers, swarmerCount);
+		syncInstanceLayers(bomberLayers, bomberCount);
 		shadowMesh.count = Math.min(SHADOW_CAP, squadCount + count);
 		if (shadowMesh.count > 0) shadowMesh.instanceMatrix.needsUpdate = true;
 	};
